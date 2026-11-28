@@ -32,12 +32,10 @@ import {
   resolveGeminiEndpoint,
 } from "../src/lib/eltis-gemini-shared.ts";
 
-test("isEltisFocusEligible matches Ana zero-config and respects explicit allowlist", () => {
+test("isEltisFocusEligible enables all signed-in accounts by default and respects explicit allowlist", () => {
   assert.equal(isEltisFocusEligible(null), false);
   assert.equal(isEltisFocusEligible({ name: "Ana Beatriz", email: "ana.plaza@gmail.com" }, ""), true);
-  assert.equal(isEltisFocusEligible({ name: "Aninha", email: "user@gmail.com" }, ""), true);
-  assert.equal(isEltisFocusEligible({ name: "Estudante", email: "anabeatriz.p@gmail.com" }, ""), true);
-  assert.equal(isEltisFocusEligible({ name: "Rafael", email: "rafael@gmail.com" }, ""), false);
+  assert.equal(isEltisFocusEligible({ name: "Rafael", email: "rafael@gmail.com" }, ""), true);
 
   assert.equal(
     isEltisFocusEligible({ name: "Ana", email: "ana@gmail.com" }, "other@gmail.com"),

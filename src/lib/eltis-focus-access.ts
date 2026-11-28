@@ -8,8 +8,8 @@ export type EltisEligibleCandidate = {
  * (Sparky Tradicional vs. Modo ELTiS 2.0 Nível 5).
  *
  * When SPARKY_ELTIS_FOCUS_EMAILS is configured, only those exact emails match.
- * Otherwise, defaults to matching Ana Beatriz (by first name or email handle)
- * so existing invitations work seamlessly with zero extra env config.
+ * Otherwise, every authenticated account can choose between Sparky Tradicional
+ * and Intensivo ELTiS 2.0.
  */
 export function isEltisFocusEligible(
   user: EltisEligibleCandidate | null | undefined,
@@ -26,18 +26,5 @@ export function isEltisFocusEligible(
     return Boolean(email && configured.includes(email));
   }
 
-  const normalizedName = (user.name ?? "")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .trim();
-  const localPart = email.split("@")[0] ?? "";
-
-  if (/^an(?:a\b|inha\b)/.test(normalizedName) || /\bbeatriz\b/.test(normalizedName)) {
-    return true;
-  }
-
-  return /(?:^|[._-])(anabeatriz|ana[._-]?beatriz|aninha|beatrizplaza|francisplaza)(?:$|[._\d-])/i.test(
-    localPart,
-  );
+  return true;
 }
