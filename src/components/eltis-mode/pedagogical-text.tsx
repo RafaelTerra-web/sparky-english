@@ -6,12 +6,26 @@ import {
   tokenizePedagogicalText,
   type PedagogicalHighlightCue,
   type PedagogicalHighlightTone,
+  type PedagogicalSegment,
 } from "@/lib/eltis-pedagogical-highlighter";
+
+function withSegmentBounds(segments: PedagogicalSegment[]) {
+  const out: Array<{ seg: PedagogicalSegment; start: number; end: number }> = [];
+  let cursor = 0;
+  for (const seg of segments) {
+    const start = cursor;
+    const end = cursor + seg.text.length;
+    cursor = end;
+    out.push({ seg, start, end });
+  }
+  return out;
+}
 
 export function PedagogicalText({
   text,
   highlights,
   animated = true,
+  streamHighlights = false,
   baseDelayMs = 120,
   stepDelayMs = 155,
   maxHighlights = 8,
@@ -25,6 +39,7 @@ export function PedagogicalText({
   text: string;
   highlights?: PedagogicalHighlightCue[];
   animated?: boolean;
+  streamHighlights?: boolean;
   baseDelayMs?: number;
   stepDelayMs?: number;
   maxHighlights?: number;
@@ -46,31 +61,32 @@ export function PedagogicalText({
     };
   }, []);
 
-  const segments = useMemo(
-    () => tokenizePedagogicalText(text, highlights, { maxHighlights, defaultTone, excludeTones }),
+  const segmentsWithBounds = useMemo(
+    () =>
+      withSegmentBounds(
+        tokenizePedagogicalText(text, highlights, { maxHighlights, defaultTone, excludeTones }),
+      ),
     [text, highlights, maxHighlights, defaultTone, excludeTones],
   );
-  const visibleSegments = useMemo(() => {
-    if (visibleCharacters === undefined) return segments;
-    const visible = [];
-    let remaining = visibleCharacters;
-    for (const segment of segments) {
-      if (remaining <= 0) break;
-      const text = segment.text.slice(0, remaining);
-      visible.push({ ...segment, text });
-      remaining -= text.length;
-    }
-    return visible;
-  }, [segments, visibleCharacters]);
 
   return (
     <span className="eltis-ped-text" data-replay={replayKey}>
-      {visibleSegments.map((seg, idx) => {
-        if (!seg.tone || seg.highlightIndex === undefined) {
-          return <Fragment key={`p-${idx}`}>{seg.text}</Fragment>;
+      {segmentsWithBounds.map(({ seg, start, end }, idx) => {
+        if (visibleCharacters !== undefined && visibleCharacters <= start) {
+          return null;
+        }
+        const visibleSlice =
+          visibleCharacters !== undefined && visibleCharacters < end
+            ? seg.text.slice(0, visibleCharacters - start)
+            : seg.text;
+        const waitingHighlight =
+          streamHighlights && visibleCharacters !== undefined && visibleCharacters < end;
+
+        if (!seg.tone || seg.highlightIndex === undefined || waitingHighlight) {
+          return <Fragment key={`p-${idx}`}>{visibleSlice}</Fragment>;
         }
         const hlIdx = seg.highlightIndex;
-        const delay = baseDelayMs + hlIdx * stepDelayMs;
+        const delay = streamHighlights ? 24 : baseDelayMs + hlIdx * stepDelayMs;
         const isPulsed = activeHighlightIndex === hlIdx || pulsedIndex === hlIdx;
         const style = {
           "--hl-delay": `${delay}ms`,
@@ -98,7 +114,7 @@ export function PedagogicalText({
               }, 750);
             }}
           >
-            {seg.text}
+            {visibleSlice}
           </mark>
         );
       })}

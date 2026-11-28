@@ -222,20 +222,21 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await expect(profSidebar).not.toContainText("Despite the storm");
   await page.screenshot({ path: info.outputPath("eltis-professor-typing.png"), fullPage: false });
 
-  // Voice preparation releases the response, which reveals its text before showing the actions.
+  // Voice preparation releases the response, which reveals text, highlights, memory rule, and actions smoothly.
   ttsGate.release();
-  await expect(profSidebar).toContainText("Despite the storm");
-  await expect(loadingGlyph).toHaveCount(0);
+  await expect(profSidebar.locator(".eltis-prof-chips")).toHaveCount(0);
   await expect(profSidebar.locator(".eltis-prof-legend-bar")).toHaveCount(0);
   await expect(profSidebar.locator(".eltis-hl.is-english, .eltis-kw-chip.is-english")).toHaveCount(0);
+  await expect(profSidebar.locator(".eltis-prof-memory-rule")).toBeVisible();
+  await expect(profSidebar).toContainText("Despite the storm");
+  await expect(profSidebar.locator("button.is-director")).toContainText("Treinar Despite vs Although");
+  await expect(loadingGlyph).toHaveCount(0);
+  await expect(profSidebar.getByRole("button", { name: "Destacar" })).toHaveCount(0);
   expect(await profSidebar.locator(".eltis-hl").count()).toBeGreaterThanOrEqual(3);
   expect(await profSidebar.locator(".eltis-prof-keyword-strip .eltis-kw-chip").count()).toBeGreaterThanOrEqual(2);
   await expect(profSidebar.locator(".eltis-hl.is-rule").first()).toBeVisible();
   await expect(profSidebar.locator(".eltis-hl.is-trap").first()).toBeVisible();
   await profSidebar.locator(".eltis-prof-keyword-strip .eltis-kw-chip").first().click();
-  await profSidebar.getByRole("button", { name: "Destacar" }).first().click();
-  await expect(profSidebar.locator(".eltis-ped-text[data-replay='1']").first()).toBeVisible();
-  await expect(profSidebar.locator("button.is-director")).toContainText("Treinar Despite vs Although");
   await page.screenshot({ path: info.outputPath("eltis-professor-highlights.png"), fullPage: false });
 
   await profSidebar.locator("button.is-director").click();
@@ -485,7 +486,7 @@ test("Professor follows a progressively revealed answer and uses the active dark
   const stream = professor.locator(".eltis-prof-stream");
   const softSurface = await paletteColor(page, "--surface-soft");
   await expect(professor.locator(".eltis-prof-composer")).toHaveCSS("background-color", await paletteColor(page, "--surface"));
-  await expect(professor.locator(".eltis-prof-chips button").first()).toHaveCSS("background-color", softSurface);
+  await expect(professor.locator(".eltis-prof-chips")).toHaveCount(0);
   await expect(professor.locator(".eltis-prof-msg-actions button").first()).toHaveCSS("background-color", softSurface);
   await expect(professor.getByRole("button", { name: "Enviar dúvida" })).toHaveCSS("background-color", softSurface);
 

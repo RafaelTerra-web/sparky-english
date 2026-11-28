@@ -4,11 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import {
   ArrowUpRight,
   CheckCheck,
-  Highlighter,
   LoaderCircle,
   Lock,
   MessageCircleMore,
-  MessageSquare,
   Mic,
   MicOff,
   Send,
@@ -36,8 +34,18 @@ const INTRO_MESSAGE_ID = "eltis-prof-intro";
 const CHAT_EXCLUDED_TONES = ["english"] as const;
 const STUDY_START_QUESTION = "Por onde devo começar meu estudo hoje?";
 const FOLLOW_DISTANCE_PX = 36;
-const REVEAL_WORD_MS = 34;
-const REVEAL_MAX_MS = 3200;
+const REVEAL_WORD_MS = 32;
+const REVEAL_MAX_MS = 2800;
+
+type RevealProgress = {
+  id: string;
+  answerChars: number;
+  answerDone: boolean;
+  memoryChars: number;
+  memoryDone: boolean;
+  exampleChars: number;
+  exampleDone: boolean;
+};
 
 type ChatEntry = {
   id: string;
@@ -50,19 +58,9 @@ type ChatEntry = {
   director?: EltisTutorDirector;
 };
 
-const GENERAL_CHIPS = [
-  { label: "Por onde começo?", q: STUDY_START_QUESTION },
-  { label: "Despite vs Although", q: "Qual a diferença entre despite e although?" },
-  { label: "Fazer simulado", q: "Quero testar meu nível em um simulado rápido agora." },
-  { label: "Ir ao App Padrão", q: "Quero praticar músicas ou verbos no app tradicional." },
-  { label: "Dicas de entrelinhas", q: "Como melhorar na leitura nas entrelinhas?" },
-];
-
-const ITEM_CHIPS = [
-  { label: "Explica essa questão", q: "Explica passo a passo por que essa é a resposta certa." },
-  { label: "Outro exemplo", q: "Me dá outro exemplo em inglês parecido para fixar." },
-  { label: "Como evitar esse erro?", q: "Como perceber rápido essa pegadinha na prova?" },
-];
+function getWordEndOffsets(text: string): number[] {
+  return Array.from(text.matchAll(/\S+\s*/g), (word) => word.index + word[0].length);
+}
 
 function formatChatTime(): string {
   try {
@@ -130,10 +128,9 @@ export function EltisProfessorSidebar({
   const interactive = open && !minimizing;
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [reveal, setReveal] = useState<{ id: string; visibleCharacters: number } | null>(null);
+  const [reveal, setReveal] = useState<RevealProgress | null>(null);
   const [listening, setListening] = useState(false);
   const [micLang, setMicLang] = useState<"pt-BR" | "en-US">("pt-BR");
-  const [replayMap, setReplayMap] = useState<Record<string, number>>({});
   const [activePulse, setActivePulse] = useState<{ msgId: string; hlIndex: number } | null>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -229,23 +226,89 @@ export function EltisProfessorSidebar({
 
   function revealResponse(entry: ChatEntry) {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const wordEnds = Array.from(supportT(entry.text).matchAll(/\S+\s*/g), (word) => word.index + word[0].length);
-    if (!openRef.current || motion.matches || wordEnds.length < 2) return;
+    const answerText = supportT(entry.text);
+    const memoryText = entry.memoryRule ? supportT(entry.memoryRule) : "";
+    const exampleText = entry.englishExample ? targetText(entry.englishExample) : "";
 
-    const wordDelay = Math.min(REVEAL_WORD_MS, REVEAL_MAX_MS / (wordEnds.length - 1));
+    const answerWords = getWordEndOffsets(answerText);
+    const memoryWords = memoryText ? getWordEndOffsets(memoryText) : [];
+    const exampleWords = exampleText ? getWordEndOffsets(exampleText) : [];
+
+    if (!openRef.current || motion.matches || (answerWords.length < 2 && memoryWords.length === 0 && exampleWords.length === 0)) {
+      return;
+    }
+
+    const answerDur = answerWords.length > 1 ? Math.min(REVEAL_MAX_MS, (answerWords.length - 1) * REVEAL_WORD_MS) : 0;
+    const answerStep = answerWords.length > 1 ? answerDur / (answerWords.length - 1) : 1;
+
+    const memoryStart = answerDur + (memoryWords.length > 0 ? 80 : 0);
+    const memoryDur = memoryWords.length > 1 ? Math.min(680, (memoryWords.length - 1) * 24) : 0;
+    const memoryStep = memoryWords.length > 1 ? memoryDur / (memoryWords.length - 1) : 1;
+
+    const exampleStart = memoryStart + memoryDur + (exampleWords.length > 0 ? 70 : 0);
+    const exampleDur = exampleWords.length > 1 ? Math.min(680, (exampleWords.length - 1) * 24) : 0;
+    const exampleStep = exampleWords.length > 1 ? exampleDur / (exampleWords.length - 1) : 1;
+
+    const finishAt = exampleStart + exampleDur + 60;
     const startedAt = performance.now();
-    let currentWord = 0;
-    setReveal({ id: entry.id, visibleCharacters: wordEnds[currentWord] });
+    let lastKey = "";
+
+    const computeState = (elapsed: number): RevealProgress => {
+      const answerDone = elapsed >= answerDur;
+      const answerIdx =
+        answerWords.length > 1
+          ? Math.min(answerWords.length - 1, Math.floor(elapsed / answerStep))
+          : 0;
+      const answerChars = answerDone ? answerText.length : (answerWords[answerIdx] ?? answerText.length);
+
+      let memoryChars = 0;
+      let memoryDone = memoryWords.length === 0;
+      if (memoryWords.length > 0 && elapsed >= memoryStart) {
+        memoryDone = elapsed >= memoryStart + memoryDur;
+        const mIdx =
+          memoryWords.length > 1
+            ? Math.min(memoryWords.length - 1, Math.floor((elapsed - memoryStart) / memoryStep))
+            : 0;
+        memoryChars = memoryDone ? memoryText.length : (memoryWords[mIdx] ?? memoryText.length);
+      }
+
+      let exampleChars = 0;
+      let exampleDone = exampleWords.length === 0;
+      if (exampleWords.length > 0 && elapsed >= exampleStart) {
+        exampleDone = elapsed >= exampleStart + exampleDur;
+        const eIdx =
+          exampleWords.length > 1
+            ? Math.min(exampleWords.length - 1, Math.floor((elapsed - exampleStart) / exampleStep))
+            : 0;
+        exampleChars = exampleDone ? exampleText.length : (exampleWords[eIdx] ?? exampleText.length);
+      }
+
+      return {
+        id: entry.id,
+        answerChars,
+        answerDone,
+        memoryChars,
+        memoryDone,
+        exampleChars,
+        exampleDone,
+      };
+    };
+
+    const initial = computeState(0);
+    lastKey = `${initial.answerChars}:${initial.answerDone}:${initial.memoryChars}:${initial.memoryDone}:${initial.exampleChars}:${initial.exampleDone}`;
+    setReveal(initial);
 
     function advance(now: number) {
-      const nextWord = Math.min(wordEnds.length - 1, Math.floor((now - startedAt) / wordDelay));
-      if (!openRef.current || motion.matches || nextWord >= wordEnds.length - 1) {
+      const elapsed = now - startedAt;
+      if (!openRef.current || motion.matches || elapsed >= finishAt) {
         stopReveal();
         return;
       }
-      if (nextWord > currentWord) {
-        currentWord = nextWord;
-        setReveal({ id: entry.id, visibleCharacters: wordEnds[currentWord] });
+      const next = computeState(elapsed);
+      const key = `${next.answerChars}:${next.answerDone}:${next.memoryChars}:${next.memoryDone}:${next.exampleChars}:${next.exampleDone}`;
+      if (key !== lastKey) {
+        lastKey = key;
+        setReveal(next);
       }
       revealFrameRef.current = requestAnimationFrame(advance);
     }
@@ -437,7 +500,6 @@ export function EltisProfessorSidebar({
   if (!open) return null;
 
   const isSpeaking = Boolean(voice.speakingId);
-  const chips = currentItem && !examActive ? ITEM_CHIPS : GENERAL_CHIPS;
 
   return (
     <aside
@@ -514,20 +576,6 @@ export function EltisProfessorSidebar({
         </div>
       )}
 
-      <div className="eltis-prof-chips" aria-label={localizeAttribute("Sugestões rápidas")}>
-        {chips.map((chip) => (
-          <button
-            key={chip.label}
-            type="button"
-            disabled={examActive || loading}
-            onClick={() => void sendQuestion(chip.q)}
-          >
-            <MessageSquare size={12} aria-hidden="true" />
-            <span>{t(chip.label)}</span>
-          </button>
-        ))}
-      </div>
-
       <div className="eltis-prof-fade-top" aria-hidden="true" />
       <div
         ref={scrollRef}
@@ -541,11 +589,11 @@ export function EltisProfessorSidebar({
         {messages.map((m) => {
           const messageText = m.id === INTRO_MESSAGE_ID ? greeting : m.text;
           const resolvedSupportMsg = supportT(messageText);
-          const visibleCharacters = reveal?.id === m.id ? reveal.visibleCharacters : undefined;
-          const isRevealing = visibleCharacters !== undefined;
-          const replayKey = replayMap[m.id] ?? 0;
+          const activeReveal = reveal?.id === m.id ? reveal : null;
+          const answerRevealing = Boolean(activeReveal && !activeReveal.answerDone);
+          const isRevealing = Boolean(activeReveal);
           const takeaways =
-            !isRevealing && m.role === "tutor" && m.id !== INTRO_MESSAGE_ID
+            !answerRevealing && m.role === "tutor" && m.id !== INTRO_MESSAGE_ID
               ? extractHighlightedTakeaways(
                   tokenizePedagogicalText(resolvedSupportMsg, m.highlights, {
                     maxHighlights: 8,
@@ -558,6 +606,11 @@ export function EltisProfessorSidebar({
           const loadingThis = voice.loadingId === m.id;
           const exampleId = `${m.id}-en`;
           const speakingEx = voice.speakingId === exampleId;
+          const resolvedExampleText = m.englishExample ? targetText(m.englishExample) : "";
+          const visibleExampleText =
+            activeReveal && !activeReveal.exampleDone
+              ? resolvedExampleText.slice(0, activeReveal.exampleChars)
+              : resolvedExampleText;
 
           if (m.role === "user") {
             return (
@@ -594,7 +647,7 @@ export function EltisProfessorSidebar({
 
                     <p
                       className="eltis-prof-answer"
-                      data-revealing={isRevealing || undefined}
+                      data-revealing={answerRevealing || undefined}
                       lang={getSupportLocale()}
                       aria-live="polite"
                       aria-busy={isRevealing}
@@ -604,11 +657,9 @@ export function EltisProfessorSidebar({
                         text={resolvedSupportMsg}
                         highlights={m.highlights}
                         excludeTones={CHAT_EXCLUDED_TONES}
-                        visibleCharacters={visibleCharacters}
-                        animated={!isRevealing}
-                        baseDelayMs={130}
-                        stepDelayMs={145}
-                        replayKey={replayKey}
+                        visibleCharacters={activeReveal && !activeReveal.answerDone ? activeReveal.answerChars : undefined}
+                        streamHighlights
+                        animated
                         activeHighlightIndex={activePulse?.msgId === m.id ? activePulse.hlIndex : null}
                         onSelectHighlight={(hlIdx) => triggerHighlightPulse(m.id, hlIdx)}
                       />
@@ -631,7 +682,7 @@ export function EltisProfessorSidebar({
                       </div>
                     )}
 
-                    {!isRevealing && m.memoryRule && (
+                    {m.memoryRule && (!activeReveal || activeReveal.memoryChars > 0) && (
                       <div className="eltis-prof-memory-rule" lang={getSupportLocale()}>
                         <Sparkles size={13} className="eltis-memory-icon" aria-hidden="true" />
                         <span>
@@ -639,34 +690,35 @@ export function EltisProfessorSidebar({
                           <PedagogicalText
                             text={supportT(m.memoryRule)}
                             excludeTones={CHAT_EXCLUDED_TONES}
+                            visibleCharacters={activeReveal && !activeReveal.memoryDone ? activeReveal.memoryChars : undefined}
+                            streamHighlights
                             animated
-                            baseDelayMs={420}
-                            stepDelayMs={110}
                             maxHighlights={4}
-                            replayKey={replayKey}
                           />
                         </span>
                       </div>
                     )}
 
-                    {!isRevealing && m.englishExample && (
+                    {m.englishExample && (!activeReveal || activeReveal.exampleChars > 0) && (
                       <div className={speakingEx ? "eltis-prof-example is-playing-example" : "eltis-prof-example"}>
-                        <span lang="en">{targetText(m.englishExample)}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void voice.speak(exampleId, m.englishExample!, {
-                              lang: "en-US",
-                              rate: professorPrefs.voiceRate,
-                              mascot,
-                              modelTier: professorPrefs.ttsTier,
-                              customApiKey: professorPrefs.customGeminiKey || undefined,
-                            })
-                          }
-                        >
-                          <Volume2 size={13} aria-hidden="true" />
-                          {t(speakingEx ? "Parar EN" : "Ouvir em inglês")}
-                        </button>
+                        <span lang="en">{visibleExampleText}</span>
+                        {(!activeReveal || activeReveal.exampleDone) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void voice.speak(exampleId, m.englishExample!, {
+                                lang: "en-US",
+                                rate: professorPrefs.voiceRate,
+                                mascot,
+                                modelTier: professorPrefs.ttsTier,
+                                customApiKey: professorPrefs.customGeminiKey || undefined,
+                              })
+                            }
+                          >
+                            <Volume2 size={13} aria-hidden="true" />
+                            {t(speakingEx ? "Parar EN" : "Ouvir em inglês")}
+                          </button>
+                        )}
                       </div>
                     )}
 
@@ -706,19 +758,6 @@ export function EltisProfessorSidebar({
                           </>
                         )}
                       </button>
-
-                      {takeaways.length > 0 && (
-                        <button
-                          type="button"
-                          className="eltis-replay-hl-btn"
-                          title={localizeAttribute("Animar novamente as marcações coloridas")}
-                          onClick={() =>
-                            setReplayMap((prev) => ({ ...prev, [m.id]: (prev[m.id] ?? 0) + 1 }))
-                          }
-                        >
-                          <Highlighter size={13} aria-hidden="true" /> {t("Destacar")}
-                        </button>
-                      )}
 
                       {hasRedirectAction(m.director) && (
                         <button
