@@ -25,40 +25,40 @@ export const ELTIS_AXIS_META: Record<
   { labelPt: string; labelEn: string; shortPt: string; targetTipPt: string }
 > = {
   grammar: {
-    labelPt: "Gramática Acadêmica",
+    labelPt: "Gramática",
     labelEn: "Grammar",
     shortPt: "Gramática",
-    targetTipPt: "Concordância com frases intercaladas, condicionais, voz passiva e conectores lógicos.",
+    targetTipPt: "Concordância, tempos verbais e conectores que mais derrubam pontos na prova.",
   },
   inferential: {
-    labelPt: "Compreensão Inferencial",
+    labelPt: "Leitura nas entrelinhas",
     labelEn: "Inferential Comprehension",
-    shortPt: "Inferencial",
-    targetTipPt: "Captar intenção, subtexto, consequência implícita e relação de causa sem estar explícita.",
+    shortPt: "Entrelinhas",
+    targetTipPt: "Entender intenções, tom e consequências que o texto sugere sem dizer diretamente.",
   },
   reading: {
-    labelPt: "Leitura Acadêmica",
+    labelPt: "Leitura de textos",
     labelEn: "Reading",
     shortPt: "Leitura",
-    targetTipPt: "Textos escolares de Ciências, História e Literatura com tabelas e ideias centrais.",
+    targetTipPt: "Textos escolares de Ciências, História e Literatura com tabelas e ideias principais.",
   },
   vocabulary: {
-    labelPt: "Vocabulário em Contexto",
+    labelPt: "Vocabulário em contexto",
     labelEn: "Vocabulary",
     shortPt: "Vocabulário",
-    targetTipPt: "Palavras acadêmicas abstratas e múltiplos sentidos em contexto sem dicionário.",
+    targetTipPt: "Descobrir o sentido de palavras acadêmicas pelo contexto, sem dicionário.",
   },
   listening: {
-    labelPt: "Compreensão Auditiva",
+    labelPt: "Compreensão de áudio",
     labelEn: "Listening",
-    shortPt: "Listening",
-    targetTipPt: "Instruções multi-etapas (2x), linguagem matemática falada (2x), diálogos e aulas (1x).",
+    shortPt: "Áudio",
+    targetTipPt: "Instruções em sala, problemas de matemática falados, diálogos e pequenas aulas.",
   },
   literal: {
-    labelPt: "Compreensão Literal",
+    labelPt: "Detalhes diretos",
     labelEn: "Literal Comprehension",
-    shortPt: "Literal",
-    targetTipPt: "Precisão máxima em detalhes, exceções e sequência exata de fatos.",
+    shortPt: "Detalhes",
+    targetTipPt: "Localizar prazos, regras, exceções e sequência exata de fatos.",
   },
 };
 
@@ -171,6 +171,7 @@ export function localStudyDay(date = new Date()): string {
 export function blankEltisCoachState(today = localStudyDay()): EltisCoachState {
   return {
     version: 1,
+    onboardingCompleted: false,
     baseline: {
       ...ANA_OFFICIAL_BASELINE,
       skills: { ...ANA_OFFICIAL_BASELINE.skills },
@@ -303,12 +304,20 @@ export function normalizeEltisCoachState(raw: unknown, today = localStudyDay()):
       : { ...DEFAULT_PROFESSOR_PREFS };
 
   const sameDay = input.dailyDay === today;
+  const dailyAnswered =
+    sameDay && typeof input.dailyAnswered === "number"
+      ? Math.max(0, Math.min(500, Math.round(input.dailyAnswered)))
+      : 0;
+  const hasPriorActivity =
+    Object.keys(drillMastery).length > 0 || examHistory.length > 0 || dailyAnswered > 0;
   return {
     version: 1,
+    onboardingCompleted:
+      typeof input.onboardingCompleted === "boolean" ? input.onboardingCompleted : hasPriorActivity,
     baseline,
     dailyGoalQuestions: [10, 15, 25].includes(Number(input.dailyGoalQuestions)) ? Number(input.dailyGoalQuestions) : 15,
     dailyDay: today,
-    dailyAnswered: sameDay && typeof input.dailyAnswered === "number" ? Math.max(0, Math.min(500, Math.round(input.dailyAnswered))) : 0,
+    dailyAnswered,
     drillMastery,
     mistakeQueue,
     examHistory,
@@ -772,18 +781,18 @@ export function getItemReasonTagPt(
   state: EltisCoachState,
   projected: ProjectedEltisProfile,
 ): string {
-  if (state.mistakeQueue.includes(item.id)) return "No seu Caderno de Erros";
+  if (state.mistakeQueue.includes(item.id)) return "Você errou esta recentemente";
   const mastery = state.drillMastery[item.id];
   if (mastery) {
     const dueMs = Date.parse(mastery.nextReviewAt);
-    if (Number.isFinite(dueMs) && dueMs <= Date.now()) return "Revisão espaçada vencida";
-    if (mastery.avgTimeSec > item.targetSec * 1.25) return "Ganho de ritmo (tempo)";
+    if (Number.isFinite(dueMs) && dueMs <= Date.now()) return "Na hora certa de revisar";
+    if (mastery.avgTimeSec > item.targetSec * 1.25) return "Para ganhar agilidade";
   }
   const top1 = projected.priorityAxes[0];
   const top2 = projected.priorityAxes[1];
-  if (top1 && item.axes.includes(top1)) return `Ataca Prioridade #1 · ${ELTIS_AXIS_META[top1].shortPt}`;
-  if (top2 && item.axes.includes(top2)) return `Ataca Prioridade #2 · ${ELTIS_AXIS_META[top2].shortPt}`;
-  return mastery ? "Reforço Nível 5" : `Novo desafio · Nível ${item.difficulty}`;
+  if (top1 && item.axes.includes(top1)) return `Foco principal: ${ELTIS_AXIS_META[top1].shortPt}`;
+  if (top2 && item.axes.includes(top2)) return `Segundo foco: ${ELTIS_AXIS_META[top2].shortPt}`;
+  return mastery ? "Prática complementar" : `Treino Nível ${item.difficulty}`;
 }
 
 /**

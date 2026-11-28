@@ -1,24 +1,26 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   BarChart3,
   BookOpenCheck,
   Bot,
   Brain,
   FileCheck2,
+  HelpCircle,
   LogOut,
   Settings,
   Target,
 } from "lucide-react";
 import { t, localizeAttribute } from "@/lib/interface-language";
 import type { Lesson, Level } from "@/lib/curriculum";
+import { lessonById } from "@/lib/course-guide";
 import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import { MascotFigure } from "@/components/mascot-studio";
 import { ThemeQuickToggle } from "@/components/theme-preference";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
-import { computeProjectedProfile } from "@/lib/eltis-coach-state";
+import { computeProjectedProfile, selectExamBlueprint } from "@/lib/eltis-coach-state";
 import { useEltisProfessorVoice } from "@/lib/eltis-professor-voice";
 import type {
   EltisActiveExam,
@@ -37,6 +39,7 @@ import { EltisExamCenter } from "./eltis-exam-center";
 import { EltisStrategyHub } from "./eltis-strategy-hub";
 import { EltisSettingsView } from "./eltis-settings-view";
 import { EltisProfessorSidebar } from "./eltis-professor-sidebar";
+import { EltisOnboarding } from "./eltis-onboarding";
 
 export function EltisModeShell({
   userId,
@@ -53,6 +56,8 @@ export function EltisModeShell({
   onSaveActiveExam,
   onCompleteExam,
   onOpenSparkyLesson,
+  onCompleteOnboarding,
+  onReopenOnboarding,
   onSwitchToTraditional,
   onOpenLauncherPreview,
   onLogout,
@@ -72,6 +77,8 @@ export function EltisModeShell({
   onSaveActiveExam: (exam: EltisActiveExam | null) => void;
   onCompleteExam: (record: EltisExamRecord) => void;
   onOpenSparkyLesson: (lesson: Lesson) => void;
+  onCompleteOnboarding: (dailyGoalQuestions: number) => void;
+  onReopenOnboarding: () => void;
   onSwitchToTraditional: () => void;
   onOpenLauncherPreview: () => void;
   onLogout: () => void;
@@ -84,6 +91,7 @@ export function EltisModeShell({
   const [examActive, setExamActive] = useState(Boolean(state.activeExam));
   const [currentItem, setCurrentItem] = useState<EltisCoachItem | null>(null);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const [redirectNotice, setRedirectNotice] = useState<string>("");
 
   const voice = useEltisProfessorVoice();
   const projected = computeProjectedProfile(state, eltisCoachBank);
@@ -106,23 +114,83 @@ export function EltisModeShell({
     setProfessorOpen(true);
   }
 
+  useEffect(() => {
+    if (!redirectNotice) return;
+    const timer = window.setTimeout(() => setRedirectNotice(""), 3200);
+    return () => window.clearTimeout(timer);
+  }, [redirectNotice]);
+
   const handleDirector = useCallback((cmd: EltisTutorDirector) => {
+    const closeMobileDrawer = () => {
+      if (typeof window !== "undefined" && window.innerWidth <= 1180) {
+        setProfessorOpen(false);
+      }
+    };
+    const label = cmd.actionLabel || cmd.highlightRule || "destino indicado";
+
+    if (cmd.switchToTraditional) {
+      onSwitchToTraditional();
+      return;
+    }
+    if (cmd.openLessonId) {
+      const targetLesson = lessonById.get(cmd.openLessonId);
+      if (targetLesson) {
+        closeMobileDrawer();
+        setRedirectNotice(`Abrindo lição: ${targetLesson.title}`);
+        onOpenSparkyLesson(targetLesson);
+        return;
+      }
+    }
+    if (cmd.startExamMode) {
+      if (!state.activeExam) {
+        const items = selectExamBlueprint(eltisCoachBank, cmd.startExamMode);
+        onSaveActiveExam({
+          id: `exam-${Date.now()}`,
+          mode: cmd.startExamMode,
+          itemIds: items.map((item) => item.id),
+          index: 0,
+          answers: {},
+          eliminated: {},
+          playCounts: {},
+          startedAt: Date.now(),
+          elapsedSec: 0,
+        });
+      }
+      setTab("exam");
+      closeMobileDrawer();
+      setRedirectNotice(`Professor abriu: ${label}`);
+      return;
+    }
     if (cmd.openMistakes) {
       launchDrill({ kind: "mistakes" });
+      closeMobileDrawer();
+      setRedirectNotice(`Professor abriu: ${label}`);
+      return;
+    }
+    if (cmd.startMicroSkill) {
+      launchDrill({ kind: "skill", microSkill: cmd.startMicroSkill, axis: cmd.startAxis ?? "grammar" });
+      closeMobileDrawer();
+      setRedirectNotice(`Professor abriu: ${label}`);
       return;
     }
     if (cmd.startOptimal) {
       launchDrill({ kind: "optimal" });
+      closeMobileDrawer();
+      setRedirectNotice(`Professor abriu: ${label}`);
       return;
     }
     if (cmd.startAxis) {
       launchDrill({ kind: "axis", axis: cmd.startAxis });
+      closeMobileDrawer();
+      setRedirectNotice(`Professor abriu: ${label}`);
       return;
     }
     if (cmd.openTab) {
       setTab(cmd.openTab);
+      closeMobileDrawer();
+      setRedirectNotice(`Professor abriu: ${label}`);
     }
-  }, []);
+  }, [onOpenSparkyLesson, onSaveActiveExam, onSwitchToTraditional, state.activeExam]);
 
   return (
     <div
@@ -183,7 +251,7 @@ export function EltisModeShell({
             onClick={() => setProfessorOpen((v) => !v)}
           >
             <Bot size={16} aria-hidden="true" />
-            {t(professorOpen ? "Fechar Professor IA" : "Professor IA (Voz)")}
+            {t(professorOpen ? "Fechar Professor" : "Falar com Professor")}
           </button>
           <button
             type="button"
@@ -192,6 +260,14 @@ export function EltisModeShell({
           >
             <Settings size={17} aria-hidden="true" />
             {t("Configurações")}
+          </button>
+          <button
+            type="button"
+            className="nav-item"
+            onClick={onReopenOnboarding}
+          >
+            <HelpCircle size={17} aria-hidden="true" />
+            {t("Guia inicial")}
           </button>
           <button type="button" className="logout-link" onClick={onLogout} disabled={signingOut}>
             <LogOut size={16} aria-hidden="true" />
@@ -226,7 +302,7 @@ export function EltisModeShell({
               aria-label={localizeAttribute("Abrir Professor ELTiS IA com voz")}
             >
               <Bot size={16} aria-hidden="true" />
-              <span>{t("Professor IA")}</span>
+              <span>{t("Professor")}</span>
               <i className="eltis-prof-dot" aria-hidden="true" />
             </button>
 
@@ -242,75 +318,102 @@ export function EltisModeShell({
             </button>
           </header>
 
-          {tab === "dashboard" && (
-            <EltisDashboard
+          {redirectNotice && (
+            <div className="eltis-redirect-toast" role="status">
+              <Target size={14} aria-hidden="true" />
+              <span>{t(redirectNotice)}</span>
+            </div>
+          )}
+
+          {!state.onboardingCompleted ? (
+            <EltisOnboarding
               userName={userName}
+              mascot={mascot}
+              equipped={equipped}
               state={state}
               projected={projected}
-              onStartOptimal={() => launchDrill({ kind: "optimal" })}
-              onStartDrill={(axis: EltisDiagnosticAxis) => launchDrill({ kind: "axis", axis })}
-              onStartMicroSkill={(microSkill: string, axis: EltisDiagnosticAxis) =>
-                launchDrill({ kind: "skill", microSkill, axis })
-              }
-              onStartMistakes={() => launchDrill({ kind: "mistakes" })}
-              onGoToExam={() => setTab("exam")}
-              onGoToStrategy={() => setTab("strategy")}
-              onOpenProfessor={() => setProfessorOpen(true)}
-              onUpdateDailyGoal={onUpdateDailyGoal}
+              onFinish={(action, dailyGoal) => {
+                onCompleteOnboarding(dailyGoal);
+                if (action === "start-drill") {
+                  launchDrill({ kind: "optimal" });
+                } else {
+                  setTab("dashboard");
+                }
+              }}
             />
-          )}
+          ) : (
+            <>
+              {tab === "dashboard" && (
+                <EltisDashboard
+                  userName={userName}
+                  state={state}
+                  projected={projected}
+                  onStartOptimal={() => launchDrill({ kind: "optimal" })}
+                  onStartDrill={(axis: EltisDiagnosticAxis) => launchDrill({ kind: "axis", axis })}
+                  onStartMicroSkill={(microSkill: string, axis: EltisDiagnosticAxis) =>
+                    launchDrill({ kind: "skill", microSkill, axis })
+                  }
+                  onStartMistakes={() => launchDrill({ kind: "mistakes" })}
+                  onGoToExam={() => setTab("exam")}
+                  onOpenProfessor={() => setProfessorOpen(true)}
+                  onAskProfessor={askProfessor}
+                />
+              )}
 
-          {tab === "drills" && (
-            <EltisDrillStudio
-              key={drillSessionSeq}
-              mascot={mascot}
-              state={state}
-              projected={projected}
-              initialPreset={drillPreset}
-              onAnswerItem={onAnswerDrill}
-              onCurrentItemChange={setCurrentItem}
-              onAskProfessor={askProfessor}
-              onGoToExam={() => setTab("exam")}
-            />
-          )}
+              {tab === "drills" && (
+                <EltisDrillStudio
+                  key={drillSessionSeq}
+                  mascot={mascot}
+                  state={state}
+                  projected={projected}
+                  initialPreset={drillPreset}
+                  onAnswerItem={onAnswerDrill}
+                  onCurrentItemChange={setCurrentItem}
+                  onAskProfessor={askProfessor}
+                  onGoToExam={() => setTab("exam")}
+                />
+              )}
 
-          {tab === "exam" && (
-            <EltisExamCenter
-              userId={userId}
-              mascot={mascot}
-              level={level}
-              completed={completedLessons}
-              state={state}
-              onSaveActiveExam={onSaveActiveExam}
-              onCompleteExam={onCompleteExam}
-              onExamActiveChange={setExamActive}
-              onTrainAxis={(axis) => launchDrill({ kind: "axis", axis })}
-              onAskProfessor={askProfessor}
-              onOpenSparkyLesson={onOpenSparkyLesson}
-            />
-          )}
+              {tab === "exam" && (
+                <EltisExamCenter
+                  userId={userId}
+                  mascot={mascot}
+                  level={level}
+                  completed={completedLessons}
+                  state={state}
+                  onSaveActiveExam={onSaveActiveExam}
+                  onCompleteExam={onCompleteExam}
+                  onExamActiveChange={setExamActive}
+                  onTrainAxis={(axis) => launchDrill({ kind: "axis", axis })}
+                  onAskProfessor={askProfessor}
+                  onOpenSparkyLesson={onOpenSparkyLesson}
+                />
+              )}
 
-          {tab === "strategy" && (
-            <EltisStrategyHub
-              state={state}
-              completedLessons={completedLessons}
-              onStartMistakes={() => launchDrill({ kind: "mistakes" })}
-              onOpenSparkyLesson={onOpenSparkyLesson}
-              onTrainAxis={(axis) => launchDrill({ kind: "axis", axis })}
-            />
-          )}
+              {tab === "strategy" && (
+                <EltisStrategyHub
+                  state={state}
+                  completedLessons={completedLessons}
+                  onStartMistakes={() => launchDrill({ kind: "mistakes" })}
+                  onOpenSparkyLesson={onOpenSparkyLesson}
+                  onTrainAxis={(axis) => launchDrill({ kind: "axis", axis })}
+                />
+              )}
 
-          {tab === "settings" && (
-            <EltisSettingsView
-              userId={userId}
-              state={state}
-              voice={voice}
-              onUpdateProfessorPrefs={onUpdateProfessorPrefs}
-              onUpdateBaseline={onUpdateBaseline}
-              onUpdateDailyGoal={onUpdateDailyGoal}
-              onSwitchToTraditional={onSwitchToTraditional}
-              onOpenLauncherPreview={onOpenLauncherPreview}
-            />
+              {tab === "settings" && (
+                <EltisSettingsView
+                  userId={userId}
+                  state={state}
+                  voice={voice}
+                  onUpdateProfessorPrefs={onUpdateProfessorPrefs}
+                  onUpdateBaseline={onUpdateBaseline}
+                  onUpdateDailyGoal={onUpdateDailyGoal}
+                  onSwitchToTraditional={onSwitchToTraditional}
+                  onOpenLauncherPreview={onOpenLauncherPreview}
+                  onReopenOnboarding={onReopenOnboarding}
+                />
+              )}
+            </>
           )}
         </main>
 

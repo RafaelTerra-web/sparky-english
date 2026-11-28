@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRef, useState } from "react";
 import {
   ArrowRight,
   Award,
@@ -76,6 +77,30 @@ export function AppModeLauncher({
   const projected: ProjectedEltisProfile = computeProjectedProfile(eltisState, eltisCoachBank);
   const currentScalePos = scorePct(projected.projectedOverall);
   const level5Pos = scorePct(704);
+  const carouselRef = useRef<HTMLElement | null>(null);
+  const [activeSlide, setActiveSlide] = useState<"eltis" | "traditional">("eltis");
+
+  function selectSlide(mode: "eltis" | "traditional") {
+    setActiveSlide(mode);
+    const track = carouselRef.current;
+    if (!track) return;
+    const targetCard = track.querySelector<HTMLElement>(`[data-mode-card="${mode}"]`);
+    if (targetCard) {
+      targetCard.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }
+
+  function handleCarouselScroll() {
+    const track = carouselRef.current;
+    if (!track || track.clientWidth === 0) return;
+    const eltisCard = track.querySelector<HTMLElement>('[data-mode-card="eltis"]');
+    const classicCard = track.querySelector<HTMLElement>('[data-mode-card="traditional"]');
+    if (!eltisCard || !classicCard) return;
+    const center = track.scrollLeft + track.clientWidth / 2;
+    const distEltis = Math.abs(eltisCard.offsetLeft + eltisCard.offsetWidth / 2 - center);
+    const distClassic = Math.abs(classicCard.offsetLeft + classicCard.offsetWidth / 2 - center);
+    setActiveSlide(distEltis <= distClassic ? "eltis" : "traditional");
+  }
 
   return (
     <main className="mode-launcher" aria-labelledby="mode-launcher-title">
@@ -109,23 +134,55 @@ export function AppModeLauncher({
         </header>
 
         <section className="mode-launcher-intro">
-          <p className="eyebrow">{t("ESCOLHA SUA EXPERIÊNCIA INICIAL")}</p>
-          <h1 id="mode-launcher-title">{t("Qual versão você quer abrir agora?")}</h1>
+          <p className="eyebrow">{t("ESCOLHA INICIAL")}</p>
+          <h1 id="mode-launcher-title">{t("Como você quer estudar agora?")}</h1>
           <p>
             {t(
-              "Seu acesso libera o Sparky padrão completo e o Intensivo ELTiS 2.0 focado em levar sua nota de 652 (Nível 3) para o Nível 5 (704–800), com Professor IA por voz.",
+              "Escolha seu modo inicial abaixo. Depois você pode alternar entre eles quando quiser nas Configurações.",
             )}
           </p>
         </section>
 
-        <section className="mode-launcher-grid" aria-label={localizeAttribute("Modos disponíveis")}>
+        {/* Smart Mobile Carousel Switcher (hidden on desktop) */}
+        <div className="mode-carousel-controls">
+          <div className="mode-carousel-tabs" role="tablist" aria-label={localizeAttribute("Alternar visualização dos modos")}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSlide === "eltis"}
+              className={activeSlide === "eltis" ? "is-active" : ""}
+              onClick={() => selectSlide("eltis")}
+            >
+              <Target size={14} aria-hidden="true" />
+              <span>{t("Intensivo ELTiS")}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSlide === "traditional"}
+              className={activeSlide === "traditional" ? "is-active" : ""}
+              onClick={() => selectSlide("traditional")}
+            >
+              <BookOpen size={14} aria-hidden="true" />
+              <span>{t("App Padrão")}</span>
+            </button>
+          </div>
+          <span className="mode-carousel-hint">{t("Deslize para comparar →")}</span>
+        </div>
+
+        <section
+          ref={carouselRef}
+          onScroll={handleCarouselScroll}
+          className="mode-launcher-grid"
+          aria-label={localizeAttribute("Modos disponíveis")}
+        >
           {/* CARD 1: SPARKY TRADICIONAL */}
           <article className="mode-showcase-card mode-showcase-card--classic" data-mode-card="traditional">
             <div className="mode-showcase-header">
               <div>
                 <span className="mode-pill mode-pill--classic">
                   <BookOpen size={13} aria-hidden="true" />
-                  {t("APP PADRÃO")}
+                  {t("CURSO COMPLETO")}
                 </span>
                 <h2>{t("Sparky Tradicional")}</h2>
               </div>
@@ -139,7 +196,7 @@ export function AppModeLauncher({
                   <i />
                   <i />
                 </span>
-                <span className="mode-mini-url">sparky.app · Hoje</span>
+                <span className="mode-mini-url">Hoje · Trilha A1–C2</span>
                 <span className="mode-mini-badges">
                   <span>
                     <CoinIcon size={13} />
@@ -174,7 +231,7 @@ export function AppModeLauncher({
                   <BookOpen size={12} /> {completedCount}/{totalLessons} lições
                 </span>
                 <span>
-                  <Mic size={12} /> Prática de voz
+                  <Mic size={12} /> Fala guiada
                 </span>
                 <span>
                   <Music size={12} /> Músicas & Loja
@@ -185,22 +242,16 @@ export function AppModeLauncher({
             <div className="mode-showcase-body">
               <p>
                 {t("Todas as")} {totalLessons}{" "}
-                {t(
-                  "lições guiadas do A1 ao C2, revisões espaçadas, músicas sincronizadas, aulas em inglês e personalização do mascote.",
-                )}
+                {t("lições do A1 ao C2 com explicações em português, músicas e mascote.")}
               </p>
               <ul className="mode-showcase-bullets">
                 <li>
                   <Check size={16} aria-hidden="true" />
-                  <span>{t("Trilha completa com explicações em português e voz")}</span>
+                  <span>{t("Curso completo com prática de fala e revisão")}</span>
                 </li>
                 <li>
                   <Check size={16} aria-hidden="true" />
-                  <span>{t("Moedas, loja de acessórios e ofensiva diária")}</span>
-                </li>
-                <li>
-                  <Check size={16} aria-hidden="true" />
-                  <span>{t("Músicas interativas e treino de verbos")}</span>
+                  <span>{t("Músicas com letra, moedas, loja e sequência diária")}</span>
                 </li>
               </ul>
               <button
@@ -237,12 +288,12 @@ export function AppModeLauncher({
                   <i />
                 </span>
                 <span className="mode-mini-url">ELTiS 2.0 · AFS Intercultura</span>
-                <span className="mode-mini-status-chip">Level {projected.projectedLevel}</span>
+                <span className="mode-mini-status-chip">Nível {projected.projectedLevel}</span>
               </div>
 
               <div className="mode-mini-eltis-scale">
                 <div className="mode-mini-scale-head">
-                  <span>Projeção atual: <strong>{projected.projectedOverall}</strong></span>
+                  <span>Nota atual: <strong>{projected.projectedOverall}</strong></span>
                   <span>Meta Nível 5: <strong>704–800</strong></span>
                 </div>
                 <div className="mode-mini-scale-track">
@@ -278,16 +329,16 @@ export function AppModeLauncher({
 
               <div className="mode-mini-feature-row">
                 <span>
-                  <Bot size={12} /> Professor IA (Voz)
+                  <Bot size={12} /> Professor particular
                 </span>
                 <span>
-                  <Headphones size={12} /> Listening 2x / 1x
+                  <Headphones size={12} /> Áudios da prova
                 </span>
                 <span>
-                  <GraduationCap size={12} /> Simulado 50q
+                  <GraduationCap size={12} /> Simulados fiéis
                 </span>
                 <span>
-                  <Award size={12} /> Sessões Máx. ROI
+                  <Award size={12} /> Roteiro diário
                 </span>
               </div>
             </div>
@@ -295,21 +346,17 @@ export function AppModeLauncher({
             <div className="mode-showcase-body">
               <p>
                 {t(
-                  "Treino cirúrgico de máximo rendimento para levar a Ana de 652 (Nível 3) ao Nível 5 (704–800), com Professor IA por voz e repetição espaçada.",
+                  "Preparação focada para ir de 652 (Nível 3) ao Nível 5 (704+) sem perder tempo com o que você já sabe.",
                 )}
               </p>
               <ul className="mode-showcase-bullets">
                 <li>
                   <Check size={16} aria-hidden="true" />
-                  <span>{t("Sessões Otimizadas (ROI) + mapa de micro-habilidades e ritmo")}</span>
+                  <span>{t("Plano guiado atacando Gramática (621) e Entrelinhas (626)")}</span>
                 </li>
                 <li>
                   <Check size={16} aria-hidden="true" />
-                  <span>{t("Professor ELTiS IA interativo com voz neural Gemini e microfone")}</span>
-                </li>
-                <li>
-                  <Check size={16} aria-hidden="true" />
-                  <span>{t("Simulado fiel (24 ou 50q), áudios 2x/1x e Caderno de Erros")}</span>
+                  <span>{t("Professor por texto e voz que explica e abre o treino certo")}</span>
                 </li>
               </ul>
               <button
@@ -324,16 +371,16 @@ export function AppModeLauncher({
           </article>
         </section>
 
+        <div className="mode-carousel-dots" aria-hidden="true">
+          <span className={activeSlide === "eltis" ? "is-active" : ""} />
+          <span className={activeSlide === "traditional" ? "is-active" : ""} />
+        </div>
+
         <footer className="mode-launcher-footer">
           <span className="mode-launcher-once-pill">
             <Sparkles size={15} aria-hidden="true" />
-            {t("Escolha inicial única — alterável depois em Configurações")}
+            {t("Mostrado apenas uma vez — alterável depois em Configurações")}
           </span>
-          <p>
-            {t(
-              "Depois de escolher, o app abrirá direto no modo selecionado. Você poderá alternar entre o Intensivo ELTiS e o App Padrão a qualquer momento nas Configurações.",
-            )}
-          </p>
         </footer>
       </div>
     </main>

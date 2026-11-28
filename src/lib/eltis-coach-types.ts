@@ -132,6 +132,7 @@ export type EltisProfessorPrefs = {
 
 export type EltisCoachState = {
   version: 1;
+  onboardingCompleted: boolean;
   baseline: EltisOfficialBaseline;
   dailyGoalQuestions: number;
   dailyDay: string;

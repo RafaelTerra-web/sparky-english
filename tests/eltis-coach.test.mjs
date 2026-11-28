@@ -16,6 +16,7 @@ import {
   getItemReasonTagPt,
   getStrategyNudgePt,
   levelForScore,
+  normalizeEltisCoachState,
   recordDrillAnswer,
   selectExamBlueprint,
 } from "../src/lib/eltis-coach-state.ts";
@@ -30,6 +31,7 @@ import {
   pcm16ToWav,
   redactGeminiSecrets,
   resolveGeminiEndpoint,
+  sanitizeEltisDirector,
 } from "../src/lib/eltis-gemini-shared.ts";
 
 test("isEltisFocusEligible enables all signed-in accounts by default and respects explicit allowlist", () => {
@@ -167,4 +169,33 @@ test("Gemini helpers detect Vertex vs AI Studio keys, redact secrets, and packag
   assert.match(localReply.answer, /despite/i);
   assert.ok(localReply.memoryRule && localReply.memoryRule.includes("Despite"));
   assert.equal(localReply.director?.startAxis, "grammar");
+  assert.equal(localReply.director?.startMicroSkill, "Despite vs Although");
+  assert.ok(localReply.director?.actionLabel);
+
+  const examReply = buildLocalEltisTutorResponse("Quero fazer um simulado rápido agora");
+  assert.equal(examReply.director?.startExamMode, "sprint-24");
+
+  const musicReply = buildLocalEltisTutorResponse("Quero ouvir músicas e treinar verbos");
+  assert.equal(musicReply.director?.switchToTraditional, true);
+
+  const sanitized = sanitizeEltisDirector({
+    openTab: "drills",
+    startMicroSkill: "Despite vs Although",
+    startExamMode: "full-50",
+    openLessonId: "b1-narrativas-02",
+    switchToTraditional: true,
+    actionLabel: "Ir para lição",
+  });
+  assert.equal(sanitized?.openLessonId, "b1-narrativas-02");
+  assert.equal(sanitized?.startExamMode, "full-50");
+  assert.equal(sanitized?.switchToTraditional, true);
+
+  const freshNorm = normalizeEltisCoachState({ version: 1, dailyAnswered: 0 });
+  assert.equal(freshNorm.onboardingCompleted, false);
+  const returningNorm = normalizeEltisCoachState({
+    version: 1,
+    dailyDay: freshNorm.dailyDay,
+    dailyAnswered: 3,
+  });
+  assert.equal(returningNorm.onboardingCompleted, true);
 });

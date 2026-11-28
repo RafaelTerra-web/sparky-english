@@ -36,6 +36,7 @@ export function EltisSettingsView({
   onUpdateDailyGoal,
   onSwitchToTraditional,
   onOpenLauncherPreview,
+  onReopenOnboarding,
 }: {
   userId: string;
   state: EltisCoachState;
@@ -45,6 +46,7 @@ export function EltisSettingsView({
   onUpdateDailyGoal: (goal: number) => void;
   onSwitchToTraditional: () => void;
   onOpenLauncherPreview: () => void;
+  onReopenOnboarding?: () => void;
 }) {
   const [draft, setDraft] = useState<EltisOfficialBaseline>(state.baseline);
   const [savedMsg, setSavedMsg] = useState("");
@@ -71,7 +73,7 @@ export function EltisSettingsView({
     <div className="eltis-settings-view">
       <header className="page-heading">
         <div>
-          <p className="eyebrow">{t("PREFERÊNCIAS DO MODO")}</p>
+          <p className="eyebrow">{t("PREFERÊNCIAS")}</p>
           <h1>{t("Configurações do Intensivo ELTiS")}</h1>
         </div>
       </header>
@@ -80,14 +82,14 @@ export function EltisSettingsView({
       <section className="eltis-card" aria-labelledby="eltis-mode-switch-heading">
         <div className="eltis-card-header">
           <div>
-            <p className="eyebrow">{t("VERSÃO DO APLICATIVO")}</p>
+            <p className="eyebrow">{t("MODO DE ESTUDO")}</p>
             <h2 id="eltis-mode-switch-heading">{t("Alternar entre Intensivo ELTiS e App Padrão")}</h2>
           </div>
           <Target size={20} className="eltis-accent-icon" aria-hidden="true" />
         </div>
         <p lang={getSupportLocale()} className="eltis-muted-note">
           {supportT(
-            `Sua escolha inicial fica salva automaticamente. Você pode trocar para o Sparky tradicional (${lessons.length} lições, músicas e loja) quando quiser sem perder nenhum avanço.`,
+            `Sua escolha inicial fica salva automaticamente. Você pode trocar para o Sparky tradicional (${lessons.length} lições, músicas e loja) quando quiser sem perder nenhum progresso.`,
           )}
         </p>
 
@@ -99,7 +101,7 @@ export function EltisSettingsView({
               </span>
               <h3>{t("Intensivo ELTiS 2.0 (Nível 5)")}</h3>
               <p lang={getSupportLocale()}>
-                {supportT("Treino de máximo rendimento (652 → 704+), simulados 24/50q e Professor IA.")}
+                {supportT("Treino direto (652 → 704+), simulados e Professor Particular por voz.")}
               </p>
             </div>
           </div>
@@ -111,7 +113,7 @@ export function EltisSettingsView({
                 {t("Sparky Tradicional")} ({lessons.length} {t("lições")})
               </h3>
               <p lang={getSupportLocale()}>
-                {supportT("Curso completo A1–C2, prática de voz, músicas sincronizadas e mascotes.")}
+                {supportT("Curso completo A1–C2, prática de fala, músicas sincronizadas e mascotes.")}
               </p>
             </div>
             <button
@@ -126,57 +128,59 @@ export function EltisSettingsView({
           </div>
         </div>
 
-        <div>
+        <div className="eltis-settings-links-row">
           <button type="button" className="text-button" onClick={onOpenLauncherPreview}>
             <Sparkles size={15} aria-hidden="true" />
-            {t("Rever os dois cards de apresentação")}
+            {t("Rever os dois cards iniciais")}
           </button>
+          {onReopenOnboarding && (
+            <button type="button" className="text-button" onClick={onReopenOnboarding}>
+              <Bot size={15} aria-hidden="true" />
+              {t("Rever guia de boas-vindas")}
+            </button>
+          )}
         </div>
       </section>
 
-      {/* 2. GEMINI AI PROFESSOR & VOICE */}
+      {/* 2. VOICE PROFESSOR PREFS (NO BACKSTAGE JARGON) */}
       <section className="eltis-card" aria-labelledby="eltis-prof-settings-heading">
         <div className="eltis-card-header">
           <div>
-            <p className="eyebrow">{t("PROFESSOR INTERATIVO & VOZ NEURAL")}</p>
-            <h2 id="eltis-prof-settings-heading">{t("Gemini API & Áudio do Professor")}</h2>
+            <p className="eyebrow">{t("PROFESSOR PARTICULAR")}</p>
+            <h2 id="eltis-prof-settings-heading">{t("Voz e ritmo das explicações")}</h2>
           </div>
           <span className="eltis-priority-chip">
             <Bot size={14} aria-hidden="true" />
-            {voice.engine === "gemini"
-              ? "Gemini Neural ativo"
-              : voice.engine === "browser"
-                ? "Fallback Web Speech"
-                : "Gemini pronto"}
+            {voice.speakingId ? t("Falando agora") : t("Voz pronta")}
           </span>
         </div>
 
         <div className="eltis-prof-settings-grid">
           <div className="eltis-tier-group">
-            <span>{t("Modelo de voz Gemini")}</span>
+            <span>{t("Estilo da voz do Professor")}</span>
             <div className="eltis-tier-buttons">
               <button
                 type="button"
                 aria-pressed={state.professorPrefs.ttsTier === "expressive"}
                 onClick={() => onUpdateProfessorPrefs({ ttsTier: "expressive" })}
               >
-                <strong>Expressivo (Flash TTS)</strong>
-                <small>{t("Entonação natural de tutor")}</small>
+                <strong>{t("Voz natural")}</strong>
+                <small>{t("Entonação mais expressiva de tutor")}</small>
               </button>
               <button
                 type="button"
                 aria-pressed={state.professorPrefs.ttsTier === "fast"}
                 onClick={() => onUpdateProfessorPrefs({ ttsTier: "fast" })}
               >
-                <strong>Rápido (Flash-Lite)</strong>
-                <small>{t("Menor latência nas respostas")}</small>
+                <strong>{t("Voz rápida")}</strong>
+                <small>{t("Respostas em áudio mais ágeis")}</small>
               </button>
             </div>
           </div>
 
           <label className="eltis-range-field">
             <span>
-              <Volume2 size={15} aria-hidden="true" /> {t("Velocidade da voz do Professor")}:{" "}
+              <Volume2 size={15} aria-hidden="true" /> {t("Velocidade da fala")}:{" "}
               <strong>{state.professorPrefs.voiceRate.toFixed(2)}x</strong>
             </span>
             <input
@@ -191,8 +195,8 @@ export function EltisSettingsView({
 
           <label className="settings-switch">
             <span>
-              <strong>{t("Auto-Voz nas respostas")}</strong>
-              <small>{t("O Professor lê automaticamente a explicação assim que responde")}</small>
+              <strong>{t("Ler explicações automaticamente")}</strong>
+              <small>{t("O Professor fala em voz alta assim que responder no chat")}</small>
             </span>
             <input
               type="checkbox"
@@ -203,23 +207,26 @@ export function EltisSettingsView({
             <span className="settings-switch-track" aria-hidden="true" />
           </label>
 
-          <label className="eltis-key-field">
-            <span>
-              <KeyRound size={15} aria-hidden="true" /> {t("Gemini API Key personalizada (opcional)")}
-            </span>
-            <input
-              type="password"
-              value={state.professorPrefs.customGeminiKey}
-              onChange={(e) => onUpdateProfessorPrefs({ customGeminiKey: e.target.value })}
-              placeholder={localizeAttribute("Deixe em branco para usar a chave do servidor")}
-              autoComplete="off"
-            />
-            <small lang={getSupportLocale()}>
-              {supportT(
-                "A chave do ambiente já está conectada ao servidor. Preencha aqui apenas se quiser testar outra chave do AI Studio / Vertex.",
-              )}
-            </small>
-          </label>
+          <details className="eltis-advanced-details">
+            <summary>{t("Opções avançadas de conexão")}</summary>
+            <label className="eltis-key-field">
+              <span>
+                <KeyRound size={15} aria-hidden="true" /> {t("Chave personalizada (opcional)")}
+              </span>
+              <input
+                type="password"
+                value={state.professorPrefs.customGeminiKey}
+                onChange={(e) => onUpdateProfessorPrefs({ customGeminiKey: e.target.value })}
+                placeholder={localizeAttribute("Deixe em branco para usar a configuração padrão")}
+                autoComplete="off"
+              />
+              <small lang={getSupportLocale()}>
+                {supportT(
+                  "A conexão padrão do servidor já funciona automaticamente. Preencha apenas se precisar usar outra chave.",
+                )}
+              </small>
+            </label>
+          </details>
         </div>
       </section>
 

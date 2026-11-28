@@ -112,11 +112,18 @@ function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoac
     .slice(0, 10);
 }
 
+function formatReviewIntervalPt(hours?: number): string {
+  const h = hours ?? 24;
+  if (h < 24) return "em breve";
+  const days = Math.round(h / 24);
+  return days === 1 ? "em 1 dia" : `em ${days} dias`;
+}
+
 function titleForPreset(preset: DrillPreset): string {
-  if (preset.kind === "optimal") return "Sessão Otimizada · Máximo ROI";
+  if (preset.kind === "optimal") return "Treino recomendado de hoje";
   if (preset.kind === "mistakes") return "Caderno de Erros";
-  if (preset.kind === "mixed") return "Sprint Misto Nível 5";
-  if (preset.kind === "skill") return `Micro-habilidade · ${preset.microSkill}`;
+  if (preset.kind === "mixed") return "Treino misto Nível 5";
+  if (preset.kind === "skill") return `Tema específico · ${preset.microSkill}`;
   return ELTIS_AXIS_META[preset.axis].labelPt;
 }
 
@@ -285,13 +292,13 @@ export function EltisDrillStudio({
       <div className="eltis-drill-hub">
         <header className="page-heading">
           <div>
-            <p className="eyebrow">{t("TREINO CIRÚRGICO")}</p>
+            <p className="eyebrow">{t("PRÁTICA DIRECIONADA")}</p>
             <h1>{t("Trilhas focadas no Nível 5")}</h1>
           </div>
         </header>
         <p lang={getSupportLocale()} className="eltis-muted-note">
           {supportT(
-            "Escolha uma trilha abaixo. A Sessão Otimizada combina seus erros, revisões vencidas e pontos mais fracos para maximizar sua nota por minuto.",
+            "Escolha uma trilha abaixo. O treino recomendado de hoje mistura seus erros recentes, revisões e os temas que mais aumentam sua nota.",
           )}
         </p>
 
@@ -299,12 +306,12 @@ export function EltisDrillStudio({
           <article className="eltis-track-card is-highlight">
             <div>
               <span className="eltis-priority-chip">
-                <Zap size={12} aria-hidden="true" /> {t("MÁXIMO RENDIMENTO")}
+                <Zap size={12} aria-hidden="true" /> {t("RECOMENDADO HOJE")}
               </span>
-              <h2>{t("Sessão Otimizada (8 questões)")}</h2>
+              <h2>{t("Treino recomendado (8 questões)")}</h2>
               <p lang={getSupportLocale()}>
                 {supportT(
-                  "Algoritmo de retorno máximo: mistura erros pendentes, revisões espaçadas e os tópicos de maior impacto na sua nota.",
+                  "Seleciona automaticamente erros pendentes, revisões no ponto certo e os assuntos que mais dão pontos agora.",
                 )}
               </p>
             </div>
@@ -313,7 +320,7 @@ export function EltisDrillStudio({
               className="primary-button"
               onClick={() => startPreset({ kind: "optimal" })}
             >
-              {t("Iniciar sessão otimizada")} <ArrowRight size={17} aria-hidden="true" />
+              {t("Começar treino de hoje")} <ArrowRight size={17} aria-hidden="true" />
             </button>
           </article>
 
@@ -746,7 +753,7 @@ export function EltisDrillStudio({
           {!checked ? (
             <footer className="eltis-runner-footer">
               <span className="eltis-runner-tip">
-                {t("Atalhos: teclas 1–4 selecionam · Enter confirma/avança · × elimina distratores.")}
+                {t("Dica: use × para riscar opções erradas · teclas 1–4 e Enter funcionam no teclado.")}
               </span>
               <button
                 type="button"
@@ -782,13 +789,13 @@ export function EltisDrillStudio({
                 <span className={onPace ? "eltis-pace-chip is-fast" : "eltis-pace-chip is-slow"}>
                   <Clock3 size={12} aria-hidden="true" />{" "}
                   {onPace
-                    ? `${t("No ritmo N5")} (${questionSec}s / ${item.targetSec}s)`
-                    : `${t("Ganhe ritmo")} (${questionSec}s / ${item.targetSec}s)`}
+                    ? `${t("No ritmo")} (${questionSec}s / ${item.targetSec}s)`
+                    : `${t("Pratique o ritmo")} (${questionSec}s / ${item.targetSec}s)`}
                 </span>
                 <span className="eltis-review-chip">
                   {isCorrect
-                    ? `${t("Próxima revisão:")} ${updatedMastery?.intervalHours ?? 24}h`
-                    : t("Salva no Caderno de Erros (revisão imediata)")}
+                    ? `${t("Revisão automática")} ${t(formatReviewIntervalPt(updatedMastery?.intervalHours))}`
+                    : t("Salva no Caderno de Erros para revisar logo")}
                 </span>
               </div>
 
@@ -799,7 +806,7 @@ export function EltisDrillStudio({
 
               <div className="eltis-feedback-block is-trap">
                 <span>
-                  <AlertTriangle size={14} aria-hidden="true" /> {t("Armadilha ELTiS")}
+                  <AlertTriangle size={14} aria-hidden="true" /> {t("Pegadinha da prova")}
                 </span>
                 <p lang={getSupportLocale()}>{supportT(item.trapPt)}</p>
               </div>
@@ -826,7 +833,7 @@ export function EltisDrillStudio({
                     )
                   }
                 >
-                  <Bot size={16} aria-hidden="true" /> {t("Tirar dúvida com Professor IA")}
+                  <Bot size={16} aria-hidden="true" /> {t("Explicar com o Professor")}
                 </button>
                 <button type="button" className="primary-button" onClick={advanceCurrent}>
                   {index + 1 >= queue.length ? t("Ver resumo do bloco") : t("Próxima questão")}

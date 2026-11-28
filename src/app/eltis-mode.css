@@ -2576,13 +2576,24 @@
 }
 
 @media (min-width: 701px) {
-  .eltis-workspace > .eltis-header {
+  html[data-palette] .eltis-workspace > .workspace-header.eltis-header,
+  .eltis-workspace > .workspace-header.eltis-header {
     background: transparent;
     border: none;
     box-shadow: none;
-    padding: 0 0 12px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 0 0 14px;
     min-height: 0;
+    justify-content: flex-end;
   }
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .eltis-workspace button:focus-visible,
@@ -3134,7 +3145,675 @@ button.eltis-heatmap-cell:hover {
 
   .eltis-nudge-box,
   .eltis-feedback-panel,
-  .eltis-speaking-bars i {
+  .eltis-speaking-bars i,
+  .eltis-typing-dots span,
+  .eltis-typing-caret {
     animation: none;
+  }
+}
+
+/* =========================================================
+   Smart Mobile Launcher Carousel, 3-Step Guided Onboarding,
+   Inline Professor Quickbar, Disclosures & Human Typing UX
+   ========================================================= */
+
+.mode-carousel-controls,
+.mode-carousel-dots {
+  display: none;
+}
+
+.eltis-launcher-caption,
+.mode-launcher-footer {
+  justify-content: center;
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .mode-launcher {
+    padding: 12px 14px 24px;
+  }
+
+  .mode-launcher-shell {
+    gap: 10px;
+  }
+
+  .mode-launcher-topbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .mode-launcher-topbar .brand {
+    font-size: 16px;
+    gap: 7px;
+  }
+
+  .mode-launcher-topbar .brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+
+  .mode-launcher-user-bar {
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .mode-launcher-greeting {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+
+  .mode-launcher-logout {
+    font-size: 12px;
+  }
+
+  .mode-launcher-intro {
+    gap: 4px;
+  }
+
+  .mode-launcher-intro h1 {
+    font-size: 21px;
+  }
+
+  .mode-launcher-intro p:last-child {
+    display: none;
+  }
+
+  .mode-carousel-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mode-carousel-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1;
+    padding: 4px;
+    border-radius: 13px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    gap: 4px;
+  }
+
+  .mode-carousel-tabs button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--muted);
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+
+  .mode-carousel-tabs button.is-active {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .mode-carousel-hint {
+    display: none;
+  }
+
+  .mode-launcher-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    gap: 12px;
+    padding: 2px 2px 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mode-launcher-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mode-showcase-card {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+    padding: 14px;
+    gap: 10px;
+    border-radius: 20px;
+  }
+
+  .mode-showcase-card--eltis {
+    order: -1;
+  }
+
+  .mode-showcase-header h2 {
+    font-size: 19px;
+    margin-top: 4px;
+  }
+
+  .mode-preview-stage {
+    padding: 9px;
+    gap: 7px;
+  }
+
+  .mode-mini-eltis-scale {
+    padding: 9px 10px;
+    gap: 6px;
+  }
+
+  .mode-mini-axis-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .mode-mini-axis {
+    padding: 5px 6px;
+    gap: 4px;
+  }
+
+  .mode-preview-stage .mode-mini-feature-row {
+    display: none;
+  }
+
+  .mode-showcase-body {
+    gap: 8px;
+  }
+
+  .mode-showcase-body > p {
+    display: none;
+  }
+
+  .mode-showcase-bullets {
+    gap: 5px;
+    margin-bottom: 2px;
+  }
+
+  .mode-showcase-bullets li {
+    font-size: 12.5px;
+  }
+
+  .mode-enter-button {
+    min-height: 44px;
+  }
+
+  .mode-carousel-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .mode-carousel-dots span {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line);
+    transition: width 0.2s ease, background 0.2s ease;
+  }
+
+  .mode-carousel-dots span.is-active {
+    width: 24px;
+    background: var(--accent);
+  }
+
+  .mode-launcher-footer {
+    padding: 8px 12px;
+  }
+}
+
+/* Redirect Confirmation Toast */
+.eltis-redirect-toast {
+  position: sticky;
+  top: 10px;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: var(--hero);
+  color: var(--hero-text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 12px 30px var(--shadow-color);
+  animation: eltisFadeUp 0.18s ease-out;
+}
+
+/* 3-Step Guided Welcome Onboarding */
+.eltis-onboarding {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.eltis-onboard-card {
+  padding: clamp(20px, 3.2vw, 34px);
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 20px 54px var(--shadow-color);
+  display: grid;
+  gap: 22px;
+}
+
+.eltis-onboard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eltis-onboard-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  max-width: 210px;
+}
+
+.eltis-onboard-dots span {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  transition: background 0.2s ease;
+}
+
+.eltis-onboard-dots span.is-done {
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface-strong));
+}
+
+.eltis-onboard-dots span.is-active {
+  background: var(--accent);
+}
+
+.eltis-onboard-body {
+  display: grid;
+  gap: 14px;
+}
+
+.eltis-onboard-body h1 {
+  font-size: clamp(24px, 3.2vw, 32px);
+  line-height: 1.18;
+}
+
+.eltis-onboard-lead {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.eltis-onboard-scale-box {
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--hero);
+  color: var(--hero-text);
+  display: grid;
+  gap: 12px;
+}
+
+.eltis-onboard-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--hero-muted);
+}
+
+.eltis-onboard-scale-labels strong {
+  color: var(--hero-text);
+}
+
+.eltis-onboard-focus-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.eltis-onboard-focus-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--hero-text) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hero-text) 18%, transparent);
+}
+
+.eltis-onboard-focus-chip svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.eltis-onboard-focus-chip span {
+  display: block;
+  font-size: 11px;
+  color: var(--hero-muted);
+}
+
+.eltis-onboard-focus-chip strong {
+  font-size: 13px;
+}
+
+.eltis-onboard-goals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.eltis-onboard-goal-card {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.eltis-onboard-goal-card.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.eltis-onboard-goal-head {
+  display: grid;
+  gap: 4px;
+}
+
+.eltis-onboard-goal-head strong {
+  font-size: 15px;
+}
+
+.eltis-onboard-goal-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.eltis-onboard-goal-card p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+  flex: 1;
+}
+
+.eltis-onboard-goal-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--success);
+}
+
+.eltis-onboard-prof-demo {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+
+.eltis-onboard-mascot {
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+}
+
+.eltis-onboard-bubble {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.eltis-onboard-bubble svg {
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.eltis-onboard-prof-copy {
+  display: grid;
+  gap: 12px;
+}
+
+.eltis-onboard-checklist {
+  display: grid;
+  gap: 6px;
+}
+
+.eltis-onboard-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+.eltis-onboard-checklist svg {
+  color: var(--success);
+  flex-shrink: 0;
+}
+
+.eltis-onboard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.eltis-onboard-finish-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Inline Professor Quickbar on Dashboard */
+.eltis-prof-quickbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-soft));
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+}
+
+.eltis-prof-quickbar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.eltis-prof-quickbar-label svg {
+  color: var(--accent);
+}
+
+.eltis-prof-quickbar-pills {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.eltis-prof-quickbar-pills button {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.eltis-prof-quickbar-pills button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Progressive Disclosure Cards */
+.eltis-disclosure-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eltis-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.eltis-disclosure-summary h2 {
+  font-size: 19px;
+  margin-top: 4px;
+}
+
+.eltis-disclosure-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.eltis-disclosure[open] .eltis-disclosure-icon svg:last-child {
+  transform: rotate(180deg);
+}
+
+.eltis-disclosure[open] .eltis-disclosure-summary {
+  margin-bottom: 4px;
+}
+
+/* Natural Professor Chat Typing Animation & Redirect CTA */
+@keyframes eltisDotPulse {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes eltisCaretBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.eltis-typing-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.eltis-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.eltis-typing-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: block;
+  animation: eltisDotPulse 1.2s infinite ease-in-out;
+}
+
+.eltis-typing-dots span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.eltis-typing-dots span:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+.eltis-typing-stage {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 550;
+}
+
+.eltis-typing-caret {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  border-radius: 2px;
+  animation: eltisCaretBlink 0.75s infinite;
+}
+
+.eltis-prof-msg-actions button.is-director {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--accent);
+  padding: 6px 11px;
+  font-weight: 700;
+}
+
+.eltis-prof-msg-actions button.is-director:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.eltis-settings-links-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.eltis-advanced-details summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+  padding: 6px 0;
+}
+
+.eltis-advanced-details[open] .eltis-key-field {
+  margin-top: 10px;
+}
+
+@media (max-width: 700px) {
+  .eltis-onboard-focus-row,
+  .eltis-onboard-goals,
+  .eltis-onboard-prof-demo {
+    grid-template-columns: 1fr;
   }
 }

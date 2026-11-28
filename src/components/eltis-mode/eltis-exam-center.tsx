@@ -170,6 +170,7 @@ export function EltisExamCenter({
   function startNewExam(mode: EltisExamMode) {
     stopAllAudio();
     setViewReport(null);
+    setConfirmAbandon(false);
     const items = selectExamBlueprint(eltisCoachBank, mode);
     const fresh: EltisActiveExam = {
       id: `exam-${Date.now()}`,

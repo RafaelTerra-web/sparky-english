@@ -708,6 +708,19 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
             }))
           }
           onOpenSparkyLesson={(lesson) => open(lesson, false, "practice")}
+          onCompleteOnboarding={(dailyGoalQuestions: number) =>
+            updateEltisState((current) => ({
+              ...current,
+              dailyGoalQuestions,
+              onboardingCompleted: true,
+            }))
+          }
+          onReopenOnboarding={() =>
+            updateEltisState((current) => ({
+              ...current,
+              onboardingCompleted: false,
+            }))
+          }
           onSwitchToTraditional={() => chooseAppMode("traditional")}
           onOpenLauncherPreview={() => chooseAppMode("launcher")}
           onLogout={logout}

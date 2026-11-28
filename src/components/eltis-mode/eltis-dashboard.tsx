@@ -2,13 +2,12 @@
 
 import {
   ArrowRight,
-  Award,
-  BookOpenCheck,
   Bot,
   CheckCircle2,
-  ClipboardList,
+  ChevronDown,
   Clock3,
   Flame,
+  MessageCircle,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -37,9 +36,8 @@ export function EltisDashboard({
   onStartMicroSkill,
   onStartMistakes,
   onGoToExam,
-  onGoToStrategy,
   onOpenProfessor,
-  onUpdateDailyGoal,
+  onAskProfessor,
 }: {
   userName: string;
   state: EltisCoachState;
@@ -49,16 +47,14 @@ export function EltisDashboard({
   onStartMicroSkill?: (microSkill: string, axis: EltisDiagnosticAxis) => void;
   onStartMistakes: () => void;
   onGoToExam: () => void;
-  onGoToStrategy: () => void;
   onOpenProfessor: () => void;
-  onUpdateDailyGoal: (goal: number) => void;
+  onAskProfessor: (prompt: string) => void;
 }) {
   const levelBand = bandForScore(projected.projectedOverall);
   const level4Pos = scorePercent(670);
   const level5Pos = scorePercent(704);
   const currentPos = scorePercent(projected.projectedOverall);
   const baselinePos = scorePercent(state.baseline.overall);
-  const latestExam = state.examHistory[state.examHistory.length - 1];
   const dailyRatio = Math.min(100, Math.round((state.dailyAnswered / state.dailyGoalQuestions) * 100));
   const dueReviews = countDueReviews(state);
   const heatmap = computeMicroSkillHeatmap(state, eltisCoachBank).slice(0, 8);
@@ -68,25 +64,26 @@ export function EltisDashboard({
     state.dailyAnswered >= 8 || (state.dailyAnswered >= 4 && state.mistakeQueue.length === 0 && dueReviews === 0);
   const step2Done = state.dailyAnswered >= 12;
   const step3Done = state.dailyAnswered >= state.dailyGoalQuestions;
+  const hasMistakes = state.mistakeQueue.length > 0;
 
   return (
     <div className="eltis-dashboard">
-      {/* HERO SCORE & LEVEL 5 TARGET */}
+      {/* 1. HERO SCORE & CLEAR PRIMARY ACTION */}
       <section className="eltis-hero-card" aria-labelledby="eltis-hero-title">
         <div className="eltis-hero-top">
           <div>
             <p className="eltis-hero-eyebrow">
-              {state.baseline.organization} · {t("Meta Nível 5 (704–800)")}
+              {state.baseline.organization} · {t("Meta: Nível 5 (704+)")}
             </p>
             <h1 id="eltis-hero-title">
-              {t("Missão de")} {state.baseline.studentName || userName}
+              {t("Olá,")} {state.baseline.studentName || userName}
             </h1>
           </div>
           <div className="eltis-hero-score-box">
-            <span>{t("Projeção de treino")}</span>
+            <span>{t("Nota estimada")}</span>
             <strong>{projected.projectedOverall}</strong>
             <small>
-              Level {projected.projectedLevel} ·{" "}
+              Nível {projected.projectedLevel} ·{" "}
               {projected.deltaFromBaseline >= 0
                 ? `+${projected.deltaFromBaseline} pts vs ${state.baseline.overall}`
                 : `${projected.deltaFromBaseline} pts vs ${state.baseline.overall}`}
@@ -98,12 +95,12 @@ export function EltisDashboard({
         <div className="eltis-scale-card">
           <div className="eltis-scale-labels">
             <span>
-              {t("Boletim oficial (27/11):")} <strong>{state.baseline.overall} (Level 3)</strong>
+              {t("Último resultado:")} <strong>{state.baseline.overall} (Nível 3)</strong>
             </span>
             <span>
               {projected.gapToLevel5 > 0
-                ? `${t("Faltam")} ${projected.gapToLevel5} ${t("pts para Nível 5 (704)")}`
-                : t("Você atingiu faixa estimada de Nível 5!")}
+                ? `${t("Faltam")} ${projected.gapToLevel5} ${t("pts para o Nível 5 (704)")}`
+                : t("Você atingiu a faixa do Nível 5!")}
             </span>
           </div>
 
@@ -118,7 +115,7 @@ export function EltisDashboard({
             <span
               className="eltis-scale-marker is-baseline"
               style={{ left: `${baselinePos}%` }}
-              title={`Boletim oficial: ${state.baseline.overall}`}
+              title={`Último resultado: ${state.baseline.overall}`}
             />
             <span
               className="eltis-scale-marker is-l4"
@@ -146,16 +143,19 @@ export function EltisDashboard({
         </p>
 
         <div className="eltis-hero-actions">
-          <button type="button" className="cream-button" onClick={onStartOptimal}>
+          <button
+            type="button"
+            className="cream-button"
+            onClick={hasMistakes ? onStartMistakes : onStartOptimal}
+          >
             <Zap size={18} aria-hidden="true" />
-            {t("Iniciar Sessão Otimizada (8q · Máx. ROI)")}
+            {hasMistakes
+              ? `${t("Revisar")} ${state.mistakeQueue.length} ${state.mistakeQueue.length === 1 ? t("erro agora") : t("erros agora")}`
+              : t("Começar treino de hoje (8 questões)")}
             <ArrowRight size={17} aria-hidden="true" />
           </button>
           <button type="button" className="eltis-hero-ghost-btn" onClick={onOpenProfessor}>
-            <Bot size={17} aria-hidden="true" /> {t("Professor IA (Voz)")}
-          </button>
-          <button type="button" className="eltis-hero-ghost-btn" onClick={onGoToExam}>
-            {state.activeExam ? t("Retomar simulado") : t("Simulado 50q")}
+            <Bot size={17} aria-hidden="true" /> {t("Conversar com Professor")}
           </button>
         </div>
 
@@ -163,22 +163,10 @@ export function EltisDashboard({
           <div className="eltis-daily-goal-copy">
             <span>
               <Flame size={15} aria-hidden="true" />
-              {t("Meta diária:")} <strong>{state.dailyAnswered}/{state.dailyGoalQuestions}</strong>{" "}
-              {t("questões hoje")}
-              {dueReviews > 0 ? ` · ${dueReviews} ${t("revisões vencidas")}` : ""}
+              {t("Meta de hoje:")} <strong>{state.dailyAnswered}/{state.dailyGoalQuestions}</strong>{" "}
+              {t("questões")}
+              {dueReviews > 0 ? ` · ${dueReviews} ${t("para revisar")}` : ""}
             </span>
-            <div className="eltis-goal-pills" role="group" aria-label={localizeAttribute("Ajustar meta diária de questões")}>
-              {[10, 15, 25].map((goal) => (
-                <button
-                  key={goal}
-                  type="button"
-                  aria-pressed={state.dailyGoalQuestions === goal}
-                  onClick={() => onUpdateDailyGoal(goal)}
-                >
-                  {goal}q
-                </button>
-              ))}
-            </div>
           </div>
           <progress
             value={dailyRatio}
@@ -188,12 +176,12 @@ export function EltisDashboard({
         </div>
       </section>
 
-      {/* GUIDED 3-STEP STUDY PLAN */}
+      {/* 2. GUIDED 3-STEP STUDY PLAN */}
       <section className="eltis-card eltis-today-plan" aria-labelledby="eltis-today-plan-title">
         <div className="eltis-card-header">
           <div>
-            <p className="eyebrow">{t("ROTEIRO GUIADO DE HOJE (3 PASSOS · ~15 MIN)")}</p>
-            <h2 id="eltis-today-plan-title">{t("O caminho mais rápido para ganhar pontos agora")}</h2>
+            <p className="eyebrow">{t("PLANO DE HOJE (3 PASSOS · ~15 MIN)")}</p>
+            <h2 id="eltis-today-plan-title">{t("O que fazer agora para subir mais rápido")}</h2>
           </div>
         </div>
         <div className="eltis-today-steps">
@@ -201,29 +189,29 @@ export function EltisDashboard({
             <div className="eltis-today-step-top">
               <span className="eltis-step-num">1</span>
               <span className="eltis-step-status">
-                {step1Done ? t("Concluído ✓") : t("Próximo")}
+                {step1Done ? t("Feito ✓") : t("Comece aqui")}
               </span>
             </div>
             <strong>
-              {state.mistakeQueue.length > 0
-                ? t("Zerar Caderno de Erros")
+              {hasMistakes
+                ? t("Revisar erros recentes")
                 : dueReviews > 0
-                  ? t("Revisões espaçadas")
-                  : t("Sessão Máx. ROI")}
+                  ? t("Revisão rápida")
+                  : t("Bloco misto guiado")}
             </strong>
             <p lang={getSupportLocale()}>
-              {state.mistakeQueue.length > 0
-                ? supportT(`${state.mistakeQueue.length} erro(s) aguardando fixação imediata.`)
+              {hasMistakes
+                ? supportT(`${state.mistakeQueue.length} questão(ões) para tirar dúvida e nunca mais errar.`)
                 : dueReviews > 0
-                  ? supportT(`${dueReviews} revisão(ões) no ponto ideal de memória.`)
-                  : supportT("8 questões selecionadas pelo maior retorno por minuto.")}
+                  ? supportT(`${dueReviews} questão(ões) na hora certa de fixar na memória.`)
+                  : supportT("8 questões escolhidas nos pontos que mais aumentam sua nota.")}
             </p>
             <button
               type="button"
               className="secondary-button"
-              onClick={state.mistakeQueue.length > 0 ? onStartMistakes : onStartOptimal}
+              onClick={hasMistakes ? onStartMistakes : onStartOptimal}
             >
-              {state.mistakeQueue.length > 0 ? t("Revisar agora") : t("Fazer 8q ROI")} <ArrowRight size={14} aria-hidden="true" />
+              {hasMistakes ? t("Revisar agora") : t("Fazer 8 questões")} <ArrowRight size={14} aria-hidden="true" />
             </button>
           </article>
 
@@ -231,17 +219,17 @@ export function EltisDashboard({
             <div className="eltis-today-step-top">
               <span className="eltis-step-num">2</span>
               <span className="eltis-step-status">
-                {step2Done ? t("Concluído ✓") : `Base ${projected.axes[topAxis1].projected}`}
+                {step2Done ? t("Feito ✓") : `${projected.axes[topAxis1].projected} pts`}
               </span>
             </div>
             <strong>{t(ELTIS_AXIS_META[topAxis1].labelPt)}</strong>
             <p lang={getSupportLocale()}>
               {projected.axes[topAxis1].projected < 704
-                ? supportT(`Faltam +${704 - projected.axes[topAxis1].projected} pts para o Nível 5 neste eixo.`)
-                : supportT("Eixo já na faixa de Nível 5 — mantenha consistência!")}
+                ? supportT(`Faltam +${704 - projected.axes[topAxis1].projected} pts para o Nível 5 nesta habilidade.`)
+                : supportT("Habilidade na faixa Nível 5 — mantenha o ritmo!")}
             </p>
             <button type="button" className="secondary-button" onClick={() => onStartDrill(topAxis1)}>
-              {t("Treinar Prioridade #1")} <ArrowRight size={14} aria-hidden="true" />
+              {t("Treinar")} {t(ELTIS_AXIS_META[topAxis1].shortPt)} <ArrowRight size={14} aria-hidden="true" />
             </button>
           </article>
 
@@ -249,33 +237,57 @@ export function EltisDashboard({
             <div className="eltis-today-step-top">
               <span className="eltis-step-num">3</span>
               <span className="eltis-step-status">
-                {step3Done ? t("Meta batida ★") : t("Consolidação")}
+                {step3Done ? t("Meta batida ★") : t("Fechamento")}
               </span>
             </div>
             <strong>
-              {step3Done ? t("Validar no Simulado") : t(ELTIS_AXIS_META[topAxis2].labelPt)}
+              {step3Done ? t("Testar no Simulado") : t(ELTIS_AXIS_META[topAxis2].labelPt)}
             </strong>
             <p lang={getSupportLocale()}>
               {step3Done
-                ? supportT("Meta diária batida! Teste seu ganho no simulado de 24 ou 50 questões.")
-                : supportT(`Prioridade #2 (${projected.axes[topAxis2].projected} pts): feche sua meta de ${state.dailyGoalQuestions}q.`)}
+                ? supportT("Meta do dia completa! Veja quanto sua nota sobe em um simulado.")
+                : supportT(`Foco seguinte (${projected.axes[topAxis2].projected} pts): complete ${state.dailyGoalQuestions} questões hoje.`)}
             </p>
             <button
               type="button"
               className="secondary-button"
               onClick={step3Done ? onGoToExam : () => onStartDrill(topAxis2)}
             >
-              {step3Done ? t("Abrir Simulado") : t("Treinar Prioridade #2")} <ArrowRight size={14} aria-hidden="true" />
+              {step3Done ? t("Abrir Simulado") : `${t("Treinar")} ${t(ELTIS_AXIS_META[topAxis2].shortPt)}`}{" "}
+              <ArrowRight size={14} aria-hidden="true" />
             </button>
           </article>
         </div>
+
+        {/* Inline Direct Professor Launchpad */}
+        <div className="eltis-prof-quickbar">
+          <div className="eltis-prof-quickbar-label">
+            <MessageCircle size={16} aria-hidden="true" />
+            <span>{t("Quer pedir algo direto ao Professor?")}</span>
+          </div>
+          <div className="eltis-prof-quickbar-pills">
+            {[
+              { label: "Por onde eu começo?", q: "Por onde devo começar hoje para ir de 652 ao Nível 5?" },
+              { label: "Despite vs Although", q: "Qual a diferença entre despite e although?" },
+              { label: "Abrir simulado", q: "Quero fazer um simulado rápido agora." },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => onAskProfessor(item.q)}
+              >
+                {t(item.label)}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
-      {/* OFFICIAL 6-AXIS DIAGNOSTIC PROFILE */}
+      {/* 3. DIAGNOSTIC SKILLS (6 SKILLS) */}
       <section className="eltis-card" aria-labelledby="eltis-diagnostic-title">
         <div className="eltis-card-header">
           <div>
-            <p className="eyebrow">{t("PERFIL DIAGNÓSTICO (6 EIXOS)")}</p>
+            <p className="eyebrow">{t("SEU MAPA DE HABILIDADES")}</p>
             <h2 id="eltis-diagnostic-title">{t("Onde ganhar pontos mais rápido")}</h2>
           </div>
           <div className="eltis-bar-legend" aria-hidden="true">
@@ -290,7 +302,7 @@ export function EltisDashboard({
 
         <p lang={getSupportLocale()} className="eltis-muted-note">
           {supportT(
-            "Os números começam no seu boletim oficial (652 geral) e evoluem conforme você conclui treinos e simulados. A Sessão Otimizada prioriza automaticamente erros pendentes, revisões espaçadas e os eixos com maior ganho potencial.",
+            "Suas notas começam no resultado de 27/11 (652 geral) e sobem conforme você acerta treinos e simulados.",
           )}
         </p>
 
@@ -301,12 +313,12 @@ export function EltisDashboard({
             const gapToN5 = Math.max(0, 704 - info.projected);
             const priorityTag =
               idx === 0
-                ? "Prioridade #1"
+                ? "Foco #1"
                 : idx === 1
-                  ? "Prioridade #2"
+                  ? "Foco #2"
                   : info.level >= 4
                     ? `Nível ${info.level}`
-                    : `Foco #${idx + 1}`;
+                    : `Treino #${idx + 1}`;
             return (
               <article key={axis} className={idx < 2 ? "eltis-axis-row is-critical" : "eltis-axis-row"}>
                 <div className="eltis-axis-meta">
@@ -349,15 +361,18 @@ export function EltisDashboard({
         </div>
       </section>
 
-      {/* MICRO-SKILL HEATMAP */}
-      <section className="eltis-card" aria-labelledby="eltis-heatmap-title">
-        <div className="eltis-card-header">
+      {/* 4. PROGRESSIVE DISCLOSURE: SPECIFIC TOPIC RADAR */}
+      <details className="eltis-card eltis-disclosure" open>
+        <summary className="eltis-disclosure-summary">
           <div>
-            <p className="eyebrow">{t("RADAR DE MICRO-HABILIDADES (CLIQUE PARA TREINAR)")}</p>
-            <h2 id="eltis-heatmap-title">{t("Precisão e ritmo por regra")}</h2>
+            <p className="eyebrow">{t("TEMAS ESPECÍFICOS (CLIQUE PARA PRATICAR)")}</p>
+            <h2 id="eltis-heatmap-title">{t("Precisão e tempo por assunto")}</h2>
           </div>
-          <Clock3 size={20} className="eltis-accent-icon" aria-hidden="true" />
-        </div>
+          <span className="eltis-disclosure-icon" aria-hidden="true">
+            <Clock3 size={18} />
+            <ChevronDown size={18} />
+          </span>
+        </summary>
         <div className="eltis-heatmap-grid">
           {heatmap.map((stat) => {
             const statusText =
@@ -365,9 +380,9 @@ export function EltisDashboard({
                 ? "Novo"
                 : stat.needsWork
                   ? stat.avgTimeSec !== null && stat.avgTimeSec > stat.targetSec * 1.25
-                    ? "Ritmo lento"
-                    : "Atenção"
-                  : "Dominada";
+                    ? "Melhorar tempo"
+                    : "Praticar mais"
+                  : "Dominado";
             return (
               <button
                 key={stat.microSkill}
@@ -391,76 +406,26 @@ export function EltisDashboard({
                   <span>
                     {stat.accuracy !== null ? `${stat.accuracy}%` : t("Sem histórico")} · {stat.attempted}/{stat.totalItems}
                   </span>
-                  <span className="eltis-heatmap-go">
-                    {t("Treinar")} →
-                  </span>
+                  <span className="eltis-heatmap-go">{t("Treinar")} →</span>
                 </div>
               </button>
             );
           })}
         </div>
-      </section>
+      </details>
 
-      {/* ACTION TILES */}
-      <div className="eltis-quick-grid">
-        <article className="eltis-action-card">
-          <div className="eltis-action-icon">
-            <ClipboardList size={22} aria-hidden="true" />
-          </div>
-          <h3>{t("Caderno de Erros")}</h3>
-          <p lang={getSupportLocale()}>
-            {state.mistakeQueue.length > 0
-              ? supportT(`Você tem ${state.mistakeQueue.length} questão(ões) errada(s) pronta(s) para revisão imediata.`)
-              : supportT("Nenhum erro pendente no momento! Questões erradas nos treinos aparecem aqui automaticamente.")}
-          </p>
-          <button
-            type="button"
-            className="secondary-button"
-            disabled={state.mistakeQueue.length === 0}
-            onClick={onStartMistakes}
-          >
-            {t("Revisar erros")} ({state.mistakeQueue.length})
-          </button>
-        </article>
-
-        <article className="eltis-action-card">
-          <div className="eltis-action-icon">
-            <Award size={22} aria-hidden="true" />
-          </div>
-          <h3>{t("Simulado ELTiS 2.0")}</h3>
-          <p lang={getSupportLocale()}>
-            {latestExam
-              ? supportT(`Último simulado: ${latestExam.correct}/${latestExam.total} (${latestExam.estimatedScore} pts · Nível ${latestExam.estimatedLevel}).`)
-              : supportT("Faça o simulado de 24 ou 50 questões com regras fiéis de áudio (2x/1x) e boletim completo.")}
-          </p>
-          <button type="button" className="primary-button" onClick={onGoToExam}>
-            {state.activeExam ? t("Retomar simulado") : t("Ir para simulados")}
-          </button>
-        </article>
-
-        <article className="eltis-action-card">
-          <div className="eltis-action-icon">
-            <BookOpenCheck size={22} aria-hidden="true" />
-          </div>
-          <h3>{t("Estratégias & Lições B2–C2")}</h3>
-          <p lang={getSupportLocale()}>
-            {supportT("Playbook contra armadilhas do ELTiS + 14 lições cirúrgicas do Sparky selecionadas para o Nível 5.")}
-          </p>
-          <button type="button" className="secondary-button" onClick={onGoToStrategy}>
-            {t("Abrir guia Nível 5")}
-          </button>
-        </article>
-      </div>
-
-      {/* LEVEL 5 CHECKLIST */}
-      <section className="eltis-card eltis-bands-card" aria-labelledby="eltis-bands-title">
-        <div className="eltis-card-header">
+      {/* 5. PROGRESSIVE DISCLOSURE: LEVEL EXPLANATION */}
+      <details className="eltis-card eltis-disclosure eltis-bands-card">
+        <summary className="eltis-disclosure-summary">
           <div>
-            <p className="eyebrow">{t("RÉGUA OFICIAL BALLARD & TIGHE")}</p>
-            <h2 id="eltis-bands-title">{t("O que muda do Nível 3 (652) para o Nível 5 (704–800)")}</h2>
+            <p className="eyebrow">{t("ENTENDA A PONTUAÇÃO")}</p>
+            <h2 id="eltis-bands-title">{t("O que muda do Nível 3 (652) para o Nível 5 (704+)")}</h2>
           </div>
-          <Sparkles size={20} className="eltis-accent-icon" aria-hidden="true" />
-        </div>
+          <span className="eltis-disclosure-icon" aria-hidden="true">
+            <Sparkles size={18} />
+            <ChevronDown size={18} />
+          </span>
+        </summary>
         <div className="eltis-bands-grid">
           {ELTIS_LEVEL_BANDS.filter((b) => b.level >= 3).map((band) => {
             const isCurrent = projected.projectedLevel === band.level;
@@ -473,14 +438,14 @@ export function EltisDashboard({
                 <p lang={getSupportLocale()}>{supportT(band.summaryPt)}</p>
                 {band.level === 5 && (
                   <small className="eltis-band-goal">
-                    <CheckCircle2 size={14} aria-hidden="true" /> {t("Objetivo final da Ana")}
+                    <CheckCircle2 size={14} aria-hidden="true" /> {t("Objetivo final")}
                   </small>
                 )}
               </article>
             );
           })}
         </div>
-      </section>
+      </details>
     </div>
   );
 }

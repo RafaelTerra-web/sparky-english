@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Crosshair,
+  ArrowUpRight,
   Lock,
   MessageSquare,
   Mic,
   MicOff,
   Send,
-  Sparkles,
   Volume2,
   VolumeX,
   X,
@@ -28,22 +27,41 @@ type ChatEntry = {
   englishExample?: string;
   memoryRule?: string;
   director?: EltisTutorDirector;
-  source?: string;
 };
 
+const THINKING_STAGES = [
+  "Lendo sua dúvida…",
+  "Pensando no melhor exemplo…",
+  "Escrevendo resposta…",
+];
+
 const GENERAL_CHIPS = [
-  { label: "Plano 652 → 704+", q: "Como eu subo de 652 para o Nível 5 (704+) mais rápido?" },
-  { label: "Despite vs Although", q: "Qual a diferença entre despite e although no ELTiS?" },
-  { label: "Neither... nor", q: "Como funciona a concordância de neither... nor e sujeito distante?" },
-  { label: "Técnica de Inferência", q: "Como acertar questões de inferência sem cair em armadilhas?" },
-  { label: "Matemática no Listening", q: "Quais expressões mais caem na Parte 2 de matemática?" },
+  { label: "Por onde começo?", q: "Por onde devo começar hoje para ir de 652 ao Nível 5?" },
+  { label: "Despite vs Although", q: "Qual a diferença entre despite e although?" },
+  { label: "Fazer simulado", q: "Quero testar meu nível em um simulado rápido agora." },
+  { label: "Ir ao App Padrão", q: "Quero praticar músicas ou verbos no app tradicional." },
+  { label: "Dicas de entrelinhas", q: "Como melhorar na leitura nas entrelinhas?" },
 ];
 
 const ITEM_CHIPS = [
-  { label: "Explica essa questão", q: "Explica passo a passo por que essa é a resposta certa e qual a armadilha." },
-  { label: "Dá outro exemplo", q: "Me dá outro exemplo em inglês parecido com essa regra para fixar." },
-  { label: "Como evitar esse erro?", q: "Como reconhecer essa armadilha rápido na hora da prova?" },
+  { label: "Explica essa questão", q: "Explica passo a passo por que essa é a resposta certa." },
+  { label: "Outro exemplo", q: "Me dá outro exemplo em inglês parecido para fixar." },
+  { label: "Como evitar esse erro?", q: "Como perceber rápido essa pegadinha na prova?" },
 ];
+
+function hasRedirectAction(d?: EltisTutorDirector): boolean {
+  if (!d) return false;
+  return Boolean(
+    d.openTab ||
+      d.startAxis ||
+      d.startMicroSkill ||
+      d.startOptimal ||
+      d.openMistakes ||
+      d.startExamMode ||
+      d.openLessonId ||
+      d.switchToTraditional,
+  );
+}
 
 export function EltisProfessorSidebar({
   open,
@@ -80,6 +98,9 @@ export function EltisProfessorSidebar({
 }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [thinkingStage, setThinkingStage] = useState(0);
+  const [revealingId, setRevealingId] = useState<string | null>(null);
+  const [revealedWordCount, setRevealedWordCount] = useState<number>(Infinity);
   const [listening, setListening] = useState(false);
   const [micLang, setMicLang] = useState<"pt-BR" | "en-US">("pt-BR");
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -89,7 +110,7 @@ export function EltisProfessorSidebar({
     {
       id: "eltis-prof-intro",
       role: "tutor",
-      text: `Oi, ${userName}! Sou seu Professor ELTiS IA com voz. Estou conectado ao seu diagnóstico (652 → Nível 5 / 704+) — pode digitar ou falar no microfone qualquer dúvida de gramática, inferência ou áudio!`,
+      text: `Oi, ${userName}! Sou seu professor particular de inglês. Pode perguntar qualquer dúvida por texto ou microfone — se quiser, eu explico e já abro o treino, a lição ou o simulado certo para você!`,
     },
   ]);
 
@@ -97,7 +118,36 @@ export function EltisProfessorSidebar({
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, loading]);
+  }, [messages, loading, thinkingStage, revealedWordCount]);
+
+  // Natural progressive thinking stage indicator while awaiting tutor reply
+  useEffect(() => {
+    if (!loading) return;
+    const timer = window.setInterval(() => {
+      setThinkingStage((s) => (s + 1) % THINKING_STAGES.length);
+    }, 1250);
+    return () => window.clearInterval(timer);
+  }, [loading]);
+
+  // Smooth word-by-word typing reveal for incoming tutor messages (updates only inside timer)
+  useEffect(() => {
+    if (!revealingId) return;
+    const target = messages.find((m) => m.id === revealingId);
+    const totalWords = target ? target.text.trim().split(/\s+/).length : 0;
+    const interval = window.setInterval(() => {
+      setRevealedWordCount((count) => {
+        const next = count + 3;
+        if (!target || next >= totalWords) {
+          window.clearInterval(interval);
+          setRevealingId(null);
+          return totalWords;
+        }
+        return next;
+      });
+    }, 36);
+    return () => window.clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealingId]);
 
   async function sendQuestion(rawText: string) {
     const q = rawText.trim();
@@ -111,6 +161,8 @@ export function EltisProfessorSidebar({
     const nextHistory = [...messages, userEntry];
     setMessages(nextHistory);
     setInput("");
+    setRevealingId(null);
+    setThinkingStage(0);
     setLoading(true);
 
     try {
@@ -150,9 +202,19 @@ export function EltisProfessorSidebar({
         englishExample: data.englishExample,
         memoryRule: data.memoryRule,
         director: data.director,
-        source: data.source,
       };
       setMessages((prev) => [...prev, tutorEntry]);
+      const words = (data.answer || "").trim().split(/\s+/);
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reducedMotion && words.length > 3) {
+        setRevealedWordCount(2);
+        setRevealingId(msgId);
+      } else {
+        setRevealedWordCount(Infinity);
+        setRevealingId(null);
+      }
 
       if (professorPrefs.autoSpeak && data.answer) {
         void voice.speak(msgId, data.answer, {
@@ -169,7 +231,7 @@ export function EltisProfessorSidebar({
         {
           id: `err-${Date.now()}`,
           role: "tutor",
-          text: "Tive uma oscilação na conexão agora. Tente enviar novamente que já respondo!",
+          text: "Tive uma rápida falha na conexão agora. Tente enviar novamente que já te respondo!",
         },
       ]);
     } finally {
@@ -217,7 +279,7 @@ export function EltisProfessorSidebar({
     };
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
-      setInput("Como subir Gramática de 621 para 704+?");
+      setInput("Por onde devo começar hoje para ir de 652 ao Nível 5?");
       return;
     }
     const rec = new SR();
@@ -243,7 +305,17 @@ export function EltisProfessorSidebar({
   if (!open) return null;
 
   const isSpeaking = Boolean(voice.speakingId);
+  const isTyping = loading || Boolean(revealingId);
   const chips = currentItem && !examActive ? ITEM_CHIPS : GENERAL_CHIPS;
+  const statusSubtitle = examActive
+    ? "Pausado durante o simulado"
+    : listening
+      ? "Ouvindo você…"
+      : isTyping
+        ? "Digitando…"
+        : isSpeaking
+          ? "Falando com você"
+          : "Online agora · Tutor de inglês";
 
   return (
     <aside
@@ -252,12 +324,12 @@ export function EltisProfessorSidebar({
     >
       <header className="eltis-prof-header">
         <div className="eltis-prof-identity">
-          <div className={isSpeaking ? "eltis-prof-avatar is-speaking" : "eltis-prof-avatar"}>
+          <div className={isSpeaking || isTyping ? "eltis-prof-avatar is-speaking" : "eltis-prof-avatar"}>
             <MascotFigure mascot={mascot} equipped={equipped} size="small" decorative />
           </div>
           <div>
             <div className="eltis-prof-title-row">
-              <strong>{t("Professor ELTiS IA")}</strong>
+              <strong>{t("Professor Particular")}</strong>
               {isSpeaking ? (
                 <span className="eltis-speaking-bars" aria-label={localizeAttribute("Falando")}>
                   <i />
@@ -268,13 +340,7 @@ export function EltisProfessorSidebar({
                 <span className="eltis-prof-live-dot" aria-hidden="true" />
               )}
             </div>
-            <small>
-              {voice.engine === "gemini"
-                ? `Gemini Voz · ${voice.modelUsed ?? "neural"}`
-                : voice.engine === "browser"
-                  ? "Voz nativa · Gemini Tutor"
-                  : "Gemini 3.8 + Voz Neural"}
-            </small>
+            <small>{t(statusSubtitle)}</small>
           </div>
         </div>
 
@@ -302,7 +368,7 @@ export function EltisProfessorSidebar({
             type="button"
             className="eltis-prof-close"
             onClick={onClose}
-            aria-label={localizeAttribute("Minimizar Professor IA")}
+            aria-label={localizeAttribute("Minimizar Professor")}
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -312,14 +378,14 @@ export function EltisProfessorSidebar({
       {examActive && (
         <div className="eltis-prof-lock-banner" role="status">
           <Lock size={15} aria-hidden="true" />
-          <span>{t("Modo Prova Real ativo: dicas ficam bloqueadas até o boletim final.")}</span>
+          <span>{t("Modo Prova Real ativo: ajuda bloqueada até finalizar o simulado.")}</span>
         </div>
       )}
 
       {currentItem && !examActive && (
         <div className="eltis-prof-context-bar">
           <span>
-            {t("Focado na questão:")} <strong>{t(currentItem.microSkill)}</strong>
+            {t("Na tela agora:")} <strong>{t(currentItem.microSkill)}</strong>
           </span>
         </div>
       )}
@@ -340,10 +406,15 @@ export function EltisProfessorSidebar({
 
       <div ref={scrollRef} className="eltis-prof-stream">
         {messages.map((m) => {
+          const isBeingTyped = revealingId === m.id;
+          const words = m.text.trim().split(/\s+/);
+          const visibleText = isBeingTyped ? words.slice(0, revealedWordCount).join(" ") : m.text;
           const speakingThis = voice.speakingId === m.id;
           const loadingThis = voice.loadingId === m.id;
           const exampleId = `${m.id}-en`;
           const speakingEx = voice.speakingId === exampleId;
+          const showExtras = !isBeingTyped;
+
           return (
             <div
               key={m.id}
@@ -351,14 +422,15 @@ export function EltisProfessorSidebar({
             >
               <div className="eltis-prof-bubble">
                 <p lang={m.role === "tutor" ? getSupportLocale() : undefined}>
-                  {m.role === "tutor" ? supportT(m.text) : m.text}
+                  {m.role === "tutor" ? supportT(visibleText) : visibleText}
+                  {isBeingTyped && <span className="eltis-typing-caret" aria-hidden="true" />}
                 </p>
-                {m.memoryRule && (
+                {showExtras && m.memoryRule && (
                   <div className="eltis-prof-memory-rule" lang={getSupportLocale()}>
-                    <strong>{t("Regra de bolso:")}</strong> {supportT(m.memoryRule)}
+                    <strong>{t("Para lembrar:")}</strong> {supportT(m.memoryRule)}
                   </div>
                 )}
-                {m.englishExample && (
+                {showExtras && m.englishExample && (
                   <div className="eltis-prof-example">
                     <span lang="en">{targetText(m.englishExample)}</span>
                     <button
@@ -374,13 +446,13 @@ export function EltisProfessorSidebar({
                       }
                     >
                       <Volume2 size={13} aria-hidden="true" />
-                      {t(speakingEx ? "Parar EN" : "Ouvir EN")}
+                      {t(speakingEx ? "Parar EN" : "Ouvir em inglês")}
                     </button>
                   </div>
                 )}
               </div>
 
-              {m.role === "tutor" && (
+              {showExtras && m.role === "tutor" && (
                 <div className="eltis-prof-msg-actions">
                   <button
                     type="button"
@@ -401,20 +473,20 @@ export function EltisProfessorSidebar({
                       </>
                     ) : (
                       <>
-                        <Volume2 size={13} aria-hidden="true" /> {t(loadingThis ? "Gerando voz…" : "Ouvir")}
+                        <Volume2 size={13} aria-hidden="true" /> {t(loadingThis ? "Preparando áudio…" : "Ouvir")}
                       </>
                     )}
                   </button>
 
-                  {m.director && (m.director.openTab || m.director.startAxis || m.director.startOptimal || m.director.openMistakes) && (
+                  {hasRedirectAction(m.director) && (
                     <button
                       type="button"
                       className="is-director"
                       disabled={examActive}
                       onClick={() => onExecuteDirector(m.director!)}
                     >
-                      <Crosshair size={13} aria-hidden="true" />
-                      <span>{m.director.highlightRule || t("Abrir treino indicado")}</span>
+                      <span>{m.director!.actionLabel || m.director!.highlightRule || t("Abrir no aplicativo")}</span>
+                      <ArrowUpRight size={14} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -424,9 +496,15 @@ export function EltisProfessorSidebar({
         })}
 
         {loading && (
-          <div className="eltis-prof-typing">
-            <Sparkles size={14} aria-hidden="true" />
-            <span>{t("Professor preparando explicação e áudio…")}</span>
+          <div className="eltis-prof-msg is-tutor" role="status" aria-live="polite">
+            <div className="eltis-prof-bubble eltis-typing-bubble">
+              <div className="eltis-typing-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+              <small className="eltis-typing-stage">{t(THINKING_STAGES[thinkingStage])}</small>
+            </div>
           </div>
         )}
       </div>
@@ -442,7 +520,7 @@ export function EltisProfessorSidebar({
           type="button"
           className="eltis-prof-lang-btn"
           onClick={() => setMicLang((l) => (l === "pt-BR" ? "en-US" : "pt-BR"))}
-          title={localizeAttribute("Alternar idioma do microfone (PT-BR / EN-US)")}
+          title={localizeAttribute("Alternar idioma do microfone (Português / Inglês)")}
         >
           {micLang === "pt-BR" ? "PT" : "EN"}
         </button>
@@ -468,7 +546,7 @@ export function EltisProfessorSidebar({
               ? localizeAttribute("Bloqueado durante o simulado…")
               : listening
                 ? localizeAttribute("Ouvindo sua voz…")
-                : localizeAttribute("Pergunte por texto ou voz…")
+                : localizeAttribute("Digite ou fale sua dúvida…")
           }
           aria-label={localizeAttribute("Pergunta para o Professor ELTiS IA")}
         />

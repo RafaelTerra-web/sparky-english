@@ -3,8 +3,13 @@ import type { EltisDiagnosticAxis, EltisTab } from "./eltis-coach-types.ts";
 export type EltisTutorDirector = {
   openTab?: EltisTab;
   startAxis?: EltisDiagnosticAxis;
+  startMicroSkill?: string;
   openMistakes?: boolean;
   startOptimal?: boolean;
+  startExamMode?: "sprint-24" | "full-50";
+  openLessonId?: string;
+  switchToTraditional?: boolean;
+  actionLabel?: string;
   highlightRule?: string;
 };
 
@@ -54,8 +59,24 @@ export function sanitizeEltisDirector(raw: unknown): EltisTutorDirector | undefi
   if (typeof d.startAxis === "string" && VALID_AXES.has(d.startAxis as EltisDiagnosticAxis)) {
     out.startAxis = d.startAxis as EltisDiagnosticAxis;
   }
+  if (typeof d.startMicroSkill === "string" && d.startMicroSkill.trim()) {
+    out.startMicroSkill = d.startMicroSkill.trim().slice(0, 80);
+  }
   if (d.openMistakes === true) out.openMistakes = true;
   if (d.startOptimal === true) out.startOptimal = true;
+  if (d.startExamMode === "sprint-24" || d.startExamMode === "full-50") {
+    out.startExamMode = d.startExamMode;
+  }
+  if (
+    typeof d.openLessonId === "string" &&
+    /^[a-z0-9-]{3,50}$/.test(d.openLessonId.trim())
+  ) {
+    out.openLessonId = d.openLessonId.trim();
+  }
+  if (d.switchToTraditional === true) out.switchToTraditional = true;
+  if (typeof d.actionLabel === "string" && d.actionLabel.trim()) {
+    out.actionLabel = d.actionLabel.trim().slice(0, 64);
+  }
   if (typeof d.highlightRule === "string" && d.highlightRule.trim()) {
     out.highlightRule = d.highlightRule.trim().slice(0, 60);
   }
@@ -74,95 +95,177 @@ export function buildLocalEltisTutorResponse(
   ) {
     const item = context.currentItem;
     return {
-      answer: `${item.explanationPt || "Observe a estrutura central e elimine os extremos."} Armadilha comum: ${item.trapPt || "distratores repetem palavras do texto mudando a relação lógica."}`,
-      englishExample: item.answer ? `Correct answer: "${item.answer}"` : undefined,
+      answer: `${item.explanationPt || "Observe a estrutura central e elimine os extremos."} Atenção para não cair na pegadinha: ${item.trapPt || "opções erradas repetem palavras do texto mudando o sentido lógico."}`,
+      englishExample: item.answer ? `Resposta correta: "${item.answer}"` : undefined,
       memoryRule: item.microSkill ? `${item.microSkill}: confira a evidência antes de marcar` : undefined,
-      director: { highlightRule: item.partLabel?.slice(0, 42) || "Revisão da questão" },
-      source: "local-eltis",
+      director: {
+        openTab: "drills",
+        actionLabel: "Continuar praticando questões parecidas",
+        highlightRule: item.partLabel?.slice(0, 42) || "Revisão da questão",
+      },
+      source: "tutor",
     };
   }
 
   if (q.includes("despite") || q.includes("although") || q.includes("even though")) {
     return {
       answer:
-        "No ELTiS, 'although' e 'even though' exigem uma oração completa (sujeito + verbo). Já 'despite' e 'in spite of' são preposições seguidas de substantivo ou verbo com -ing. Olhe o que vem logo depois da lacuna: se não houver verbo conjugado, escolha 'despite'!",
-      englishExample: "Despite the heavy rain (noun), we practiced. / Although it rained (S+V), we practiced.",
+        "No ELTiS, 'although' e 'even though' exigem uma frase completa com sujeito e verbo. Já 'despite' e 'in spite of' são preposições seguidas de substantivo ou verbo com -ing. Olhe o que vem logo depois da lacuna: se não houver verbo conjugado, escolha 'despite'!",
+      englishExample: "Despite the heavy rain (substantivo), we practiced. / Although it rained (sujeito + verbo), we practiced.",
       memoryRule: "Despite + substantivo/-ing  |  Although + sujeito + verbo",
-      director: { openTab: "drills", startAxis: "grammar", highlightRule: "Despite + Noun vs Although + S+V" },
-      source: "local-eltis",
+      director: {
+        openTab: "drills",
+        startAxis: "grammar",
+        startMicroSkill: "Despite vs Although",
+        actionLabel: "Treinar Despite vs Although",
+        highlightRule: "Despite vs Although",
+      },
+      source: "tutor",
     };
   }
 
   if (q.includes("neither") || q.includes("nor") || q.includes("concord") || q.includes("subject")) {
     return {
       answer:
-        "Duas regras de ouro que destravam sua Gramática (621 → 704+): em 'neither A nor B', o verbo concorda com o termo MAIS PRÓXIMO de 'nor'. E quando houver preposições como 'of' ou 'from' entre sujeito e verbo ('The collection of letters...'), ignore o bloco preposicional para achar o sujeito real!",
+        "Duas regras que destravam sua nota em Gramática: em 'neither A nor B', o verbo concorda sempre com o termo mais próximo de 'nor'. E quando houver preposições como 'of' ou 'from' entre sujeito e verbo ('The collection of letters...'), corte mentalmente esse meio para achar o sujeito real!",
       englishExample: "Neither the coach nor the players WERE ready. / The collection of letters WAS donated.",
       memoryRule: "Neither A nor B → concorda com B | Corte 'of / from' p/ achar o sujeito",
-      director: { openTab: "drills", startAxis: "grammar", highlightRule: "Subject-Verb & Neither...nor" },
-      source: "local-eltis",
+      director: {
+        openTab: "drills",
+        startAxis: "grammar",
+        actionLabel: "Treinar concordância na Gramática",
+        highlightRule: "Concordância gramatical",
+      },
+      source: "tutor",
     };
   }
 
   if (q.includes("past perfect") || q.includes("had ") || q.includes("invers") || q.includes("condicional") || q.includes("if")) {
     return {
       answer:
-        "Para o Nível 5, domine dois tempos-chave: 'had + particípio' marca o passado mais antigo antes de outro evento passado ('by the time...'). Já em condicionais formais, 'Had the team calibrated...' equivale a 'If the team had calibrated...' — a inversão dispensa o 'If'!",
+        "Para o Nível 5, domine dois usos: 'had + particípio' mostra o que aconteceu antes de outro momento no passado. Já em textos formais, 'Had the team calibrated...' é igual a 'If the team had calibrated...' — a inversão dispensa o 'If'!",
       englishExample: "Had the team calibrated the sensor, the readings would not have drifted.",
       memoryRule: "Had + sujeito + particípio = If + sujeito + had + particípio",
-      director: { openTab: "drills", startAxis: "grammar", highlightRule: "Past Perfect & Formal Inversion" },
-      source: "local-eltis",
+      director: {
+        openLessonId: "b1-narrativas-02",
+        startAxis: "grammar",
+        actionLabel: "Abrir lição prática de Past Perfect",
+        highlightRule: "Past Perfect & Condicionais",
+      },
+      source: "tutor",
     };
   }
 
-  if (q.includes("infer") || q.includes("subtexto") || q.includes("implic") || q.includes("interpre")) {
+  if (q.includes("simulado") || q.includes("prova") || q.includes("testar") || q.includes("tempo real")) {
     return {
       answer:
-        "Para subir sua Inferência de 626 para 704+, corte primeiro opções com extremos absolutos ('always', 'never', 'completely'). Em diálogos, foque no que vem depois de 'but', 'still' ou 'the catch is'; em textos literários, observe gestos físicos que revelam tensão ou alívio sem dizer explicitamente.",
-      englishExample: "Tip: Focus on 'the catch is...' or character reactions instead of exaggerated choices.",
+        "Fazer um simulado cronometrado é ótimo para sentir o ritmo da prova e medir sua evolução de pontos sem dicas extras. Vou deixar o simulado rápido de 24 questões pronto para você começar agora se quiser!",
+      memoryRule: "Instruções e matemática tocam 2x; diálogos e aulas tocam apenas 1x",
+      director: {
+        openTab: "exam",
+        startExamMode: "sprint-24",
+        actionLabel: "Iniciar simulado rápido (24 questões)",
+        highlightRule: "Simulado ELTiS 24 questões",
+      },
+      source: "tutor",
+    };
+  }
+
+  if (
+    q.includes("música") ||
+    q.includes("musica") ||
+    q.includes("verbo") ||
+    q.includes("app padrão") ||
+    q.includes("tradicional") ||
+    q.includes("loja") ||
+    q.includes("mascote")
+  ) {
+    return {
+      answer:
+        "Se quiser dar uma pausa do foco no ELTiS para treinar com músicas sincronizadas, verbos ou usar a loja do mascote, você pode ir direto para o Sparky Tradicional sem perder nada do seu progresso por aqui!",
+      memoryRule: "Seu progresso nos dois modos fica sempre salvo automaticamente",
+      director: {
+        switchToTraditional: true,
+        actionLabel: "Ir para o Sparky Tradicional",
+        highlightRule: "Abrir Sparky Tradicional",
+      },
+      source: "tutor",
+    };
+  }
+
+  if (q.includes("infer") || q.includes("entrelinha") || q.includes("subtexto") || q.includes("implic") || q.includes("interpre")) {
+    return {
+      answer:
+        "Para subir na leitura nas entrelinhas rumo ao Nível 5, corte primeiro opções exageradas com 'always', 'never' ou 'completely'. Nos diálogos, preste atenção ao que vem depois de 'but', 'still' ou 'the catch is'; nas histórias, observe gestos físicos que mostram emoção sem palavras explícitas.",
+      englishExample: "Fique atento a frases com 'but...' ou 'the catch is...' — é ali que mora o ponto real.",
       memoryRule: "Corte extremos (always/never) e leia o que vem após 'but / still'",
-      director: { openTab: "drills", startAxis: "inferential", highlightRule: "Eliminação de Extremos & Subtexto" },
-      source: "local-eltis",
+      director: {
+        openTab: "drills",
+        startAxis: "inferential",
+        actionLabel: "Treinar leitura nas entrelinhas",
+        highlightRule: "Leitura nas entrelinhas",
+      },
+      source: "tutor",
     };
   }
 
   if (q.includes("matem") || q.includes("math") || q.includes("equa") || q.includes("porcent") || q.includes("desconto")) {
     return {
       answer:
-        "Na Parte 2 do Listening, você ouve o problema até 2 vezes. Na 1ª audição anote só os números e o que é taxa fixa ('flat fee') versus variável ('per hour'). Lembre: '20% discount' multiplica por 0.80, e 'four greater than twice w' vira 2w + 4!",
+        "Nos problemas matemáticos falados, você ouve o áudio até 2 vezes. Na primeira audição anote os números e separe taxa fixa ('flat fee') de taxa variável ('per hour'). Lembre: '20% discount' multiplica por 0.80, e 'four greater than twice w' vira 2w + 4!",
       englishExample: "Flat fee $45 + $18 per hour <= $153  →  45 + 18h = 153",
       memoryRule: "Flat fee = fixo | Per hour = × variável | Less than = ordem invertida",
-      director: { openTab: "drills", startAxis: "listening", highlightRule: "Tradução de Matemática Falada" },
-      source: "local-eltis",
+      director: {
+        openTab: "drills",
+        startAxis: "listening",
+        actionLabel: "Treinar problemas de áudio",
+        highlightRule: "Matemática falada no áudio",
+      },
+      source: "tutor",
     };
   }
 
-  if (q.includes("plano") || q.includes("652") || q.includes("704") || q.includes("nivel 5") || q.includes("nível 5") || q.includes("estudar")) {
+  if (q.includes("plano") || q.includes("652") || q.includes("704") || q.includes("nivel 5") || q.includes("nível 5") || q.includes("comec") || q.includes("começ") || q.includes("estudar")) {
     const overall = context?.projectedOverall ?? 652;
     return {
-      answer: `Você está em ${overall} pontos e a meta é 704+ (Nível 5). O caminho de maior retorno é zerar seu Caderno de Erros, fazer 1 Sessão Otimizada por dia focando Gramática (621) e Inferência (626) e validar o ganho com o Simulado de 50 questões!`,
-      memoryRule: "Fórmula N5: Zerar Erros → Sessão ROI diária → Gramática & Inferência",
-      director: { openTab: "drills", startOptimal: true, highlightRule: "Sessão Otimizada · Máximo ROI" },
-      source: "local-eltis",
+      answer: `Você está hoje em ${overall} pontos e nossa meta é chegar a 704+ (Nível 5). O caminho mais leve e eficiente é revisar os erros recentes, fazer um bloco curto de Gramática e Entrelinhas por dia e conferir sua evolução nos simulados!`,
+      memoryRule: "Fórmula simples: Revisar erros → Bloco diário → Simulado de validação",
+      director: {
+        openTab: "drills",
+        startOptimal: true,
+        actionLabel: "Começar treino recomendado de hoje",
+        highlightRule: "Treino de hoje",
+      },
+      source: "tutor",
     };
   }
 
   if (q.includes("erro") || q.includes("revis")) {
     return {
       answer:
-        "Revisar exatamente o que você errou antes de passar para questões novas gera o maior salto de nota por minuto. Vou abrir seu Caderno de Erros ou sua Sessão Otimizada para limpar essas armadilhas agora!",
-      memoryRule: "Cada erro resolvido em 24h vira ponto garantido na prova",
-      director: { openTab: "drills", openMistakes: true, highlightRule: "Caderno de Erros Prioritário" },
-      source: "local-eltis",
+        "Revisar exatamente o que você errou antes de passar para questões novas garante o salto mais rápido de pontuação. Posso abrir seu Caderno de Erros agora mesmo para limpar essas dúvidas!",
+      memoryRule: "Cada erro entendido hoje vira ponto garantido na prova",
+      director: {
+        openTab: "drills",
+        openMistakes: true,
+        actionLabel: "Revisar meus erros agora",
+        highlightRule: "Caderno de Erros",
+      },
+      source: "tutor",
     };
   }
 
   return {
     answer:
-      "Estou pronto para treinar você rumo ao Nível 5 (704+)! Pode me pedir explicações de qualquer questão, regras de Gramática (621), técnicas de Inferência (626), vocabulário acadêmico ou como montar equações no Listening — e eu falo e abro o treino certo para você.",
-    memoryRule: "Foco cirúrgico: Gramática (621) e Inferência (626) dão o maior salto",
-    director: { openTab: "drills", startOptimal: true, highlightRule: "Treino Dirigido Nível 5" },
-    source: "local-eltis",
+      "Estou aqui para estudar com você passo a passo rumo ao Nível 5! Pode tirar dúvidas de inglês em português, pedir exemplos falados ou me pedir para abrir um treino de Gramática, Leitura nas entrelinhas, Áudio ou um Simulado.",
+    memoryRule: "Foco que mais dá pontos agora: Gramática (621) e Entrelinhas (626)",
+    director: {
+      openTab: "drills",
+      startOptimal: true,
+      actionLabel: "Abrir treino recomendado",
+      highlightRule: "Treino Nível 5",
+    },
+    source: "tutor",
   };
 }
 
