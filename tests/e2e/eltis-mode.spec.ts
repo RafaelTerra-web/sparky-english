@@ -188,3 +188,88 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await page.getByRole("button", { name: /Mudar para o Intensivo ELTiS/ }).click();
   await expect(page.locator(".eltis-mode-frame")).toBeVisible();
 });
+
+const TARGET_PHONES = [
+  { name: "galaxy-a56-compact", width: 384, height: 720, capture: true },
+  { name: "galaxy-a56-chrome", width: 412, height: 750, capture: false },
+  { name: "iphone-13-pro-max-safari", width: 428, height: 745, capture: true },
+  { name: "iphone-13-pro-max-pwa", width: 428, height: 926, capture: false },
+];
+
+for (const phone of TARGET_PHONES) {
+  test(`target phone zero-scroll fit (${phone.name} ${phone.width}x${phone.height})`, async ({ page }, info) => {
+    await page.setViewportSize({ width: phone.width, height: phone.height });
+    await setupBaseMocks(page, { eligible: true });
+
+    await page.goto("/");
+    const launcher = page.locator(".mode-launcher");
+    await expect(launcher).toBeVisible();
+    await expect(launcher.locator(".brand-mark img").first()).toHaveJSProperty("complete", true);
+
+    const launcherFit = await page.evaluate(() => ({
+      scrollW: document.documentElement.scrollWidth,
+      innerW: window.innerWidth,
+      scrollH: document.documentElement.scrollHeight,
+      innerH: window.innerHeight,
+    }));
+    expect(launcherFit.scrollW, `${phone.name} launcher X`).toBeLessThanOrEqual(launcherFit.innerW);
+    expect(launcherFit.scrollH, `${phone.name} launcher Y`).toBeLessThanOrEqual(launcherFit.innerH + 2);
+
+    const enterBtn = page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ });
+    const enterBox = await enterBtn.boundingBox();
+    expect(enterBox).not.toBeNull();
+    expect(enterBox!.y + enterBox!.height, `${phone.name} launcher CTA inside fold`).toBeLessThanOrEqual(
+      phone.height + 2,
+    );
+    if (phone.capture) {
+      await page.screenshot({ path: info.outputPath(`${phone.name}-launcher.png`), fullPage: false });
+    }
+
+    // Enter ELTiS -> verify Onboarding Steps 1, 2, 3 fit without vertical scrolling
+    await enterBtn.click();
+    const onboarding = page.locator(".eltis-onboarding");
+    await expect(onboarding).toBeVisible();
+
+    for (const stepNum of [1, 2, 3] as const) {
+      const stepFit = await page.evaluate(() => ({
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+        scrollH: document.documentElement.scrollHeight,
+        innerH: window.innerHeight,
+      }));
+      expect(stepFit.scrollW, `${phone.name} onboard-${stepNum} X`).toBeLessThanOrEqual(stepFit.innerW);
+      expect(stepFit.scrollH, `${phone.name} onboard-${stepNum} Y`).toBeLessThanOrEqual(stepFit.innerH + 2);
+
+      const actionBtn =
+        stepNum < 3
+          ? onboarding.getByRole("button", { name: "Continuar" })
+          : onboarding.getByRole("button", { name: /Começar meu primeiro treino/ });
+      const btnBox = await actionBtn.boundingBox();
+      expect(btnBox).not.toBeNull();
+      expect(btnBox!.y + btnBox!.height, `${phone.name} onboard-${stepNum} CTA inside fold`).toBeLessThanOrEqual(
+        phone.height + 2,
+      );
+      if (phone.capture) {
+        await page.screenshot({ path: info.outputPath(`${phone.name}-onboard-${stepNum}.png`), fullPage: false });
+      }
+      if (stepNum < 3) {
+        await actionBtn.click();
+      } else {
+        await onboarding.getByRole("button", { name: "Ver meu Painel" }).click();
+      }
+    }
+
+    // Dashboard Hero primary CTA & no X overflow
+    await expect(page.locator(".eltis-hero-card")).toBeVisible();
+    const dashX = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(dashX, `${phone.name} dashboard X`).toBe(true);
+    const heroBtnBox = await page.locator(".eltis-hero-actions button").first().boundingBox();
+    expect(heroBtnBox).not.toBeNull();
+    expect(heroBtnBox!.y + heroBtnBox!.height, `${phone.name} dashboard Hero CTA above fold`).toBeLessThanOrEqual(
+      phone.height + 2,
+    );
+    if (phone.capture) {
+      await page.screenshot({ path: info.outputPath(`${phone.name}-dashboard.png`), fullPage: false });
+    }
+  });
+}

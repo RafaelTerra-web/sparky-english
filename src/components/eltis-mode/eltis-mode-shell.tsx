@@ -192,13 +192,18 @@ export function EltisModeShell({
     }
   }, [onOpenSparkyLesson, onSaveActiveExam, onSwitchToTraditional, state.activeExam]);
 
+  const onboardingActive = !state.onboardingCompleted;
+
   return (
     <div
-      className={
-        professorOpen
-          ? "app-frame eltis-mode-frame has-professor-open"
-          : "app-frame eltis-mode-frame"
-      }
+      className={[
+        "app-frame",
+        "eltis-mode-frame",
+        professorOpen ? "has-professor-open" : "",
+        onboardingActive ? "is-onboarding" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <a href="#conteudo-eltis" className="skip-link">
         {t("Pular para o conteúdo")}

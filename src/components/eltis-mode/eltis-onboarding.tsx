@@ -43,13 +43,7 @@ export function EltisOnboarding({
             {[1, 2, 3].map((n) => (
               <span
                 key={n}
-                className={
-                  n === step
-                    ? "is-active"
-                    : n < step
-                      ? "is-done"
-                      : ""
-                }
+                className={n === step ? "is-active" : n < step ? "is-done" : ""}
               />
             ))}
           </div>
@@ -64,13 +58,13 @@ export function EltisOnboarding({
 
         {step === 1 && (
           <div className="eltis-onboard-body">
-            <p className="eyebrow">{t("SEU PLANO CLARO PARA O NÍVEL 5")}</p>
+            <p className="eyebrow">{t("SEU PLANO PARA O NÍVEL 5")}</p>
             <h1 id="eltis-onboard-title">
-              {t("Oi,")} {userName}! {t("Veja onde estão os pontos mais fáceis")}
+              {t("Oi,")} {userName}! {t("Seu caminho ao Nível 5")}
             </h1>
             <p lang={getSupportLocale()} className="eltis-onboard-lead">
               {supportT(
-                "A escala da prova vai de 500 a 800. Você já manda muito bem em detalhes diretos (679), então não precisa estudar tudo do zero: basta destravar dois pontos-chave para cruzar os 704 pontos.",
+                "Você já manda bem em detalhes diretos (679). Destravando os 2 focos abaixo, sua nota cruza os 704 pontos.",
               )}
             </p>
 
@@ -89,20 +83,20 @@ export function EltisOnboarding({
               </div>
               <div className="eltis-onboard-focus-row">
                 <article className="eltis-onboard-focus-chip">
-                  <Target size={16} aria-hidden="true" />
+                  <Target size={15} aria-hidden="true" />
                   <div>
                     <span>{t("Foco principal")}</span>
                     <strong>
-                      {t(ELTIS_AXIS_META[top1].labelPt)} ({projected.axes[top1].projected} → 704+)
+                      {t(ELTIS_AXIS_META[top1].shortPt)} ({projected.axes[top1].projected} → 704+)
                     </strong>
                   </div>
                 </article>
                 <article className="eltis-onboard-focus-chip">
-                  <Target size={16} aria-hidden="true" />
+                  <Target size={15} aria-hidden="true" />
                   <div>
                     <span>{t("Segundo foco")}</span>
                     <strong>
-                      {t(ELTIS_AXIS_META[top2].labelPt)} ({projected.axes[top2].projected} → 704+)
+                      {t(ELTIS_AXIS_META[top2].shortPt)} ({projected.axes[top2].projected} → 704+)
                     </strong>
                   </div>
                 </article>
@@ -113,11 +107,11 @@ export function EltisOnboarding({
 
         {step === 2 && (
           <div className="eltis-onboard-body">
-            <p className="eyebrow">{t("ROTINA SEM PESO")}</p>
-            <h1 id="eltis-onboard-title">{t("Quantas questões por dia combinam com você?")}</h1>
+            <p className="eyebrow">{t("ROTINA DIÁRIA")}</p>
+            <h1 id="eltis-onboard-title">{t("Escolha seu ritmo por dia")}</h1>
             <p lang={getSupportLocale()} className="eltis-onboard-lead">
               {supportT(
-                "Consistência curta vence maratona cansativa. O app separa para você as questões certas todo dia e você pode mudar essa meta depois.",
+                "Consistência curta vence maratona cansativa. Você pode mudar depois quando quiser.",
               )}
             </p>
 
@@ -126,19 +120,19 @@ export function EltisOnboarding({
                 {
                   q: 10,
                   title: "Leve · 10 questões/dia",
-                  time: "~10 min por dia",
-                  desc: "Ideal para dias corridos de escola sem quebrar o ritmo.",
+                  time: "~10 min",
+                  desc: "Ideal para dias corridos sem quebrar o ritmo.",
                 },
                 {
                   q: 15,
                   title: "Recomendado · 15 questões/dia",
-                  time: "~15 min por dia",
-                  desc: "Equilíbrio ideal para evoluir rápido até o Nível 5.",
+                  time: "~15 min",
+                  desc: "Equilíbrio ideal para chegar rápido ao Nível 5.",
                 },
                 {
                   q: 25,
                   title: "Intensivo · 25 questões/dia",
-                  time: "~25 min por dia",
+                  time: "~25 min",
                   desc: "Aceleração máxima para semanas perto da prova.",
                 },
               ].map((opt) => (
@@ -150,18 +144,20 @@ export function EltisOnboarding({
                   className={goal === opt.q ? "eltis-onboard-goal-card is-selected" : "eltis-onboard-goal-card"}
                   onClick={() => setGoal(opt.q)}
                 >
-                  <div className="eltis-onboard-goal-head">
+                  <div className="eltis-onboard-goal-main">
                     <strong>{t(opt.title)}</strong>
-                    <span>
-                      <Clock3 size={13} aria-hidden="true" /> {t(opt.time)}
-                    </span>
+                    <p lang={getSupportLocale()}>{supportT(opt.desc)}</p>
                   </div>
-                  <p lang={getSupportLocale()}>{supportT(opt.desc)}</p>
-                  {goal === opt.q && (
-                    <small className="eltis-onboard-goal-check">
-                      <Check size={14} aria-hidden="true" /> {t("Selecionado")}
-                    </small>
-                  )}
+                  <div className="eltis-onboard-goal-side">
+                    <span className="eltis-onboard-goal-time">
+                      <Clock3 size={12} aria-hidden="true" /> {t(opt.time)}
+                    </span>
+                    {goal === opt.q && (
+                      <small className="eltis-onboard-goal-check">
+                        <Check size={13} aria-hidden="true" />
+                      </small>
+                    )}
+                  </div>
                 </button>
               ))}
             </div>
@@ -170,11 +166,11 @@ export function EltisOnboarding({
 
         {step === 3 && (
           <div className="eltis-onboard-body">
-            <p className="eyebrow">{t("SEU PROFESSOR PARTICULAR")}</p>
-            <h1 id="eltis-onboard-title">{t("Nunca estude travada em uma dúvida")}</h1>
+            <p className="eyebrow">{t("PROFESSOR PARTICULAR")}</p>
+            <h1 id="eltis-onboard-title">{t("Ajuda por texto e voz na hora")}</h1>
             <p lang={getSupportLocale()} className="eltis-onboard-lead">
               {supportT(
-                "A qualquer hora, abra o Professor no topo da tela. Você pode digitar ou falar no microfone em português ou inglês — ele explica o porquê da regra e te leva direto para a prática certa.",
+                "Abra o Professor quando travar: ele explica de forma simples e já te leva ao treino certo.",
               )}
             </p>
 
@@ -187,22 +183,18 @@ export function EltisOnboarding({
                   <MessageCircle size={15} aria-hidden="true" />
                   <p lang={getSupportLocale()}>
                     {supportT(
-                      "\"Quer entender Despite vs Although, fazer um simulado rápido ou abrir uma aula prática? É só pedir que eu explico e abro para você!\"",
+                      "\"Quer entender uma regra, fazer simulado ou ir ao app padrão? Só pedir que eu abro para você!\"",
                     )}
                   </p>
                 </div>
                 <ul className="eltis-onboard-checklist">
                   <li>
-                    <Check size={15} aria-hidden="true" />
-                    <span>{t("Roteiro diário claro logo na tela inicial")}</span>
+                    <Check size={14} aria-hidden="true" />
+                    <span>{t("Roteiro guiado diário sem enrolação")}</span>
                   </li>
                   <li>
-                    <Check size={15} aria-hidden="true" />
-                    <span>{t("Dica de método opcional antes de responder")}</span>
-                  </li>
-                  <li>
-                    <Check size={15} aria-hidden="true" />
-                    <span>{t("Pista-chave marcada no texto e Caderno de Erros automático")}</span>
+                    <Check size={14} aria-hidden="true" />
+                    <span>{t("Dica de método + pista marcada no texto")}</span>
                   </li>
                 </ul>
               </div>
@@ -245,9 +237,9 @@ export function EltisOnboarding({
                 className="primary-button"
                 onClick={() => onFinish("start-drill", goal)}
               >
-                <Bot size={17} aria-hidden="true" />
+                <Bot size={16} aria-hidden="true" />
                 {t("Começar meu primeiro treino")}
-                <ArrowRight size={17} aria-hidden="true" />
+                <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
           )}
