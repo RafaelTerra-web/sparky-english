@@ -135,13 +135,7 @@ export function AppModeLauncher({
         </header>
 
         <section className="mode-launcher-intro">
-          <p className="eyebrow">{t("ESCOLHA INICIAL")}</p>
           <h1 id="mode-launcher-title">{t("Como você quer estudar agora?")}</h1>
-          <p>
-            {t(
-              "Escolha seu modo inicial abaixo. Depois você pode alternar entre eles quando quiser nas Configurações.",
-            )}
-          </p>
         </section>
 
         {/* Smart Mobile Carousel Switcher (hidden on desktop) */}
@@ -376,13 +370,6 @@ export function AppModeLauncher({
           <span className={activeSlide === "eltis" ? "is-active" : ""} />
           <span className={activeSlide === "traditional" ? "is-active" : ""} />
         </div>
-
-        <footer className="mode-launcher-footer">
-          <span className="mode-launcher-once-pill">
-            <Sparkles size={15} aria-hidden="true" />
-            {t("Mostrado apenas uma vez — alterável depois em Configurações")}
-          </span>
-        </footer>
       </div>
     </main>
   );

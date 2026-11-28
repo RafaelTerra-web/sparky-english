@@ -17,6 +17,7 @@ export function PedagogicalText({
   maxHighlights = 8,
   defaultTone,
   excludeTones,
+  visibleCharacters,
   replayKey = 0,
   activeHighlightIndex,
   onSelectHighlight,
@@ -29,6 +30,7 @@ export function PedagogicalText({
   maxHighlights?: number;
   defaultTone?: PedagogicalHighlightTone;
   excludeTones?: readonly PedagogicalHighlightTone[];
+  visibleCharacters?: number;
   replayKey?: number;
   activeHighlightIndex?: number | null;
   onSelectHighlight?: (index: number) => void;
@@ -48,10 +50,22 @@ export function PedagogicalText({
     () => tokenizePedagogicalText(text, highlights, { maxHighlights, defaultTone, excludeTones }),
     [text, highlights, maxHighlights, defaultTone, excludeTones],
   );
+  const visibleSegments = useMemo(() => {
+    if (visibleCharacters === undefined) return segments;
+    const visible = [];
+    let remaining = visibleCharacters;
+    for (const segment of segments) {
+      if (remaining <= 0) break;
+      const text = segment.text.slice(0, remaining);
+      visible.push({ ...segment, text });
+      remaining -= text.length;
+    }
+    return visible;
+  }, [segments, visibleCharacters]);
 
   return (
     <span className="eltis-ped-text" data-replay={replayKey}>
-      {segments.map((seg, idx) => {
+      {visibleSegments.map((seg, idx) => {
         if (!seg.tone || seg.highlightIndex === undefined) {
           return <Fragment key={`p-${idx}`}>{seg.text}</Fragment>;
         }

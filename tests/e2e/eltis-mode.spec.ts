@@ -1,13 +1,20 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function setupBaseMocks(
   page: Page,
-  options: { eligible: boolean; name?: string; email?: string; mascot?: "pinky" | "sparky" },
+  options: {
+    eligible: boolean;
+    name?: string;
+    email?: string;
+    mascot?: "pinky" | "sparky";
+    appearance?: { palette: string; mode: "light" | "dark" };
+  },
 ) {
-  await page.addInitScript(() => {
+  const appearance = options.appearance ?? { palette: "beatrice", mode: "light" };
+  await page.addInitScript((preference) => {
     localStorage.setItem("sparky-opening-seen-v4", "1");
-    localStorage.setItem("sparky-appearance-v1", JSON.stringify({ palette: "beatrice", mode: "light" }));
-  });
+    localStorage.setItem("sparky-appearance-v1", JSON.stringify(preference));
+  }, appearance);
   await page.route("**/api/session", (route) =>
     route.fulfill({
       json: {
@@ -37,8 +44,30 @@ async function setupBaseMocks(
   );
   await page.route("**/api/onboarding", (route) => route.fulfill({ json: { enabled: false } }));
   await page.route("**/api/appearance", (route) =>
-    route.fulfill({ json: { storage: "account", preference: { palette: "beatrice", mode: "light" } } }),
+    route.fulfill({ json: { storage: "account", preference: appearance } }),
   );
+}
+
+async function paletteColor(page: Page, variable: "--accent" | "--surface" | "--surface-soft") {
+  return page.evaluate((name) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, variable);
+}
+
+async function expectFullScreen(dialog: Locator) {
+  await expect(dialog).toHaveAttribute("open", "");
+  await expect.poll(() => dialog.evaluate((element) => {
+    const { top, left, width, height } = element.getBoundingClientRect();
+    return Math.abs(top) <= 2
+      && Math.abs(left) <= 2
+      && Math.abs(width - window.innerWidth) <= 2
+      && Math.abs(height - window.innerHeight) <= 2;
+  })).toBe(true);
 }
 
 test("non-eligible users enter traditional Sparky directly without seeing the mode launcher", async ({ page }) => {
@@ -103,6 +132,7 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await expect(launcher.locator('[data-mode-card="eltis"]')).toBeVisible();
   await expect(launcher).toContainText("652");
   await expect(launcher).toContainText("704+");
+  await expect(launcher).not.toContainText("Mostrado apenas uma vez — alterável depois em Configurações");
 
   // Verify mobile carousel tabs + zero horizontal overflow across mobile and desktop
   await page.setViewportSize({ width: 390, height: 840 });
@@ -167,30 +197,35 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await expect(page.locator(".eltis-onboarding")).toHaveCount(0);
   await expect(page.locator(".eltis-mode-frame")).toBeVisible();
 
-  // 4. Open Human Professor Sidebar (Professora Pinky, WhatsApp typing + synced text/voice) & execute Director redirect
+  // 4. Open the full-screen chat and follow its suggested drill.
   await page.getByRole("button", { name: "Abrir Professora Pinky com voz" }).click();
   const profSidebar = page.locator(".eltis-professor-sidebar");
+  const professorDialog = page.locator("dialog.eltis-professor-dialog");
+  await expectFullScreen(professorDialog);
   await expect(profSidebar).toBeVisible();
   await expect(profSidebar.locator(".eltis-prof-header")).toContainText("Professora Pinky");
   await expect(profSidebar).not.toContainText(/Gemini|Neural|Flash/i);
+  await expect(profSidebar.locator(".eltis-prof-avatar-aura")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("eltis-dashboard-professor.png"), fullPage: false });
 
   await profSidebar.getByRole("textbox", { name: "Pergunta para Professora Pinky" }).fill("Explica despite vs although");
   await profSidebar.getByRole("button", { name: "Enviar dúvida" }).click();
-  await expect(profSidebar.locator(".eltis-typing-dots")).toBeVisible();
-  await expect(profSidebar.locator(".eltis-wa-typing-icon")).toBeVisible();
-  await expect(profSidebar.locator(".eltis-prof-status")).toContainText("digitando…");
+  const loadingGlyph = profSidebar.locator(".eltis-wa-typing-icon");
+  await expect(loadingGlyph).toBeVisible();
+  await expect(loadingGlyph).toHaveCount(1);
+  await expect(profSidebar.locator(".eltis-typing-dots, .eltis-typing-stage, .eltis-header-typing-icon")).toHaveCount(0);
+  await expect(profSidebar).not.toContainText(/digitando|procurando questões|organizando o exemplo/i);
 
   // Even after /api/eltis-tutor finishes, message waits while voice is still preparing
   await ttsRequestedPromise;
-  await expect(profSidebar.locator(".eltis-typing-dots")).toBeVisible();
+  await expect(loadingGlyph).toBeVisible();
   await expect(profSidebar).not.toContainText("Despite the storm");
   await page.screenshot({ path: info.outputPath("eltis-professor-typing.png"), fullPage: false });
 
-  // Release TTS -> message, animated color highlights & voice arrive simultaneously
+  // Voice preparation releases the response, which reveals its text before showing the actions.
   ttsGate.release();
   await expect(profSidebar).toContainText("Despite the storm");
-  await expect(profSidebar.locator(".eltis-typing-dots")).toHaveCount(0);
+  await expect(loadingGlyph).toHaveCount(0);
   await expect(profSidebar.locator(".eltis-prof-legend-bar")).toHaveCount(0);
   await expect(profSidebar.locator(".eltis-hl.is-english, .eltis-kw-chip.is-english")).toHaveCount(0);
   expect(await profSidebar.locator(".eltis-hl").count()).toBeGreaterThanOrEqual(3);
@@ -204,6 +239,8 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await page.screenshot({ path: info.outputPath("eltis-professor-highlights.png"), fullPage: false });
 
   await profSidebar.locator("button.is-director").click();
+  await expect(professorDialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Reabrir Professora Pinky" })).toBeVisible();
   await expect(page.locator(".eltis-drill-runner")).toBeVisible();
 
   // 4b. Check Socratic method nudge before answering
@@ -263,8 +300,10 @@ test("Sparky mascot selection displays Professor Sparky in the chat interface", 
   await page.getByRole("button", { name: "Abrir Professor Sparky com voz" }).click();
   const profSidebar = page.locator(".eltis-professor-sidebar");
   await expect(profSidebar).toBeVisible();
+  await expect(profSidebar).toHaveAttribute("data-professor-mascot", "sparky");
   await expect(profSidebar.locator(".eltis-prof-header")).toContainText("Professor Sparky");
-  await expect(profSidebar).toContainText("Sou o Professor Sparky");
+  await expect(profSidebar.locator(".eltis-prof-sender-name").first()).toContainText("Professor Sparky");
+  await expect(profSidebar.locator(".eltis-prof-answer").first()).toContainText("Oi, Ana Beatriz! O que vamos estudar hoje?");
 });
 
 const TARGET_PHONES = [
@@ -374,6 +413,8 @@ for (const phone of TARGET_PHONES.filter(({ capture }) => capture)) {
     await openProfessor.click();
     await expect(mobileNav).toBeHidden();
 
+    const dialog = page.locator("dialog.eltis-professor-dialog");
+    await expectFullScreen(dialog);
     const professor = page.locator(".eltis-professor-sidebar");
     const composer = professor.getByRole("textbox", { name: "Pergunta para Professora Pinky" });
     await expect(composer).toBeVisible();
@@ -397,6 +438,165 @@ for (const phone of TARGET_PHONES.filter(({ capture }) => capture)) {
     await expect(professor).toContainText("Qual parte do exercício você quer revisar?");
 
     await professor.getByRole("button", { name: "Minimizar Professora Pinky" }).click();
+    await expect(dialog).toBeHidden();
     await expect(mobileNav).toBeVisible();
+
+    const launcher = page.getByRole("button", { name: "Reabrir Professora Pinky" });
+    await expect(launcher).toBeVisible();
+    await expect(launcher.locator('[data-mascot="pinky"]')).toBeVisible();
+    await launcher.click();
+    await expect(dialog).toBeVisible();
+    await expect(professor.locator(".eltis-prof-msg.is-user")).toContainText("Oi professora");
+    await expect(professor).toContainText("Qual parte do exercício você quer revisar?");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
   });
 }
+
+test("Professor follows a progressively revealed answer and uses the active dark palette", async ({ page }, info) => {
+  if (info.project.name === "iphone") test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 384, height: 720 });
+  await setupBaseMocks(page, { eligible: true, appearance: { palette: "ocean", mode: "dark" } });
+  const firstSentence = "Vamos ler o enunciado com calma.";
+  const lastSentence = "Agora você pode comparar todas as alternativas.";
+  const steps = Array.from({ length: 24 }, (_, index) =>
+    `Passo ${index + 1}: encontre a informação principal do texto e confira as palavras que ligam as ideias.`,
+  );
+  const answerText = [firstSentence, ...steps, lastSentence].join(" ");
+  let releaseTutor = () => {};
+  const tutorGate = new Promise<void>((resolve) => { releaseTutor = resolve; });
+  await page.route("**/api/eltis-tutor", async (route) => {
+    await tutorGate;
+    await route.fulfill({ json: { answer: answerText } });
+  });
+  await page.route("**/api/eltis-tts", (route) =>
+    route.fulfill({ json: { fallback: true, reason: "test_mock" } }),
+  );
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
+  await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
+  await page.getByRole("button", { name: "Abrir Professora Pinky com voz" }).click();
+  const dialog = page.locator("dialog.eltis-professor-dialog");
+  await expectFullScreen(dialog);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const professor = page.locator(".eltis-professor-sidebar");
+  const stream = professor.locator(".eltis-prof-stream");
+  const softSurface = await paletteColor(page, "--surface-soft");
+  await expect(professor.locator(".eltis-prof-composer")).toHaveCSS("background-color", await paletteColor(page, "--surface"));
+  await expect(professor.locator(".eltis-prof-chips button").first()).toHaveCSS("background-color", softSurface);
+  await expect(professor.locator(".eltis-prof-msg-actions button").first()).toHaveCSS("background-color", softSurface);
+  await expect(professor.getByRole("button", { name: "Enviar dúvida" })).toHaveCSS("background-color", softSurface);
+
+  await expect.poll(() => professor.evaluate((element) => {
+    const header = element.querySelector(".eltis-prof-header");
+    const composer = element.querySelector(".eltis-prof-composer");
+    const fade = element.querySelector(".eltis-prof-fade-top");
+    const transcript = element.querySelector(".eltis-prof-stream");
+    if (!header || !composer || !fade || !transcript) return null;
+
+    const bounds = element.getBoundingClientRect();
+    const headerBounds = header.getBoundingClientRect();
+    const composerBounds = composer.getBoundingClientRect();
+    const fadeBounds = fade.getBoundingClientRect();
+    const transcriptBounds = transcript.getBoundingClientRect();
+    const isIsland = (node: Element, rect: DOMRect) =>
+      Number.parseFloat(getComputedStyle(node).borderTopLeftRadius) > 0 &&
+      rect.left - bounds.left >= 8 &&
+      bounds.right - rect.right >= 8;
+
+    return {
+      raisedHeader: isIsland(header, headerBounds),
+      raisedComposer: isIsland(composer, composerBounds),
+      gradientBeforeTranscript: fade.nextElementSibling === transcript &&
+        fadeBounds.height > 0 &&
+        getComputedStyle(fade).backgroundImage.includes("linear-gradient"),
+      distinctRows: headerBounds.bottom <= fadeBounds.top + 1 &&
+        fadeBounds.bottom <= transcriptBounds.top + 1 &&
+        transcriptBounds.bottom <= composerBounds.top + 1,
+    };
+  })).toEqual({
+    raisedHeader: true,
+    raisedComposer: true,
+    gradientBeforeTranscript: true,
+    distinctRows: true,
+  });
+
+  await stream.evaluate((element, { start, end }) => {
+    const inspectReply = () => {
+      const reply = element.querySelector('.eltis-prof-answer[data-revealing="true"]');
+      const text = reply?.textContent ?? "";
+      if (!text.includes(start) || text.includes(end)) return;
+      element.dataset.testObservedPartial = "true";
+      const bottomGap = element.scrollHeight - element.clientHeight - element.scrollTop;
+      if (element.scrollTop > 20 && bottomGap <= 6) {
+        element.dataset.testFollowedStream = "true";
+      }
+    };
+    const observer = new MutationObserver(inspectReply);
+    observer.observe(element, { childList: true, subtree: true, characterData: true });
+    element.addEventListener("scroll", inspectReply);
+  }, { start: firstSentence, end: lastSentence });
+
+  await professor.getByRole("textbox", { name: "Pergunta para Professora Pinky" }).fill("Pode explicar passo a passo?");
+  await professor.getByRole("button", { name: "Enviar dúvida" }).click();
+  const loadingGlyph = professor.locator(".eltis-wa-typing-icon");
+  try {
+    const oceanAccent = await paletteColor(page, "--accent");
+    await expect(loadingGlyph).toHaveCSS("color", oceanAccent);
+    await page.evaluate(() => {
+      const key = "sparky-appearance-v1";
+      localStorage.setItem(key, JSON.stringify({ palette: "beatrice", mode: "dark", pending: false }));
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    });
+    await expect(page.locator("html")).toHaveAttribute("data-palette", "beatrice");
+    const beatriceAccent = await paletteColor(page, "--accent");
+    expect(beatriceAccent).not.toBe(oceanAccent);
+    await expect(loadingGlyph).toHaveCSS("color", beatriceAccent);
+  } finally {
+    releaseTutor();
+  }
+
+  await expect(stream).toHaveAttribute("data-test-observed-partial", "true");
+  await expect(stream).toHaveAttribute("data-test-followed-stream", "true");
+  const finalReply = professor.locator(".eltis-prof-answer").last();
+  await expect(finalReply).toHaveText(answerText);
+  await expect.poll(() => stream.evaluate((element) =>
+    element.scrollHeight - element.clientHeight - element.scrollTop,
+  )).toBeLessThanOrEqual(6);
+  await expect.poll(() => finalReply.evaluate((element) => {
+    const chat = element.closest(".eltis-professor-sidebar");
+    const transcript = element.closest(".eltis-prof-stream")?.getBoundingClientRect();
+    const fade = chat?.querySelector(".eltis-prof-fade-top")?.getBoundingClientRect();
+    const composer = chat?.querySelector(".eltis-prof-composer")?.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const lastLine = Array.from(range.getClientRects()).filter(({ height, width }) => height > 0 && width > 0).at(-1);
+    return Boolean(lastLine && transcript && fade && composer &&
+      lastLine.top >= Math.max(transcript.top, fade.bottom) - 1 &&
+      lastLine.bottom <= Math.min(transcript.bottom, composer.top) + 1);
+  })).toBe(true);
+  await page.screenshot({ path: info.outputPath("professor-dark-answer.png"), fullPage: false });
+
+  await dialog.evaluate((element) => {
+    element.addEventListener("transitionend", (event) => {
+      if (
+        !(event instanceof TransitionEvent) ||
+        event.target !== element ||
+        event.propertyName !== "transform" ||
+        element.dataset.phase !== "closing"
+      ) return;
+      const launcher = document.querySelector(".eltis-professor-launcher");
+      if (!launcher) return;
+      const from = element.getBoundingClientRect();
+      const to = launcher.getBoundingClientRect();
+      const axes = ["x", "y", "width", "height"] as const;
+      const matches = axes.every((axis) => Math.abs(from[axis] - to[axis]) <= 2);
+      element.dataset.testMinimizedIntoAvatar = String(matches);
+    });
+  });
+  await professor.getByRole("button", { name: "Minimizar Professora Pinky" }).click();
+  await expect(dialog).toHaveAttribute("data-test-minimized-into-avatar", "true");
+  await expect(dialog).toBeHidden();
+});

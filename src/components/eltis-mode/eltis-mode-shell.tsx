@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   BarChart3,
   BookOpenCheck,
@@ -23,6 +23,7 @@ import { eltisCoachBank } from "@/lib/eltis-coach-bank";
 import { computeProjectedProfile, selectExamBlueprint } from "@/lib/eltis-coach-state";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { useEltisProfessorVoice } from "@/lib/eltis-professor-voice";
+import { useScrollLock } from "@/lib/use-scroll-lock";
 import type {
   EltisActiveExam,
   EltisCoachItem,
@@ -41,6 +42,10 @@ import { EltisStrategyHub } from "./eltis-strategy-hub";
 import { EltisSettingsView } from "./eltis-settings-view";
 import { EltisProfessorSidebar } from "./eltis-professor-sidebar";
 import { EltisOnboarding } from "./eltis-onboarding";
+
+type ProfessorPhase = "idle" | "opening" | "open" | "closing" | "minimized";
+const CHAT_CLOSE_FALLBACK_MS = 340;
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 export function EltisModeShell({
   userId,
@@ -88,15 +93,19 @@ export function EltisModeShell({
   const [tab, setTab] = useState<EltisTab>("dashboard");
   const [drillPreset, setDrillPreset] = useState<DrillPreset | null>(null);
   const [drillSessionSeq, setDrillSessionSeq] = useState(0);
-  const [professorOpen, setProfessorOpen] = useState(false);
+  const [professorPhase, setProfessorPhase] = useState<ProfessorPhase>("idle");
   const [examActive, setExamActive] = useState(Boolean(state.activeExam));
   const [currentItem, setCurrentItem] = useState<EltisCoachItem | null>(null);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
-  const [redirectNotice, setRedirectNotice] = useState<string>("");
+  const professorDialogRef = useRef<HTMLDialogElement>(null);
+  const professorLauncherRef = useRef<HTMLButtonElement>(null);
+  const afterMinimizeRef = useRef<(() => void) | null>(null);
 
+  const professorVisible = professorPhase !== "idle" && professorPhase !== "minimized";
   const voice = useEltisProfessorVoice();
   const persona = getProfessorPersona(mascot);
   const projected = computeProjectedProfile(state, eltisCoachBank);
+  useScrollLock(professorVisible);
 
   const navItems: { id: EltisTab; label: string; icon: typeof BarChart3; badge?: number }[] = [
     { id: "dashboard", label: "Painel", icon: BarChart3 },
@@ -111,25 +120,96 @@ export function EltisModeShell({
     setTab("drills");
   }
 
-  function askProfessor(prompt: string) {
-    setPendingPrompt(prompt);
-    setProfessorOpen(true);
+  function openProfessor() {
+    if (!afterMinimizeRef.current && (professorPhase === "idle" || professorPhase === "minimized")) {
+      setProfessorPhase("opening");
+    }
   }
 
-  useEffect(() => {
-    if (!redirectNotice) return;
-    const timer = window.setTimeout(() => setRedirectNotice(""), 3200);
-    return () => window.clearTimeout(timer);
-  }, [redirectNotice]);
+  const measureProfessorTween = useCallback(() => {
+    const dialog = professorDialogRef.current;
+    const launcher = professorLauncherRef.current;
+    if (!dialog || !launcher || !dialog.offsetWidth || !dialog.offsetHeight) return;
 
-  const handleDirector = useCallback((cmd: EltisTutorDirector) => {
-    const closeMobileDrawer = () => {
-      if (typeof window !== "undefined" && window.innerWidth <= 1180) {
-        setProfessorOpen(false);
-      }
+    const target = launcher.getBoundingClientRect();
+    const width = dialog.offsetWidth;
+    const height = dialog.offsetHeight;
+    const x = target.left + target.width / 2 - (dialog.offsetLeft + width / 2);
+    const y = target.top + target.height / 2 - (dialog.offsetTop + height / 2);
+
+    dialog.style.setProperty("--eltis-chat-tween-x", `${x}px`);
+    dialog.style.setProperty("--eltis-chat-tween-y", `${y}px`);
+    dialog.style.setProperty("--eltis-chat-tween-scale-x", String(target.width / width));
+    dialog.style.setProperty("--eltis-chat-tween-scale-y", String(target.height / height));
+  }, []);
+
+  useLayoutEffect(() => {
+    const dialog = professorDialogRef.current;
+    if (professorPhase !== "opening" || !dialog) return;
+
+    if (!dialog.open) dialog.showModal();
+    measureProfessorTween();
+    dialog.querySelector<HTMLButtonElement>(".eltis-prof-close")?.focus({ preventScroll: true });
+
+    let nextFrame = 0;
+    const frame = window.requestAnimationFrame(() => {
+      nextFrame = window.requestAnimationFrame(() => {
+        setProfessorPhase((phase) => phase === "opening" ? "open" : phase);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (nextFrame) window.cancelAnimationFrame(nextFrame);
     };
-    const label = cmd.actionLabel || cmd.highlightRule || "destino indicado";
+  }, [measureProfessorTween, professorPhase]);
 
+  const finishProfessorMinimize = useCallback(() => {
+    const dialog = professorDialogRef.current;
+    if (!dialog?.open) return;
+
+    dialog.close();
+    setProfessorPhase("minimized");
+  }, []);
+
+  useEffect(() => {
+    if (professorPhase !== "closing") return;
+    const timeout = window.matchMedia(REDUCED_MOTION_QUERY).matches ? 0 : CHAT_CLOSE_FALLBACK_MS;
+    const timer = window.setTimeout(finishProfessorMinimize, timeout);
+    return () => window.clearTimeout(timer);
+  }, [finishProfessorMinimize, professorPhase]);
+
+  useEffect(() => {
+    if (professorPhase !== "minimized") return;
+    professorLauncherRef.current?.focus({ preventScroll: true });
+
+    const next = afterMinimizeRef.current;
+    if (!next) return;
+    const frame = window.requestAnimationFrame(() => {
+      afterMinimizeRef.current = null;
+      next();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [professorPhase]);
+
+  function minimizeProfessor(afterMinimize?: () => void) {
+    if (professorPhase !== "open" && professorPhase !== "opening") return;
+
+    afterMinimizeRef.current = afterMinimize ?? null;
+    const focused = document.activeElement;
+    if (focused instanceof HTMLInputElement && professorDialogRef.current?.contains(focused)) {
+      focused.blur();
+    }
+    voice.stop();
+    measureProfessorTween();
+    setProfessorPhase("closing");
+  }
+
+  function askProfessor(prompt: string) {
+    setPendingPrompt(prompt);
+    openProfessor();
+  }
+
+  function executeDirector(cmd: EltisTutorDirector) {
     if (cmd.switchToTraditional) {
       onSwitchToTraditional();
       return;
@@ -137,8 +217,6 @@ export function EltisModeShell({
     if (cmd.openLessonId) {
       const targetLesson = lessonById.get(cmd.openLessonId);
       if (targetLesson) {
-        closeMobileDrawer();
-        setRedirectNotice(`Abrindo lição: ${targetLesson.title}`);
         onOpenSparkyLesson(targetLesson);
         return;
       }
@@ -159,40 +237,28 @@ export function EltisModeShell({
         });
       }
       setTab("exam");
-      closeMobileDrawer();
-      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.openMistakes) {
       launchDrill({ kind: "mistakes" });
-      closeMobileDrawer();
-      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.startMicroSkill) {
       launchDrill({ kind: "skill", microSkill: cmd.startMicroSkill, axis: cmd.startAxis ?? "grammar" });
-      closeMobileDrawer();
-      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.startOptimal) {
       launchDrill({ kind: "optimal" });
-      closeMobileDrawer();
-      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.startAxis) {
       launchDrill({ kind: "axis", axis: cmd.startAxis });
-      closeMobileDrawer();
-      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.openTab) {
       setTab(cmd.openTab);
-      closeMobileDrawer();
-      setRedirectNotice(`${persona.name} abriu: ${label}`);
     }
-  }, [onOpenSparkyLesson, onSaveActiveExam, onSwitchToTraditional, persona.name, state.activeExam]);
+  }
 
   const onboardingActive = !state.onboardingCompleted;
 
@@ -202,7 +268,7 @@ export function EltisModeShell({
         "app-frame",
         "eltis-mode-frame",
         tab === "dashboard" ? "is-dashboard" : "",
-        professorOpen ? "has-professor-open" : "",
+        professorVisible ? "has-professor-open" : "",
         onboardingActive ? "is-onboarding" : "",
       ]
         .filter(Boolean)
@@ -258,10 +324,11 @@ export function EltisModeShell({
           <button
             type="button"
             className="secondary-button eltis-switch-btn"
-            onClick={() => setProfessorOpen((v) => !v)}
+            aria-haspopup="dialog"
+            onClick={openProfessor}
           >
             <Bot size={16} aria-hidden="true" />
-            {t(professorOpen ? `Fechar ${persona.name}` : `Falar com ${persona.name}`)}
+            {t(`Falar com ${persona.name}`)}
           </button>
           <button
             type="button"
@@ -308,9 +375,9 @@ export function EltisModeShell({
 
             <button
               type="button"
-              className={professorOpen ? "account-chip eltis-header-prof is-open" : "account-chip eltis-header-prof"}
-              onClick={() => setProfessorOpen((v) => !v)}
-              aria-pressed={professorOpen}
+              className="account-chip eltis-header-prof"
+              onClick={openProfessor}
+              aria-haspopup="dialog"
               aria-label={localizeAttribute(`Abrir ${persona.name} com voz`)}
             >
               <Bot size={16} aria-hidden="true" />
@@ -329,13 +396,6 @@ export function EltisModeShell({
               <Settings size={20} aria-hidden="true" />
             </button>
           </header>
-
-          {redirectNotice && (
-            <div className="eltis-redirect-toast" role="status">
-              <Target size={14} aria-hidden="true" />
-              <span>{t(redirectNotice)}</span>
-            </div>
-          )}
 
           {!state.onboardingCompleted ? (
             <EltisOnboarding
@@ -368,7 +428,7 @@ export function EltisModeShell({
                   }
                   onStartMistakes={() => launchDrill({ kind: "mistakes" })}
                   onGoToExam={() => setTab("exam")}
-                  onOpenProfessor={() => setProfessorOpen(true)}
+                  onOpenProfessor={openProfessor}
                   onAskProfessor={askProfessor}
                 />
               )}
@@ -430,10 +490,45 @@ export function EltisModeShell({
             </>
           )}
         </main>
+      </div>
 
+      <button
+        ref={professorLauncherRef}
+        type="button"
+        className="eltis-professor-launcher"
+        data-active={professorPhase !== "minimized"}
+        aria-hidden={professorPhase !== "minimized"}
+        tabIndex={professorPhase === "minimized" ? 0 : -1}
+        aria-haspopup="dialog"
+        aria-label={localizeAttribute(`Reabrir ${persona.name}`)}
+        onClick={openProfessor}
+      >
+        <MascotFigure mascot={mascot} equipped={equipped} size="small" decorative />
+      </button>
+
+      <dialog
+        ref={professorDialogRef}
+        className="eltis-professor-dialog"
+        data-phase={professorPhase}
+        aria-label={localizeAttribute(`Conversa com ${persona.name}`)}
+        onCancel={(event) => {
+          event.preventDefault();
+          minimizeProfessor();
+        }}
+        onTransitionEnd={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            event.propertyName === "transform" &&
+            professorPhase === "closing"
+          ) {
+            finishProfessorMinimize();
+          }
+        }}
+      >
         <EltisProfessorSidebar
-          open={professorOpen}
-          onClose={() => setProfessorOpen(false)}
+          open={professorVisible}
+          minimizing={professorPhase === "closing"}
+          onClose={() => minimizeProfessor()}
           mascot={mascot}
           equipped={equipped}
           userName={userName}
@@ -448,9 +543,9 @@ export function EltisModeShell({
             onUpdateProfessorPrefs({ autoSpeak: !state.professorPrefs.autoSpeak })
           }
           voice={voice}
-          onExecuteDirector={handleDirector}
+          onExecuteDirector={(command) => minimizeProfessor(() => executeDirector(command))}
         />
-      </div>
+      </dialog>
 
       <nav className="mobile-nav eltis-mobile-nav" aria-label={localizeAttribute("Navegação ELTiS no celular")}>
         {navItems.map((item) => (

@@ -5345,5 +5345,13 @@
   "{0}% de acertos": "{0}% correct",
   "Acompanha linhas de argumento, explicações conceituais e textos escolares completos.": "Follows lines of argument, explanations of concepts, and full school texts.",
   "Compreende palavras simples, instruções diretas com apoio visual e frases curtas.": "Understands simple words, direct instructions with visual support, and short sentences.",
-  "Reconhece frases frequentes, ideias principais simples e instruções claras de aula.": "Recognizes common phrases, simple main ideas, and clear classroom instructions."
+  "Reconhece frases frequentes, ideias principais simples e instruções claras de aula.": "Recognizes common phrases, simple main ideas, and clear classroom instructions.",
+  "Conversa com {0}": "Chat with {0}",
+  "Reabrir {0}": "Reopen chat with {0}",
+  "Minimizar {0}": "Minimize chat with {0}",
+  "{0} está digitando": "{0} is typing",
+  "Carregando voz": "Loading audio",
+  "Mensagem…": "Message…",
+  "Oi! O que vamos estudar hoje?": "Hi! What are we studying today?",
+  "Oi, {0}! O que vamos estudar hoje?": "Hi, {0}! What are we studying today?"
 }
