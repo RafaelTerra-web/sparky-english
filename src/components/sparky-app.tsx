@@ -46,6 +46,24 @@ import dynamic from "next/dynamic";
 import { SectionLoading } from "./section-loading";
 import { readWorkspace, blankWorkspace } from "@/lib/learning-local";
 import LessonPlayer from "./lesson-player";
+import { AppModeLauncher } from "./app-mode-launcher";
+import { EltisModeShell } from "./eltis-mode/eltis-mode-shell";
+import {
+  blankEltisCoachState,
+  readEltisCoachState,
+  readStartupPref,
+  recordDrillAnswer,
+  saveEltisCoachState,
+  saveStartupPref,
+} from "@/lib/eltis-coach-state";
+import type {
+  EltisActiveExam,
+  EltisCoachItem,
+  EltisCoachState,
+  EltisExamRecord,
+  EltisOfficialBaseline,
+  EltisProfessorPrefs,
+} from "@/lib/eltis-coach-types";
 import PushNotifications, { disablePushForCurrentDevice } from "./push-notifications";
 import { useNotificationCenter, NotificationBell, NotificationPanel, NotificationSettings, NotificationDestinationPrompt } from './notification-center';
 import type { NotificationDestination } from '@/lib/notifications-shared';
@@ -140,7 +158,15 @@ function readProgress(userId: string): Progress {
 function clearPrivateStorage() {
   for (const storage of [sessionStorage, localStorage]) {
     for (const key of Object.keys(storage))
-      if (key.startsWith("sparky-") && key !== "sparky-opening-seen-v4" && !key.startsWith("sparky-learning:") && !key.startsWith("sparky-progress:") && !key.startsWith("sparky-record:")) storage.removeItem(key);
+      if (
+        key.startsWith("sparky-") &&
+        key !== "sparky-opening-seen-v4" &&
+        !key.startsWith("sparky-learning:") &&
+        !key.startsWith("sparky-progress:") &&
+        !key.startsWith("sparky-record:") &&
+        !(storage === localStorage && key.startsWith("sparky-eltis-coach:"))
+      )
+        storage.removeItem(key);
   }
 }
 
@@ -149,6 +175,10 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [learnerProfile, setLearnerProfile] = useState<LearnerProfile|null>(null);
   const [user, setUser] = useState<SparkyUser | null>(null);
+  const [eltisFocusEligible, setEltisFocusEligible] = useState(false);
+  const [urlModePreview, setUrlModePreview] = useState(false);
+  const [appMode, setAppMode] = useState<"launcher" | "traditional" | "eltis">("traditional");
+  const [eltisCoachState, setEltisCoachState] = useState<EltisCoachState>(() => blankEltisCoachState());
   const interfaceLanguage = useInterfaceLanguage(user?.id);
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState(false);
@@ -264,6 +294,20 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
       .then(async (session) => {
         if (session.authenticated && session.user) {
           setUser(session.user);
+          const eligible = Boolean(session.eltisFocusEligible);
+          setEltisFocusEligible(eligible);
+          setEltisCoachState(readEltisCoachState(session.user.id));
+          const params = new URLSearchParams(window.location.search);
+          const modeParam = params.get("mode");
+          if (modeParam === "choose" || modeParam === "eltis" || modeParam === "traditional") {
+            setUrlModePreview(true);
+            setAppMode(modeParam === "choose" ? "launcher" : modeParam);
+          } else if (eligible) {
+            const pref = readStartupPref(session.user.id);
+            setAppMode(pref.hasChosenInitialMode ? pref.preferredMode : "launcher");
+          } else {
+            setAppMode("traditional");
+          }
           try { if (localStorage.getItem(`sparky-music:active:${session.user.id}`)) setView('music'); } catch { /* Restore is optional. */ }
           const local = readProgress(session.user.id);
           try {
@@ -413,6 +457,10 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
       window.google?.accounts?.id?.disableAutoSelect();
       resetAppearanceSession();
       setUser(null);
+      setEltisFocusEligible(false);
+      setUrlModePreview(false);
+      setAppMode("traditional");
+      setEltisCoachState(blankEltisCoachState());
       setLearnerProfile(null);
       setNeedsOnboarding(false);
       setProgress(emptyProgress);
@@ -573,6 +621,119 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
     if (historyReady.current) writeAppHistory({ view, depth: (current?.depth ?? 0) + 1, lessonId: lesson.id, review, mode });
     setActive({ lesson: personalizeLesson(lesson, learnerProfile?.name), review });
   };
+  const updateEltisState = (updater: (current: EltisCoachState) => EltisCoachState) => {
+    setEltisCoachState((current) => {
+      const next = updater(current);
+      if (user) saveEltisCoachState(user.id, next);
+      return next;
+    });
+  };
+  const chooseAppMode = (mode: "launcher" | "traditional" | "eltis") => {
+    setNotice("");
+    setActive(null);
+    setCompletionMoment(null);
+    if (mode !== "launcher" && user) {
+      saveStartupPref(user.id, { hasChosenInitialMode: true, preferredMode: mode });
+    }
+    setAppMode(mode);
+  };
+
+  if (appMode === "launcher") {
+    return (
+      <>
+        <AppearanceSync userId={user.id} />
+        <AppModeLauncher
+          userName={learnerProfile?.name ?? user.name}
+          mascot={reward.mascot}
+          equipped={reward.equipped}
+          completedCount={completed}
+          totalLessons={lessons.length}
+          level={progress.level}
+          coins={reward.coins}
+          streakCount={reward.streak?.count ?? 0}
+          nextLessonTitle={recommended.title}
+          eltisState={eltisCoachState}
+          onChoose={(mode) => chooseAppMode(mode)}
+          onLogout={logout}
+          signingOut={signingOut}
+        />
+      </>
+    );
+  }
+
+  if (appMode === "eltis") {
+    return (
+      <>
+        <AppearanceSync userId={user.id} />
+        {completionMoment && (
+          <LessonCompletionCelebration
+            moment={completionMoment}
+            userId={user.id}
+            textOnly={learnerProfile?.namePronunciationStatus === "text-only"}
+            onClose={() => setCompletionMoment(null)}
+            onNext={() => setCompletionMoment(null)}
+          />
+        )}
+        <EltisModeShell
+          userId={user.id}
+          userName={learnerProfile?.name ?? user.name}
+          mascot={reward.mascot}
+          equipped={reward.equipped}
+          level={progress.level}
+          completedLessons={progress.completed}
+          state={eltisCoachState}
+          onUpdateBaseline={(baseline: EltisOfficialBaseline) =>
+            updateEltisState((current) => ({ ...current, baseline }))
+          }
+          onUpdateDailyGoal={(dailyGoalQuestions: number) =>
+            updateEltisState((current) => ({ ...current, dailyGoalQuestions }))
+          }
+          onUpdateProfessorPrefs={(patch: Partial<EltisProfessorPrefs>) =>
+            updateEltisState((current) => ({
+              ...current,
+              professorPrefs: { ...current.professorPrefs, ...patch },
+            }))
+          }
+          onAnswerDrill={(item: EltisCoachItem, answer: string, elapsedSec: number) =>
+            updateEltisState((current) => recordDrillAnswer(current, item, answer, elapsedSec))
+          }
+          onSaveActiveExam={(activeExam: EltisActiveExam | null) =>
+            updateEltisState((current) => ({ ...current, activeExam }))
+          }
+          onCompleteExam={(record: EltisExamRecord) =>
+            updateEltisState((current) => ({
+              ...current,
+              activeExam: null,
+              examHistory: [...current.examHistory, record].slice(-20),
+            }))
+          }
+          onOpenSparkyLesson={(lesson) => open(lesson, false, "practice")}
+          onSwitchToTraditional={() => chooseAppMode("traditional")}
+          onOpenLauncherPreview={() => chooseAppMode("launcher")}
+          onLogout={logout}
+          signingOut={signingOut}
+        />
+        {active && (
+          <LessonPlayer
+            key={`${active.lesson.id}-${active.review}`}
+            userId={user.id}
+            lesson={active.lesson}
+            review={active.review}
+            mascot={reward.mascot}
+            equipped={reward.equipped}
+            saving={rewardBusy}
+            learnerProfile={learnerProfile}
+            notificationPending={Boolean(notificationDestination)}
+            openerRef={lessonOpener}
+            studyMode={studyMode}
+            nextLesson={nextInTrail(progress.level, { ...progress.completed, [active.lesson.id]: "completed" })}
+            onClose={() => setActive(null)}
+            onFinish={finish}
+          />
+        )}
+      </>
+    );
+  }
   async function editNamePronunciation(action = "pronunciation-start") {
     try {
       const response = await fetch("/api/onboarding", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
@@ -810,6 +971,26 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
               <button className="secondary-button settings-shop" onClick={() => navigate("shop")}><CoinIcon size={28}/><span><strong>{new Intl.NumberFormat(getInterfaceLocale()).format(reward.coins)}</strong><small>{t("Loja e mascotes")}</small></span><ArrowRight size={18}/></button>
             </section>
             <div className="settings-grid">
+              {(eltisFocusEligible || urlModePreview) && (
+                <section className="settings-card settings-eltis-mode" aria-labelledby="settings-eltis-mode-title">
+                  <header className="settings-card-heading">
+                    <GraduationCap size={22} />
+                    <div>
+                      <h2 id="settings-eltis-mode-title">{t("Modo de estudo (ELTiS vs Padrão)")}</h2>
+                      <p>{t("Alterne entre o Sparky tradicional e o Intensivo ELTiS 2.0 Nível 5 com Professor IA.")}</p>
+                    </div>
+                  </header>
+                  <div className="settings-button-group">
+                    <button type="button" className="primary-button" onClick={() => chooseAppMode("eltis")}>
+                      {t("Mudar para o Intensivo ELTiS 2.0 (Nível 5)")}
+                      <ArrowRight size={17} />
+                    </button>
+                    <button type="button" className="text-button" onClick={() => chooseAppMode("launcher")}>
+                      {t("Rever os dois cards de apresentação")}
+                    </button>
+                  </div>
+                </section>
+              )}
               <section className="settings-card settings-appearance"><ThemePreferenceControl userId={user.id}/></section>
               <section className="settings-card" aria-labelledby="settings-learning-title">
                 <header className="settings-card-heading"><Languages size={22}/><div><h2 id="settings-learning-title">{t("Aprendizado")}</h2><p>{t("Seu nível e o apoio que combina com você.")}</p></div></header>

@@ -1,0 +1,842 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Bot,
+  CheckCircle2,
+  ClipboardList,
+  Clock3,
+  Headphones,
+  Lightbulb,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Volume2,
+  X,
+  XCircle,
+  Zap,
+} from "lucide-react";
+import { t, supportT, targetText, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
+import type { MascotId } from "@/lib/rewards-shared";
+import { eltisCoachBank } from "@/lib/eltis-coach-bank";
+import {
+  buildOptimalSession,
+  ELTIS_AXIS_META,
+  extractEvidenceHighlight,
+  getItemReasonTagPt,
+  getStrategyNudgePt,
+  type ProjectedEltisProfile,
+} from "@/lib/eltis-coach-state";
+import type { EltisCoachItem, EltisCoachState, EltisDiagnosticAxis } from "@/lib/eltis-coach-types";
+import {
+  playEltisStimulus,
+  speakQuestionReadAloud,
+  type EltisAudioController,
+  type EltisAudioStatus,
+} from "@/lib/eltis-coach-audio";
+
+export type DrillPreset =
+  | { kind: "optimal" }
+  | { kind: "axis"; axis: EltisDiagnosticAxis }
+  | { kind: "skill"; microSkill: string; axis: EltisDiagnosticAxis }
+  | { kind: "mistakes" }
+  | { kind: "mixed" };
+
+type DrillBatchEntry = {
+  item: EltisCoachItem;
+  correct: boolean;
+  sec: number;
+  selected: string;
+};
+
+function renderTextWithEvidence(text: string, cue: string, active: boolean) {
+  if (!active || !cue) return targetText(text);
+  const hit = extractEvidenceHighlight(text, cue);
+  if (!hit) return targetText(text);
+  return (
+    <>
+      {targetText(hit.before)}
+      <mark className="eltis-evidence-mark">{targetText(hit.match)}</mark>
+      {targetText(hit.after)}
+    </>
+  );
+}
+
+function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoachItem[] {
+  if (preset.kind === "optimal") {
+    return buildOptimalSession(state, eltisCoachBank, 8);
+  }
+  if (preset.kind === "mistakes") {
+    const map = new Map(eltisCoachBank.map((item) => [item.id, item]));
+    return state.mistakeQueue.map((id) => map.get(id)).filter((item): item is EltisCoachItem => Boolean(item));
+  }
+  if (preset.kind === "skill") {
+    const matching = eltisCoachBank.filter((item) => item.microSkill === preset.microSkill);
+    const axisExtras = eltisCoachBank
+      .filter((item) => item.microSkill !== preset.microSkill && item.axes.includes(preset.axis))
+      .sort((a, b) => {
+        const ma = state.drillMastery[a.id];
+        const mb = state.drillMastery[b.id];
+        const scoreA = !ma ? 0 : !ma.lastCorrect ? 1 : 2 + ma.streak;
+        const scoreB = !mb ? 0 : !mb.lastCorrect ? 1 : 2 + mb.streak;
+        return scoreA - scoreB || b.difficulty - a.difficulty;
+      });
+    return [...matching, ...axisExtras].slice(0, 8);
+  }
+
+  let pool: EltisCoachItem[];
+  if (preset.kind === "axis") {
+    pool = eltisCoachBank.filter((item) => item.axes.includes(preset.axis));
+  } else {
+    pool = [
+      ...eltisCoachBank.filter((item) => item.axes.includes("grammar")).slice(0, 4),
+      ...eltisCoachBank.filter((item) => item.axes.includes("inferential")).slice(0, 3),
+      ...eltisCoachBank.filter((item) => item.axes.includes("listening")).slice(0, 2),
+      ...eltisCoachBank.filter((item) => item.axes.includes("vocabulary")).slice(0, 1),
+    ];
+    pool = Array.from(new Map(pool.map((item) => [item.id, item])).values());
+  }
+
+  return [...pool]
+    .sort((a, b) => {
+      const ma = state.drillMastery[a.id];
+      const mb = state.drillMastery[b.id];
+      const scoreA = !ma ? 0 : !ma.lastCorrect ? 1 : 2 + ma.streak;
+      const scoreB = !mb ? 0 : !mb.lastCorrect ? 1 : 2 + mb.streak;
+      return scoreA - scoreB || b.difficulty - a.difficulty;
+    })
+    .slice(0, 10);
+}
+
+function titleForPreset(preset: DrillPreset): string {
+  if (preset.kind === "optimal") return "Sessão Otimizada · Máximo ROI";
+  if (preset.kind === "mistakes") return "Caderno de Erros";
+  if (preset.kind === "mixed") return "Sprint Misto Nível 5";
+  if (preset.kind === "skill") return `Micro-habilidade · ${preset.microSkill}`;
+  return ELTIS_AXIS_META[preset.axis].labelPt;
+}
+
+export function EltisDrillStudio({
+  mascot,
+  state,
+  projected,
+  initialPreset,
+  onAnswerItem,
+  onCurrentItemChange,
+  onAskProfessor,
+  onGoToExam,
+}: {
+  mascot: MascotId;
+  state: EltisCoachState;
+  projected: ProjectedEltisProfile;
+  initialPreset: DrillPreset | null;
+  onAnswerItem: (item: EltisCoachItem, selected: string, elapsedSec: number) => void;
+  onCurrentItemChange: (item: EltisCoachItem | null) => void;
+  onAskProfessor: (prompt: string) => void;
+  onGoToExam: () => void;
+}) {
+  const [queue, setQueue] = useState<EltisCoachItem[] | null>(() =>
+    initialPreset ? buildDrillQueue(initialPreset, state) : null,
+  );
+  const [activeTitle, setActiveTitle] = useState<string>(() =>
+    initialPreset ? titleForPreset(initialPreset) : "",
+  );
+  const [index, setIndex] = useState(0);
+  const [selected, setSelected] = useState("");
+  const [checked, setChecked] = useState(false);
+  const [showNudge, setShowNudge] = useState(false);
+  const [eliminated, setEliminated] = useState<string[]>([]);
+  const [batchResults, setBatchResults] = useState<DrillBatchEntry[]>([]);
+  const [finished, setFinished] = useState(false);
+  const [questionSec, setQuestionSec] = useState(0);
+
+  const [audioStatus, setAudioStatus] = useState<EltisAudioStatus>("idle");
+  const [audioRate, setAudioRate] = useState(1);
+  const [audioError, setAudioError] = useState("");
+  const [readAloudPlaying, setReadAloudPlaying] = useState(false);
+
+  const audioCtrl = useRef<EltisAudioController | null>(null);
+  const stopReadAloud = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (!queue || finished || checked) return;
+    const timer = window.setInterval(() => setQuestionSec((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [queue, finished, checked]);
+
+  const activeItem = queue && !finished ? queue[index] ?? null : null;
+
+  useEffect(() => {
+    onCurrentItemChange(checked ? activeItem : null);
+  }, [checked, activeItem, onCurrentItemChange]);
+
+  useEffect(() => {
+    return () => {
+      audioCtrl.current?.stop();
+      stopReadAloud.current?.();
+      onCurrentItemChange(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function stopAllAudio() {
+    audioCtrl.current?.stop();
+    audioCtrl.current = null;
+    stopReadAloud.current?.();
+    stopReadAloud.current = null;
+    setAudioStatus("idle");
+    setReadAloudPlaying(false);
+  }
+
+  function startCustomQueue(items: EltisCoachItem[], title: string) {
+    stopAllAudio();
+    setQueue(items);
+    setActiveTitle(title);
+    setIndex(0);
+    setSelected("");
+    setChecked(false);
+    setShowNudge(false);
+    setEliminated([]);
+    setBatchResults([]);
+    setFinished(false);
+    setQuestionSec(0);
+    setAudioError("");
+  }
+
+  function startPreset(preset: DrillPreset) {
+    startCustomQueue(buildDrillQueue(preset, state), titleForPreset(preset));
+  }
+
+  function exitDrill() {
+    stopAllAudio();
+    setQueue(null);
+    setFinished(false);
+    onCurrentItemChange(null);
+  }
+
+  function checkCurrent() {
+    if (!activeItem || !selected || checked) return;
+    stopAllAudio();
+    setChecked(true);
+    setShowNudge(false);
+    onAnswerItem(activeItem, selected, questionSec);
+    setBatchResults((prev) => [
+      ...prev,
+      { item: activeItem, correct: selected === activeItem.answer, sec: questionSec, selected },
+    ]);
+  }
+
+  function advanceCurrent() {
+    if (!queue) return;
+    stopAllAudio();
+    if (index + 1 >= queue.length) {
+      setFinished(true);
+      onCurrentItemChange(null);
+      return;
+    }
+    setIndex((i) => i + 1);
+    setSelected("");
+    setChecked(false);
+    setShowNudge(false);
+    setEliminated([]);
+    setQuestionSec(0);
+    setAudioError("");
+  }
+
+  // Keyboard shortcuts (1-4 / A-D to select, Enter to check or advance)
+  useEffect(() => {
+    if (!activeItem) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (event.key === "Enter") {
+        if (!checked && selected) {
+          event.preventDefault();
+          checkCurrent();
+        } else if (checked) {
+          event.preventDefault();
+          advanceCurrent();
+        }
+        return;
+      }
+      if (!checked) {
+        const idxMap: Record<string, number> = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
+        const pos = idxMap[event.key.toLowerCase()];
+        if (pos !== undefined) {
+          const opt = activeItem.options[pos];
+          if (opt && !eliminated.includes(opt)) {
+            event.preventDefault();
+            setSelected(opt);
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeItem, checked, eliminated, selected, index, questionSec]);
+
+  if (!queue) {
+    return (
+      <div className="eltis-drill-hub">
+        <header className="page-heading">
+          <div>
+            <p className="eyebrow">{t("TREINO CIRÚRGICO")}</p>
+            <h1>{t("Trilhas focadas no Nível 5")}</h1>
+          </div>
+        </header>
+        <p lang={getSupportLocale()} className="eltis-muted-note">
+          {supportT(
+            "Escolha uma trilha abaixo. A Sessão Otimizada combina seus erros, revisões vencidas e pontos mais fracos para maximizar sua nota por minuto.",
+          )}
+        </p>
+
+        <div className="eltis-drill-specials">
+          <article className="eltis-track-card is-highlight">
+            <div>
+              <span className="eltis-priority-chip">
+                <Zap size={12} aria-hidden="true" /> {t("MÁXIMO RENDIMENTO")}
+              </span>
+              <h2>{t("Sessão Otimizada (8 questões)")}</h2>
+              <p lang={getSupportLocale()}>
+                {supportT(
+                  "Algoritmo de retorno máximo: mistura erros pendentes, revisões espaçadas e os tópicos de maior impacto na sua nota.",
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => startPreset({ kind: "optimal" })}
+            >
+              {t("Iniciar sessão otimizada")} <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          </article>
+
+          <article className="eltis-track-card">
+            <div>
+              <span className="eltis-priority-chip">
+                <ClipboardList size={13} aria-hidden="true" /> {state.mistakeQueue.length} {t("pendentes")}
+              </span>
+              <h2>{t("Caderno de Erros")}</h2>
+              <p lang={getSupportLocale()}>
+                {state.mistakeQueue.length > 0
+                  ? supportT("Refaça exatamente as questões que você errou até fixar cada regra.")
+                  : supportT("Você não tem erros pendentes. Continue acumulando acertos!")}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={state.mistakeQueue.length === 0}
+              onClick={() => startPreset({ kind: "mistakes" })}
+            >
+              {t("Revisar erros")}
+            </button>
+          </article>
+        </div>
+
+        <div className="eltis-tracks-grid">
+          {projected.priorityAxes.map((axis, idx) => {
+            const axisItems = eltisCoachBank.filter((item) => item.axes.includes(axis));
+            const mastered = axisItems.filter((item) => state.drillMastery[item.id]?.lastCorrect).length;
+            const info = projected.axes[axis];
+            const meta = ELTIS_AXIS_META[axis];
+            return (
+              <article key={axis} className={idx < 2 ? "eltis-track-card is-priority" : "eltis-track-card"}>
+                <div className="eltis-track-top">
+                  <span className="eltis-priority-chip">
+                    {idx < 2 ? `${t("Prioridade")} #${idx + 1}` : `Level ${info.level}`}
+                  </span>
+                  <strong>{info.projected} pts</strong>
+                </div>
+                <h3>{t(meta.labelPt)}</h3>
+                <p lang={getSupportLocale()}>{supportT(meta.targetTipPt)}</p>
+                <div className="eltis-track-progress">
+                  <small>
+                    {mastered}/{axisItems.length} {t("dominadas")}
+                  </small>
+                  <progress value={mastered} max={axisItems.length} aria-label={localizeAttribute(meta.labelPt)} />
+                </div>
+                <button
+                  type="button"
+                  className={idx === 0 ? "primary-button" : "secondary-button"}
+                  onClick={() => startPreset({ kind: "axis", axis })}
+                >
+                  {t("Treinar trilha")} <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (queue.length === 0) {
+    return (
+      <section className="eltis-card eltis-drill-empty">
+        <h2>{t("Nenhuma questão disponível nesta fila")}</h2>
+        <p lang={getSupportLocale()}>{supportT("Você já limpou todas as pendências dessa lista!")}</p>
+        <button type="button" className="primary-button" onClick={exitDrill}>
+          {t("Voltar às trilhas")}
+        </button>
+      </section>
+    );
+  }
+
+  if (finished) {
+    const correctCount = batchResults.filter((r) => r.correct).length;
+    const pct = batchResults.length > 0 ? Math.round((correctCount / batchResults.length) * 100) : 0;
+    const avgSec =
+      batchResults.length > 0 ? Math.round(batchResults.reduce((a, b) => a + b.sec, 0) / batchResults.length) : 0;
+    const missedItems = batchResults.filter((r) => !r.correct).map((r) => r.item);
+    return (
+      <section className="eltis-card eltis-drill-summary" aria-labelledby="drill-summary-title">
+        <p className="eyebrow">{t("BLOCO CONCLUÍDO")}</p>
+        <h1 id="drill-summary-title">{t(activeTitle)}</h1>
+        <div className="eltis-summary-score">
+          <strong>{pct}%</strong>
+          <span>
+            {correctCount}/{batchResults.length} {t("acertos")} · ~{avgSec}s/questão
+          </span>
+        </div>
+        <p lang={getSupportLocale()} className="eltis-muted-note">
+          {pct >= 80
+            ? supportT("Excelente ritmo de Nível 5! Suas projeções e revisões espaçadas já foram atualizadas.")
+            : supportT("Bom treino! As questões que escaparam foram salvas no seu Caderno de Erros para revisão prioritária.")}
+        </p>
+
+        <ul className="eltis-batch-breakdown" aria-label={localizeAttribute("Resumo questão a questão")}>
+          {batchResults.map((entry, idx) => (
+            <li key={entry.item.id} className={entry.correct ? "is-correct" : "is-wrong"}>
+              <span className="eltis-breakdown-status">
+                {entry.correct ? (
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                ) : (
+                  <XCircle size={16} aria-hidden="true" />
+                )}
+                #{idx + 1} · {t(entry.item.microSkill)}
+              </span>
+              <span className="eltis-breakdown-meta">
+                {entry.sec}s / {entry.item.targetSec}s
+                {!entry.correct && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() =>
+                      onAskProfessor(
+                        `No bloco "${activeTitle}" eu errei "${entry.item.prompt}" (${entry.item.microSkill}). Marquei "${entry.selected}" e a certa era "${entry.item.answer}". Como evito cair nessa armadilha?`,
+                      )
+                    }
+                  >
+                    <Bot size={13} aria-hidden="true" /> {t("Professor")}
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="eltis-summary-actions">
+          {missedItems.length > 0 && (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => startCustomQueue(missedItems, `${t("Revisão")} · ${activeTitle}`)}
+            >
+              <RotateCcw size={16} aria-hidden="true" /> {t("Refazer os")} {missedItems.length}{" "}
+              {missedItems.length === 1 ? t("erro deste bloco") : t("erros deste bloco")}
+            </button>
+          )}
+          <button type="button" className="secondary-button" onClick={exitDrill}>
+            <ArrowLeft size={16} aria-hidden="true" /> {t("Outras trilhas")}
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() =>
+              onAskProfessor(
+                `Acabei de fazer ${correctCount}/${batchResults.length} (${pct}%) no treino "${activeTitle}" com média de ${avgSec}s por questão. Qual deve ser meu próximo passo?`,
+              )
+            }
+          >
+            <Bot size={16} aria-hidden="true" /> {t("Analisar com Professor IA")}
+          </button>
+          <button
+            type="button"
+            className={missedItems.length > 0 ? "secondary-button" : "primary-button"}
+            onClick={onGoToExam}
+          >
+            <Sparkles size={16} aria-hidden="true" /> {t("Testar no Simulado")}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const item = queue[index];
+  const isCorrect = selected === item.answer;
+  const hasPassage = Boolean(item.passage || item.dataTable);
+  const reasonTag = getItemReasonTagPt(item, state, projected);
+  const strategyNudge = getStrategyNudgePt(item);
+  const updatedMastery = state.drillMastery[item.id];
+  const onPace = questionSec <= item.targetSec;
+
+  function toggleEliminate(option: string) {
+    if (checked) return;
+    setEliminated((prev) =>
+      prev.includes(option) ? prev.filter((o) => o !== option) : [...prev, option],
+    );
+    if (selected === option) setSelected("");
+  }
+
+  function handlePlayAudio() {
+    setAudioError("");
+    if (audioStatus === "paused" && audioCtrl.current) {
+      audioCtrl.current.resume();
+      return;
+    }
+    if (audioStatus === "playing") {
+      audioCtrl.current?.pause();
+      return;
+    }
+    stopReadAloud.current?.();
+    setReadAloudPlaying(false);
+    audioCtrl.current = playEltisStimulus(item, {
+      mascot,
+      rate: audioRate,
+      onStatus: setAudioStatus,
+      onError: setAudioError,
+    });
+  }
+
+  function handleReadAloud() {
+    if (readAloudPlaying) {
+      stopReadAloud.current?.();
+      setReadAloudPlaying(false);
+      return;
+    }
+    audioCtrl.current?.stop();
+    setAudioStatus("idle");
+    stopReadAloud.current = speakQuestionReadAloud(item.prompt, item.options, setReadAloudPlaying);
+  }
+
+  return (
+    <section className="eltis-drill-runner" aria-labelledby="drill-question-prompt">
+      <header className="eltis-runner-header">
+        <button type="button" className="text-button" onClick={exitDrill}>
+          <ArrowLeft size={16} aria-hidden="true" /> {t("Trilhas")}
+        </button>
+        <div className="eltis-runner-meta">
+          <span className="eltis-part-badge">{item.partLabel}</span>
+          <span className="eltis-diff-badge">{item.microSkill}</span>
+          <span className="eltis-reason-pill">{t(reasonTag)}</span>
+          <span
+            className={questionSec > item.targetSec ? "eltis-timer-pill is-slow" : "eltis-timer-pill"}
+            title={localizeAttribute(`Meta ideal: ${item.targetSec}s`)}
+          >
+            <Clock3 size={13} aria-hidden="true" /> {questionSec}s / {item.targetSec}s
+          </span>
+          <span className="eltis-counter">
+            {index + 1}/{queue.length}
+          </span>
+        </div>
+      </header>
+
+      <progress
+        value={index + 1}
+        max={queue.length}
+        aria-label={localizeAttribute("Progresso do bloco de treino")}
+      />
+
+      <div className={hasPassage ? "eltis-split-layout" : "eltis-single-layout"}>
+        {hasPassage && (
+          <article className="eltis-passage-pane">
+            {item.passageSubject && <span className="eyebrow">{item.passageSubject}</span>}
+            {item.passageTitle && <h2 lang="en">{targetText(item.passageTitle)}</h2>}
+            {item.passage && (
+              <div className="eltis-passage-text" lang="en">
+                {renderTextWithEvidence(item.passage, item.evidenceCue, checked)}
+              </div>
+            )}
+            {item.dataTable && (
+              <div className="eltis-table-wrap">
+                <table className="eltis-data-table" lang="en">
+                  <caption>{targetText(item.dataTable.caption)}</caption>
+                  <thead>
+                    <tr>
+                      {item.dataTable.headers.map((h) => (
+                        <th key={h} scope="col">
+                          {targetText(h)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {item.dataTable.rows.map((row, rIdx) => (
+                      <tr key={rIdx}>
+                        {row.map((cell, cIdx) => (
+                          <td key={cIdx}>{targetText(cell)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </article>
+        )}
+
+        <div className="eltis-question-pane">
+          {item.section === "Listening" && (
+            <div className="eltis-audio-box">
+              <div className="eltis-audio-main">
+                <Headphones size={22} aria-hidden="true" />
+                <div>
+                  <strong>{item.speakerLabel || "Classroom Audio"}</strong>
+                  <small>
+                    {item.audioId ? t("Áudio de estúdio") : t("Voz acadêmica (en-US)")} ·{" "}
+                    {t("Modo estudo: repetições livres")}
+                  </small>
+                </div>
+                <button type="button" className="primary-button" onClick={handlePlayAudio}>
+                  {audioStatus === "playing" ? (
+                    <>
+                      <Pause size={16} aria-hidden="true" /> {t("Pausar")}
+                    </>
+                  ) : audioStatus === "paused" ? (
+                    <>
+                      <Play size={16} aria-hidden="true" /> {t("Retomar")}
+                    </>
+                  ) : (
+                    <>
+                      <Play size={16} aria-hidden="true" /> {t("Ouvir áudio")}
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="eltis-audio-tools">
+                <div className="eltis-speed-group" role="group" aria-label={localizeAttribute("Velocidade do áudio")}>
+                  {[0.9, 1, 1.08].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      aria-pressed={audioRate === r}
+                      onClick={() => setAudioRate(r)}
+                    >
+                      {r}x
+                    </button>
+                  ))}
+                </div>
+                {audioStatus !== "idle" && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      audioCtrl.current?.stop();
+                      setAudioStatus("idle");
+                    }}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" /> {t("Reiniciar")}
+                  </button>
+                )}
+              </div>
+              {audioError && (
+                <p role="alert" className="eltis-inline-alert">
+                  {supportT(audioError)}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="eltis-prompt-row">
+            <h2 id="drill-question-prompt" lang="en">
+              {targetText(item.prompt)}
+            </h2>
+            <button
+              type="button"
+              className="secondary-button eltis-read-aloud-btn"
+              onClick={handleReadAloud}
+              title={localizeAttribute("Ouvir pergunta e alternativas em voz alta")}
+            >
+              <Volume2 size={16} aria-hidden="true" />
+              <span>{t(readAloudPlaying ? "Parar leitura" : "Ouvir pergunta")}</span>
+            </button>
+          </div>
+
+          {!checked && (
+            <div className="eltis-nudge-wrap">
+              <button
+                type="button"
+                className="eltis-nudge-toggle"
+                aria-expanded={showNudge}
+                onClick={() => setShowNudge((v) => !v)}
+              >
+                <Lightbulb size={15} aria-hidden="true" />
+                <span>{t(showNudge ? "Ocultar dica de método" : "Dica de método ELTiS (sem dar a resposta)")}</span>
+              </button>
+              {showNudge && (
+                <div className="eltis-nudge-box" lang={getSupportLocale()}>
+                  <strong>{t(strategyNudge.title)}</strong>
+                  <ol>
+                    <li>{supportT(strategyNudge.steps[0])}</li>
+                    <li>{supportT(strategyNudge.steps[1])}</li>
+                  </ol>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="eltis-options-list" role="radiogroup" aria-labelledby="drill-question-prompt">
+            {item.options.map((option, oIdx) => {
+              const letter = String.fromCharCode(65 + oIdx);
+              const isElim = eliminated.includes(option);
+              const isSelected = selected === option;
+              const showRight = checked && option === item.answer;
+              const showWrong = checked && isSelected && option !== item.answer;
+              return (
+                <div
+                  key={option}
+                  className={[
+                    "eltis-option-row",
+                    isSelected ? "is-selected" : "",
+                    isElim ? "is-eliminated" : "",
+                    showRight ? "is-correct" : "",
+                    showWrong ? "is-wrong" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  <label className="eltis-option-label">
+                    <input
+                      type="radio"
+                      name="eltis-drill-option"
+                      value={option}
+                      checked={isSelected}
+                      disabled={checked || isElim}
+                      onChange={() => setSelected(option)}
+                    />
+                    <span className="eltis-option-letter">{letter}</span>
+                    <span className="eltis-option-text" lang="en">
+                      {targetText(option)}
+                    </span>
+                  </label>
+                  {!checked && (
+                    <button
+                      type="button"
+                      className="eltis-eliminate-btn"
+                      aria-pressed={isElim}
+                      aria-label={localizeAttribute(`Riscar alternativa ${letter}`)}
+                      title={localizeAttribute(isElim ? "Restaurar alternativa" : "Riscar alternativa")}
+                      onClick={() => toggleEliminate(option)}
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {!checked ? (
+            <footer className="eltis-runner-footer">
+              <span className="eltis-runner-tip">
+                {t("Atalhos: teclas 1–4 selecionam · Enter confirma/avança · × elimina distratores.")}
+              </span>
+              <button
+                type="button"
+                className="primary-button"
+                disabled={!selected}
+                onClick={checkCurrent}
+              >
+                {t("Verificar resposta")}
+              </button>
+            </footer>
+          ) : (
+            <div
+              className={isCorrect ? "eltis-feedback-panel is-correct" : "eltis-feedback-panel is-wrong"}
+              role="status"
+            >
+              <div className="eltis-feedback-title">
+                {isCorrect ? (
+                  <>
+                    <CheckCircle2 size={20} aria-hidden="true" />
+                    <strong>{t("Resposta certa!")}</strong>
+                  </>
+                ) : (
+                  <>
+                    <XCircle size={20} aria-hidden="true" />
+                    <strong>
+                      {t("Atenção — correta:")} <span lang="en">{targetText(item.answer)}</span>
+                    </strong>
+                  </>
+                )}
+              </div>
+
+              <div className="eltis-feedback-meta-row">
+                <span className={onPace ? "eltis-pace-chip is-fast" : "eltis-pace-chip is-slow"}>
+                  <Clock3 size={12} aria-hidden="true" />{" "}
+                  {onPace
+                    ? `${t("No ritmo N5")} (${questionSec}s / ${item.targetSec}s)`
+                    : `${t("Ganhe ritmo")} (${questionSec}s / ${item.targetSec}s)`}
+                </span>
+                <span className="eltis-review-chip">
+                  {isCorrect
+                    ? `${t("Próxima revisão:")} ${updatedMastery?.intervalHours ?? 24}h`
+                    : t("Salva no Caderno de Erros (revisão imediata)")}
+                </span>
+              </div>
+
+              <div className="eltis-feedback-block">
+                <span>{t("Por que esta é a correta")}</span>
+                <p lang={getSupportLocale()}>{supportT(item.explanationPt)}</p>
+              </div>
+
+              <div className="eltis-feedback-block is-trap">
+                <span>
+                  <AlertTriangle size={14} aria-hidden="true" /> {t("Armadilha ELTiS")}
+                </span>
+                <p lang={getSupportLocale()}>{supportT(item.trapPt)}</p>
+              </div>
+
+              <div className="eltis-feedback-evidence">
+                <span>{t("Pista-chave:")}</span>
+                <code lang="en">{targetText(item.evidenceCue)}</code>
+              </div>
+
+              {item.transcript && (
+                <details className="eltis-transcript-box" open={!isCorrect}>
+                  <summary>{t("Ver transcrição completa do áudio")}</summary>
+                  <p lang="en">{renderTextWithEvidence(item.transcript, item.evidenceCue, true)}</p>
+                </details>
+              )}
+
+              <div className="eltis-feedback-next">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() =>
+                    onAskProfessor(
+                      `Explica melhor essa questão (${item.microSkill}): "${item.prompt}" — eu marquei "${selected}" e a correta é "${item.answer}".`,
+                    )
+                  }
+                >
+                  <Bot size={16} aria-hidden="true" /> {t("Tirar dúvida com Professor IA")}
+                </button>
+                <button type="button" className="primary-button" onClick={advanceCurrent}>
+                  {index + 1 >= queue.length ? t("Ver resumo do bloco") : t("Próxima questão")}
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

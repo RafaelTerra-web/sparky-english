@@ -1,0 +1,172 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { isEltisFocusEligible } from "../src/lib/eltis-focus-access.ts";
+import { lessons } from "../src/lib/curriculum.ts";
+import {
+  ANA_OFFICIAL_BASELINE,
+  blankEltisCoachState,
+  buildOptimalSession,
+  computeMicroSkillHeatmap,
+  computeProjectedProfile,
+  countDueReviews,
+  estimateScaledScore,
+  extractEvidenceHighlight,
+  getItemReasonTagPt,
+  getStrategyNudgePt,
+  levelForScore,
+  recordDrillAnswer,
+  selectExamBlueprint,
+} from "../src/lib/eltis-coach-state.ts";
+import {
+  ELTIS_CURATED_SPARKY_LESSONS,
+  ELTIS_LEVEL5_STRATEGIES,
+  eltisCoachBank,
+} from "../src/lib/eltis-coach-bank.ts";
+import {
+  buildLocalEltisTutorResponse,
+  cleanGeminiTtsPcm,
+  pcm16ToWav,
+  redactGeminiSecrets,
+  resolveGeminiEndpoint,
+} from "../src/lib/eltis-gemini-shared.ts";
+
+test("isEltisFocusEligible matches Ana zero-config and respects explicit allowlist", () => {
+  assert.equal(isEltisFocusEligible(null), false);
+  assert.equal(isEltisFocusEligible({ name: "Ana Beatriz", email: "ana.plaza@gmail.com" }, ""), true);
+  assert.equal(isEltisFocusEligible({ name: "Aninha", email: "user@gmail.com" }, ""), true);
+  assert.equal(isEltisFocusEligible({ name: "Estudante", email: "anabeatriz.p@gmail.com" }, ""), true);
+  assert.equal(isEltisFocusEligible({ name: "Rafael", email: "rafael@gmail.com" }, ""), false);
+
+  assert.equal(
+    isEltisFocusEligible({ name: "Ana", email: "ana@gmail.com" }, "other@gmail.com"),
+    false,
+  );
+  assert.equal(
+    isEltisFocusEligible({ name: "Estudante", email: "SPECIAL@gmail.com" }, "special@gmail.com"),
+    true,
+  );
+});
+
+test("eltisCoachBank contains 64 unique items with valid options, audio assets, and microSkills", () => {
+  assert.equal(eltisCoachBank.length, 64);
+  const ids = new Set(eltisCoachBank.map((i) => i.id));
+  assert.equal(ids.size, 64);
+
+  const listening = eltisCoachBank.filter((i) => i.section === "Listening");
+  const reading = eltisCoachBank.filter((i) => i.section === "Reading");
+  assert.equal(listening.length, 28);
+  assert.equal(reading.length, 36);
+
+  const audioDir = join(process.cwd(), "public", "audio", "exams", "v2");
+  for (const item of eltisCoachBank) {
+    assert.equal(item.options.length, 4);
+    assert.equal(new Set(item.options).size, 4, item.id);
+    assert.ok(item.options.includes(item.answer), item.id);
+    assert.ok(item.explanationPt.length > 15, item.id);
+    assert.ok(item.trapPt.length > 10, item.id);
+    assert.ok(item.evidenceCue.length > 3, item.id);
+    assert.ok(item.microSkill.length > 3, item.id);
+    assert.ok(item.targetSec >= 30 && item.targetSec <= 90, item.id);
+    if (item.audioId) {
+      assert.ok(existsSync(join(audioDir, `${item.audioId}-sparky.mp3`)), item.audioId);
+      assert.ok(existsSync(join(audioDir, `${item.audioId}-pinky.mp3`)), item.audioId);
+    }
+  }
+
+  const lessonIds = new Set(lessons.map((l) => l.id));
+  for (const link of ELTIS_CURATED_SPARKY_LESSONS) {
+    assert.ok(lessonIds.has(link.lessonId), `Missing curated lesson ${link.lessonId}`);
+  }
+});
+
+test("exam blueprints produce exact 50q and 24q ELTiS distributions", () => {
+  const full50 = selectExamBlueprint(eltisCoachBank, "full-50");
+  assert.equal(full50.length, 50);
+  assert.equal(full50.filter((i) => i.section === "Listening").length, 24);
+  assert.equal(full50.filter((i) => i.section === "Reading").length, 26);
+
+  const sprint24 = selectExamBlueprint(eltisCoachBank, "sprint-24");
+  assert.equal(sprint24.length, 24);
+  assert.equal(sprint24.filter((i) => i.section === "Listening").length, 12);
+  assert.equal(sprint24.filter((i) => i.section === "Reading").length, 12);
+});
+
+test("SM-2 intervals, optimal ROI session, heatmap, and score scaling work consistently", () => {
+  assert.equal(levelForScore(652), 3);
+  assert.equal(levelForScore(670), 4);
+  assert.equal(levelForScore(704), 5);
+  assert.ok(estimateScaledScore(45, 50, 4.5) >= 704);
+  assert.ok(estimateScaledScore(10, 50, 4) < 600);
+
+  let state = blankEltisCoachState("2026-11-27");
+  assert.equal(state.baseline.overall, ANA_OFFICIAL_BASELINE.overall);
+  const initialProj = computeProjectedProfile(state, eltisCoachBank);
+  assert.equal(initialProj.projectedOverall, 652);
+  assert.equal(initialProj.deltaFromBaseline, 0);
+  assert.equal(initialProj.gapToLevel5, 52);
+  assert.equal(initialProj.recommendedNextAxis, "grammar");
+
+  const grammarItem = eltisCoachBank.find((i) => i.id === "ec-r11");
+  const wrongOpt = grammarItem.options.find((o) => o !== grammarItem.answer);
+  const t0 = new Date("2026-11-27T12:00:00.000Z");
+
+  state = recordDrillAnswer(state, grammarItem, wrongOpt, 52, t0);
+  assert.ok(state.mistakeQueue.includes("ec-r11"));
+  assert.equal(state.drillMastery["ec-r11"].intervalHours, 0);
+
+  // Optimal session must immediately prioritize the missed grammar item
+  const optimal = buildOptimalSession(state, eltisCoachBank, 8, t0);
+  assert.equal(optimal.length, 8);
+  assert.equal(optimal[0].id, "ec-r11");
+
+  // Answering correctly clears mistakeQueue and schedules 24h SM-2 review
+  state = recordDrillAnswer(state, grammarItem, grammarItem.answer, 28, t0);
+  assert.ok(!state.mistakeQueue.includes("ec-r11"));
+  assert.equal(state.drillMastery["ec-r11"].intervalHours, 24);
+  assert.equal(countDueReviews(state, new Date("2026-11-28T13:00:00.000Z")), 1);
+
+  const heatmap = computeMicroSkillHeatmap(state, eltisCoachBank);
+  assert.ok(heatmap.some((h) => h.microSkill === grammarItem.microSkill && h.attempted === 1 && h.primaryAxis === "grammar"));
+
+  const nudge = getStrategyNudgePt(grammarItem);
+  assert.equal(nudge.steps.length, 2);
+  assert.ok(nudge.title.length > 5);
+
+  const reason = getItemReasonTagPt(grammarItem, state, initialProj);
+  assert.ok(reason.length > 5);
+
+  const passageItem = eltisCoachBank.find((i) => i.id === "ec-r35");
+  const hit = extractEvidenceHighlight(passageItem.passage, passageItem.evidenceCue);
+  assert.ok(hit && hit.match.length >= 10);
+
+  for (const book of ELTIS_LEVEL5_STRATEGIES) {
+    assert.ok(book.axis.length > 0 && book.avoidPt.length > 10 && book.applyPt.length > 10);
+  }
+});
+
+test("Gemini helpers detect Vertex vs AI Studio keys, redact secrets, and package clean WAV", () => {
+  const vertex = resolveGeminiEndpoint("gemini-3.8-flash", "AQ.example-key", "vertex");
+  assert.equal(vertex.isVertex, true);
+  assert.match(vertex.url, /aiplatform\.googleapis\.com/);
+
+  const studio = resolveGeminiEndpoint("gemini-3.8-flash", "AQ.example-key", "studio");
+  assert.equal(studio.isVertex, false);
+  assert.match(studio.url, /generativelanguage\.googleapis\.com/);
+
+  const redacted = redactGeminiSecrets("Failed AIzaSySecret123 and AQ.Ab8Secret_Key-99");
+  assert.doesNotMatch(redacted, /AIzaSySecret123|AQ\.Ab8Secret_Key-99/);
+
+  const pcm = Buffer.alloc(24000 * 2);
+  pcm.writeInt16LE(12000, 1000);
+  const cleaned = cleanGeminiTtsPcm(pcm, 24000);
+  const wav = pcm16ToWav(cleaned, 24000, 1);
+  assert.equal(wav.subarray(0, 4).toString("ascii"), "RIFF");
+  assert.equal(wav.subarray(8, 12).toString("ascii"), "WAVE");
+
+  const localReply = buildLocalEltisTutorResponse("Qual a diferença entre despite e although?");
+  assert.match(localReply.answer, /despite/i);
+  assert.ok(localReply.memoryRule && localReply.memoryRule.includes("Despite"));
+  assert.equal(localReply.director?.startAxis, "grammar");
+});

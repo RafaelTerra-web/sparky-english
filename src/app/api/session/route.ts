@@ -7,6 +7,7 @@ import {
   readSession,
   sameOrigin,
 } from "@/lib/auth-session";
+import { isEltisFocusEligible } from "@/lib/eltis-focus-access";
 
 const headers = { "Cache-Control": "private, no-store" };
 export async function GET(request: NextRequest) {
@@ -16,6 +17,7 @@ export async function GET(request: NextRequest) {
       authenticated: Boolean(user),
       user,
       googleConfigured: googleConfigured(),
+      eltisFocusEligible: isEltisFocusEligible(user),
     },
     { headers },
   );
