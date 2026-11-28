@@ -2085,14 +2085,14 @@
 .eltis-professor-sidebar {
   position: sticky;
   top: 16px;
-  width: 360px;
-  flex: 0 0 360px;
+  width: 376px;
+  flex: 0 0 376px;
   height: calc(100dvh - 32px);
   margin: 16px 16px 16px 0;
-  border-radius: 24px;
-  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line));
+  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
   background: var(--surface);
-  box-shadow: 0 22px 54px var(--shadow-color);
+  box-shadow: 0 24px 58px var(--shadow-color);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2104,79 +2104,143 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 13px 14px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 11%, var(--surface)),
+    color-mix(in srgb, var(--primary) 5%, var(--surface))
+  );
 }
 
 .eltis-prof-identity {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   min-width: 0;
 }
 
+.eltis-prof-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
 .eltis-prof-avatar {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--surface-soft);
-  border: 2px solid var(--line);
+  border: 2px solid color-mix(in srgb, var(--accent) 32%, var(--line));
   display: grid;
   place-items: center;
-  flex-shrink: 0;
   overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .eltis-prof-avatar .mascot-figure {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
 }
 
 .eltis-prof-avatar.is-speaking {
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.eltis-prof-presence {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--success);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.eltis-prof-presence.is-paused {
+  background: var(--warning);
+}
+
+.eltis-prof-presence.is-typing {
+  animation: eltisPresencePulse 1.15s ease-in-out infinite;
+}
+
+.eltis-prof-heading-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
 }
 
 .eltis-prof-title-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  min-width: 0;
 }
 
-.eltis-prof-identity small {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
+.eltis-prof-title-row strong {
+  font-size: 14.5px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.eltis-prof-live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--success);
-  display: block;
+.eltis-prof-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.18s ease;
+}
+
+.eltis-prof-status.is-typing {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.eltis-prof-status.is-speaking {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.eltis-prof-status.is-listening {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.eltis-header-typing-icon {
+  display: inline-flex;
+  align-items: center;
+  animation: eltisTypingIconBob 1.1s ease-in-out infinite;
 }
 
 .eltis-prof-controls {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .eltis-prof-voice-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 10px;
+  padding: 6px 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: var(--surface-soft);
-  font-size: 11px;
+  background: var(--surface);
+  font-size: 11.5px;
   font-weight: 700;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .eltis-prof-voice-pill.is-on {
@@ -2188,10 +2252,11 @@
 .eltis-prof-close {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   color: var(--muted);
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .eltis-prof-close:hover {
@@ -2214,9 +2279,14 @@
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  scrollbar-width: none;
   padding: 9px 12px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface-soft);
+  background: var(--surface);
+}
+
+.eltis-prof-chips::-webkit-scrollbar {
+  display: none;
 }
 
 .eltis-prof-chips button {
@@ -2224,12 +2294,19 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  padding: 6px 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: var(--surface);
-  font-size: 11px;
+  background: var(--surface-soft);
+  font-size: 11.5px;
   font-weight: 650;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.eltis-prof-chips button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  color: var(--accent);
 }
 
 .eltis-prof-chips button svg {
@@ -2240,16 +2317,21 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px;
+  padding: 14px 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 13px;
+  background:
+    radial-gradient(circle at 12% 14%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 46%),
+    radial-gradient(circle at 88% 82%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 48%),
+    color-mix(in srgb, var(--surface-soft) 58%, var(--background));
 }
 
 .eltis-prof-msg {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  animation: eltisBubbleIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .eltis-prof-msg.is-user {
@@ -2260,34 +2342,138 @@
   align-items: flex-start;
 }
 
+.eltis-prof-msg-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  width: 100%;
+}
+
+.eltis-prof-mini-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  margin-top: 2px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.eltis-prof-mini-avatar .mascot-figure {
+  width: 25px;
+  height: 25px;
+}
+
+.eltis-prof-msg-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
 .eltis-prof-bubble {
-  max-width: 92%;
-  padding: 10px 13px;
-  border-radius: 16px;
-  font-size: 13px;
-  line-height: 1.5;
+  position: relative;
+  max-width: 94%;
+  padding: 10px 13px 9px;
+  border-radius: 18px;
+  font-size: 13.5px;
+  line-height: 1.52;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--shadow-color) 42%, transparent);
 }
 
 .eltis-prof-msg.is-user .eltis-prof-bubble {
-  background: var(--primary);
+  max-width: 86%;
+  border-radius: 18px 4px 18px 18px;
+  background: linear-gradient(
+    145deg,
+    var(--primary),
+    color-mix(in srgb, var(--primary) 86%, var(--accent))
+  );
   color: var(--on-primary);
 }
 
 .eltis-prof-msg.is-tutor .eltis-prof-bubble {
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
+  border-radius: 4px 18px 18px 18px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
   color: var(--foreground);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.eltis-prof-msg.is-tutor .eltis-prof-bubble.is-speaking-msg {
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--line));
+  box-shadow:
+    0 4px 16px color-mix(in srgb, var(--accent) 16%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.eltis-prof-sender-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.eltis-prof-sender-name {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+}
+
+.eltis-prof-voice-live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.eltis-prof-voice-live-tag .eltis-speaking-bars {
+  height: 9px;
+}
+
+.eltis-prof-voice-live-tag .eltis-speaking-bars i {
+  width: 2px;
+  height: 9px;
+}
+
+.eltis-prof-bubble-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0.68;
+}
+
+.eltis-wa-checks {
+  opacity: 0.92;
 }
 
 .eltis-prof-example {
-  margin-top: 8px;
+  margin-top: 9px;
   padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--surface);
+  border-radius: 12px;
+  background: var(--surface-soft);
   border-left: 3px solid var(--accent);
   display: grid;
   gap: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .eltis-prof-example button {
@@ -2310,13 +2496,24 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
-  border-radius: 9px;
-  background: var(--surface-soft);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface);
   border: 1px solid var(--line);
   font-size: 11px;
   font-weight: 700;
   color: var(--foreground);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.eltis-prof-msg-actions button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+}
+
+.eltis-prof-msg-actions button.is-playing-audio {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--accent);
 }
 
 .eltis-prof-msg-actions button.is-director {
@@ -2340,8 +2537,8 @@
 .eltis-prof-composer {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px;
+  gap: 7px;
+  padding: 10px 12px;
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
@@ -2351,7 +2548,7 @@
 .eltis-prof-send {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -2359,27 +2556,50 @@
   background: var(--surface-soft);
   font-size: 11px;
   font-weight: 750;
+  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.eltis-prof-lang-btn:hover,
+.eltis-prof-mic:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
 }
 
 .eltis-prof-mic.is-listening {
   background: var(--danger);
   color: #ffffff;
   border-color: var(--danger);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 24%, transparent);
 }
 
 .eltis-prof-composer input {
   flex: 1;
   min-width: 0;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 9px 14px;
+  border-radius: 999px;
   border: 1px solid var(--line);
+  background: var(--surface-soft);
   font-size: 13px;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.eltis-prof-composer input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
 }
 
 .eltis-prof-send {
   background: var(--primary);
   color: var(--on-primary);
   border-color: var(--primary);
+}
+
+.eltis-prof-send:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.eltis-prof-send:disabled {
+  opacity: 0.45;
 }
 
 /* ELTiS Settings View */
@@ -3086,11 +3306,22 @@ button.eltis-heatmap-cell:hover {
 
 /* AI Professor Context Bar, Memory Rule & Equalizer */
 .eltis-prof-context-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   padding: 7px 12px;
-  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
   border-bottom: 1px solid var(--line);
   font-size: 12px;
   color: var(--foreground);
+}
+
+.eltis-prof-context-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
 }
 
 .eltis-prof-memory-rule {
@@ -3145,6 +3376,10 @@ button.eltis-heatmap-cell:hover {
 
   .eltis-nudge-box,
   .eltis-feedback-panel,
+  .eltis-prof-msg,
+  .eltis-prof-presence.is-typing,
+  .eltis-header-typing-icon,
+  .eltis-wa-typing-icon,
   .eltis-speaking-bars i,
   .eltis-typing-dots span,
   .eltis-typing-caret {
@@ -3710,15 +3945,48 @@ button.eltis-heatmap-cell:hover {
   margin-bottom: 4px;
 }
 
-/* Natural Professor Chat Typing Animation & Redirect CTA */
-@keyframes eltisDotPulse {
-  0%, 80%, 100% {
-    opacity: 0.3;
-    transform: translateY(0);
+/* Natural Professor Chat Typing Animation (WhatsApp-style) & Redirect CTA */
+@keyframes eltisBubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
   }
-  40% {
+  to {
     opacity: 1;
-    transform: translateY(-4px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes eltisPresencePulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent);
+  }
+  50% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 0%, transparent);
+  }
+}
+
+@keyframes eltisTypingIconBob {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translateY(-1.5px);
+    opacity: 1;
+  }
+}
+
+@keyframes eltisDotPulse {
+  0%, 72%, 100% {
+    opacity: 0.34;
+    transform: translateY(0) scale(0.84);
+  }
+  36% {
+    opacity: 1;
+    transform: translateY(-4.5px) scale(1.08);
   }
 }
 
@@ -3734,37 +4002,49 @@ button.eltis-heatmap-cell:hover {
 .eltis-typing-bubble {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 14px;
+  width: fit-content;
+  min-height: 40px;
+}
+
+.eltis-wa-typing-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--success);
+  animation: eltisTypingIconBob 1.2s infinite ease-in-out;
 }
 
 .eltis-typing-dots {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 4.5px;
+  padding: 2px 0;
 }
 
 .eltis-typing-dots span {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--success);
   display: block;
-  animation: eltisDotPulse 1.2s infinite ease-in-out;
+  animation: eltisDotPulse 1.25s infinite ease-in-out;
 }
 
 .eltis-typing-dots span:nth-child(2) {
-  animation-delay: 0.18s;
+  animation-delay: 0.16s;
 }
 
 .eltis-typing-dots span:nth-child(3) {
-  animation-delay: 0.36s;
+  animation-delay: 0.32s;
 }
 
 .eltis-typing-stage {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--muted);
-  font-weight: 550;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .eltis-typing-caret {
@@ -4291,5 +4571,655 @@ button.eltis-heatmap-cell:hover {
 
   .eltis-header-actions {
     gap: 4px;
+  }
+}
+
+/* =========================================================
+   Pedagogical Motion Design & Animated Color Highlights
+   ========================================================= */
+
+:root {
+  --hl-en-fg: #5b21b6;
+  --hl-en-bg: rgba(139, 92, 246, 0.19);
+  --hl-en-bg2: rgba(168, 85, 247, 0.13);
+  --hl-en-line: rgba(124, 58, 237, 0.44);
+  --hl-en-dot: #7c3aed;
+
+  --hl-rule-fg: #065f46;
+  --hl-rule-bg: rgba(16, 185, 129, 0.19);
+  --hl-rule-bg2: rgba(20, 184, 166, 0.13);
+  --hl-rule-line: rgba(5, 150, 105, 0.44);
+  --hl-rule-dot: #059669;
+
+  --hl-trap-fg: #9f1239;
+  --hl-trap-bg: rgba(244, 63, 94, 0.17);
+  --hl-trap-bg2: rgba(245, 158, 11, 0.16);
+  --hl-trap-line: rgba(225, 29, 72, 0.44);
+  --hl-trap-dot: #e11d48;
+}
+
+html[data-theme="dark"] {
+  --hl-en-fg: #ede9fe;
+  --hl-en-bg: rgba(139, 92, 246, 0.36);
+  --hl-en-bg2: rgba(168, 85, 247, 0.25);
+  --hl-en-line: rgba(196, 181, 253, 0.56);
+  --hl-en-dot: #a78bfa;
+
+  --hl-rule-fg: #d1fae5;
+  --hl-rule-bg: rgba(16, 185, 129, 0.32);
+  --hl-rule-bg2: rgba(20, 184, 166, 0.22);
+  --hl-rule-line: rgba(110, 231, 183, 0.54);
+  --hl-rule-dot: #34d399;
+
+  --hl-trap-fg: #ffe4e6;
+  --hl-trap-bg: rgba(244, 63, 94, 0.32);
+  --hl-trap-bg2: rgba(245, 158, 11, 0.24);
+  --hl-trap-line: rgba(253, 164, 175, 0.56);
+  --hl-trap-dot: #fb7185;
+}
+
+@keyframes eltisInkSweep {
+  0% {
+    background-size: 0% 100%;
+  }
+  100% {
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes eltisHlPulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  35% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 26%, transparent);
+    filter: brightness(1.08);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes eltisProfDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes eltisProfSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes eltisVoiceAura {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.62;
+  }
+  75% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes eltisMicSonar {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(225, 29, 72, 0);
+  }
+}
+
+@keyframes eltisUserPopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(10px, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes eltisTutorPopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes eltisChipPop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes eltisMemorySlide {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes eltisSheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  45%, 100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+@keyframes eltisStageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes eltisCorrectPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.018);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes eltisWrongNudge {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  55% {
+    transform: translateX(4px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes eltisBarGrow {
+  from {
+    transform: scaleX(0.18);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes eltisStepPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+/* Color-Coded Pedagogical Keyword Highlights */
+.eltis-hl {
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-radius: 5px;
+  padding: 0.05em 0.34em;
+  margin-inline: 0.04em;
+  font-weight: 700;
+  color: var(--foreground);
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 100% 100%;
+  cursor: pointer;
+  transition: filter 0.16s ease, box-shadow 0.2s ease;
+}
+
+.eltis-hl:hover {
+  filter: brightness(1.04);
+}
+
+.eltis-hl.is-english {
+  color: var(--hl-en-fg);
+  background-image: linear-gradient(105deg, var(--hl-en-bg), var(--hl-en-bg2));
+  box-shadow: inset 0 -2px 0 var(--hl-en-line);
+}
+
+.eltis-hl.is-rule {
+  color: var(--hl-rule-fg);
+  background-image: linear-gradient(105deg, var(--hl-rule-bg), var(--hl-rule-bg2));
+  box-shadow: inset 0 -2px 0 var(--hl-rule-line);
+}
+
+.eltis-hl.is-trap {
+  color: var(--hl-trap-fg);
+  background-image: linear-gradient(105deg, var(--hl-trap-bg), var(--hl-trap-bg2));
+  box-shadow: inset 0 -2px 0 var(--hl-trap-line);
+}
+
+.eltis-hl.is-focus {
+  color: var(--accent);
+  background-image: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--accent) 20%, transparent),
+    color-mix(in srgb, var(--primary) 13%, transparent)
+  );
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 52%, transparent);
+}
+
+.eltis-hl.is-animated {
+  background-size: 0% 100%;
+  animation: eltisInkSweep 0.54s cubic-bezier(0.22, 1, 0.36, 1) var(--hl-delay, 120ms) forwards;
+}
+
+.eltis-hl.is-pulsed {
+  animation: eltisHlPulse 0.72s ease-out;
+}
+
+/* Passage Discourse Connectors & Animated Proof Sweep */
+.eltis-passage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eltis-signal-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--hl-en-dot) 32%, var(--line));
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.eltis-signal-toggle[aria-pressed="true"] {
+  background: var(--hl-en-bg2);
+  color: var(--hl-en-fg);
+  border-color: var(--hl-en-line);
+}
+
+.eltis-signal-mark {
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-radius: 4px;
+  padding: 0.03em 0.25em;
+  color: var(--hl-en-fg);
+  font-weight: 700;
+  background-image: linear-gradient(105deg, var(--hl-en-bg2), var(--hl-en-bg2));
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  box-shadow: inset 0 -1.5px 0 var(--hl-en-line);
+  animation: eltisInkSweep 0.45s ease-out var(--hl-delay, 90ms) forwards;
+}
+
+.eltis-evidence-mark.is-animated {
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-radius: 5px;
+  padding: 0.06em 0.34em;
+  background-image: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--warning) 34%, transparent),
+    color-mix(in srgb, var(--accent) 20%, transparent)
+  );
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  box-shadow: inset 0 -2px 0 var(--warning);
+  animation: eltisInkSweep 0.55s cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+
+.eltis-evidence-code {
+  display: inline-block;
+  animation: eltisStageEnter 0.28s ease-out 240ms both;
+}
+
+/* Professor Chat Motion Upgrades */
+.eltis-professor-sidebar {
+  animation: eltisProfDrawerIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.eltis-prof-avatar-aura {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  pointer-events: none;
+  animation: eltisVoiceAura 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.eltis-prof-avatar-aura.is-outer {
+  animation-delay: 0.72s;
+}
+
+.eltis-prof-avatar.is-listening-ring {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 20%, transparent);
+}
+
+.eltis-speaking-bars i:nth-child(4) {
+  animation-delay: 0.42s;
+}
+
+.eltis-prof-legend-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.eltis-prof-legend-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.eltis-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.eltis-legend-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.eltis-legend-item.is-english {
+  color: var(--hl-en-fg);
+}
+
+.eltis-legend-item.is-english i {
+  background: var(--hl-en-dot);
+}
+
+.eltis-legend-item.is-rule {
+  color: var(--hl-rule-fg);
+}
+
+.eltis-legend-item.is-rule i {
+  background: var(--hl-rule-dot);
+}
+
+.eltis-legend-item.is-trap {
+  color: var(--hl-trap-fg);
+}
+
+.eltis-legend-item.is-trap i {
+  background: var(--hl-trap-dot);
+}
+
+.eltis-legend-item.is-focus {
+  color: var(--accent);
+}
+
+.eltis-legend-item.is-focus i {
+  background: var(--accent);
+}
+
+.eltis-prof-chips button {
+  animation: eltisChipPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--chip-idx, 0) * 40ms) both;
+  transition: transform 0.14s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.eltis-prof-chips button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.eltis-prof-msg.is-user {
+  animation: eltisUserPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.eltis-prof-msg.is-tutor {
+  animation: eltisTutorPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.eltis-prof-keyword-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.eltis-kw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  animation: eltisChipPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) calc(340ms + var(--chip-idx, 0) * 70ms) both;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.eltis-kw-chip:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.eltis-kw-chip:active {
+  transform: scale(0.95);
+}
+
+.eltis-kw-chip i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.eltis-kw-chip.is-english {
+  color: var(--hl-en-fg);
+  background: var(--hl-en-bg2);
+  border-color: var(--hl-en-line);
+}
+
+.eltis-kw-chip.is-english i {
+  background: var(--hl-en-dot);
+}
+
+.eltis-kw-chip.is-rule {
+  color: var(--hl-rule-fg);
+  background: var(--hl-rule-bg2);
+  border-color: var(--hl-rule-line);
+}
+
+.eltis-kw-chip.is-rule i {
+  background: var(--hl-rule-dot);
+}
+
+.eltis-kw-chip.is-trap {
+  color: var(--hl-trap-fg);
+  background: var(--hl-trap-bg2);
+  border-color: var(--hl-trap-line);
+}
+
+.eltis-kw-chip.is-trap i {
+  background: var(--hl-trap-dot);
+}
+
+.eltis-kw-chip.is-focus {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+}
+
+.eltis-kw-chip.is-focus i {
+  background: var(--accent);
+}
+
+.eltis-prof-memory-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  animation: eltisMemorySlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+.eltis-memory-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.eltis-prof-example {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.eltis-prof-example.is-playing-example {
+  border-left-width: 4px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.eltis-replay-hl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.eltis-prof-msg-actions button.is-director-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.eltis-prof-msg-actions button.is-director-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  transform: translateX(-140%) skewX(-20deg);
+  animation: eltisSheenSweep 3.8s ease-in-out 0.6s infinite;
+  pointer-events: none;
+}
+
+.eltis-prof-mic.is-listening {
+  animation: eltisMicSonar 1.3s ease-in-out infinite;
+}
+
+/* Didactic Study Stage & Dashboard Motion */
+.eltis-question-stage {
+  animation: eltisStageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.eltis-option-row {
+  animation: eltisStageEnter 0.22s ease-out calc(var(--opt-idx, 0) * 42ms) both;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.eltis-option-row.is-correct {
+  animation: eltisCorrectPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.eltis-option-row.is-wrong {
+  animation: eltisWrongNudge 0.34s ease-in-out;
+}
+
+.eltis-scale-fill,
+.eltis-axis-bar-fill {
+  transform-origin: left center;
+  animation: eltisBarGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) calc(80ms + var(--row-idx, 0) * 65ms) both;
+}
+
+.eltis-today-step {
+  animation: eltisStageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) calc(40ms + var(--row-idx, 0) * 65ms) both;
+}
+
+.eltis-today-step.is-next .eltis-step-num {
+  animation: eltisStepPulse 2.2s ease-in-out infinite;
+}
+
+@media (max-width: 700px) {
+  .eltis-professor-sidebar {
+    animation: eltisProfSheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eltis-hl.is-animated,
+  .eltis-signal-mark,
+  .eltis-evidence-mark.is-animated {
+    animation: none;
+    background-size: 100% 100%;
+  }
+
+  .eltis-hl.is-pulsed,
+  .eltis-evidence-code,
+  .eltis-professor-sidebar,
+  .eltis-prof-avatar-aura,
+  .eltis-prof-chips button,
+  .eltis-prof-msg.is-user,
+  .eltis-prof-msg.is-tutor,
+  .eltis-kw-chip,
+  .eltis-prof-memory-rule,
+  .eltis-prof-msg-actions button.is-director-shimmer::after,
+  .eltis-prof-mic.is-listening,
+  .eltis-question-stage,
+  .eltis-option-row,
+  .eltis-scale-fill,
+  .eltis-axis-bar-fill,
+  .eltis-today-step,
+  .eltis-today-step.is-next .eltis-step-num {
+    animation: none;
   }
 }

@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
+  CheckCheck,
+  Highlighter,
   Lock,
+  MessageCircleMore,
   MessageSquare,
   Mic,
   MicOff,
   Send,
+  Sparkles,
   Volume2,
   VolumeX,
   X,
@@ -15,25 +19,33 @@ import {
 import { t, supportT, targetText, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
 import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import { MascotFigure } from "@/components/mascot-studio";
-import type { ProfessorVoiceState } from "@/lib/eltis-professor-voice";
+import type { PreparedProfessorSpeech, ProfessorVoiceState } from "@/lib/eltis-professor-voice";
+import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import type { ProjectedEltisProfile } from "@/lib/eltis-coach-state";
 import type { EltisCoachItem, EltisProfessorPrefs, EltisTab } from "@/lib/eltis-coach-types";
 import type { EltisTutorDirector, EltisTutorResponse } from "@/lib/eltis-gemini-shared";
+import {
+  extractHighlightedTakeaways,
+  HIGHLIGHT_TONE_META,
+  tokenizePedagogicalText,
+  type PedagogicalHighlightCue,
+} from "@/lib/eltis-pedagogical-highlighter";
+import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
+
+const INTRO_MESSAGE_ID = "eltis-prof-intro";
+const TYPING_STAGES = ["digitando…", "organizando o exemplo…", "marcando palavras-chave…"] as const;
+const LEGEND_TONES = ["english", "rule", "trap", "focus"] as const;
 
 type ChatEntry = {
   id: string;
   role: "user" | "tutor";
   text: string;
+  sentAt?: string;
   englishExample?: string;
   memoryRule?: string;
+  highlights?: PedagogicalHighlightCue[];
   director?: EltisTutorDirector;
 };
-
-const THINKING_STAGES = [
-  "Lendo sua dúvida…",
-  "Pensando no melhor exemplo…",
-  "Escrevendo resposta…",
-];
 
 const GENERAL_CHIPS = [
   { label: "Por onde começo?", q: "Por onde devo começar hoje para ir de 652 ao Nível 5?" },
@@ -48,6 +60,17 @@ const ITEM_CHIPS = [
   { label: "Outro exemplo", q: "Me dá outro exemplo em inglês parecido para fixar." },
   { label: "Como evitar esse erro?", q: "Como perceber rápido essa pegadinha na prova?" },
 ];
+
+function formatChatTime(): string {
+  try {
+    return new Date().toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
 
 function hasRedirectAction(d?: EltisTutorDirector): boolean {
   if (!d) return false;
@@ -96,73 +119,85 @@ export function EltisProfessorSidebar({
   voice: ProfessorVoiceState;
   onExecuteDirector: (cmd: EltisTutorDirector) => void;
 }) {
+  const persona = getProfessorPersona(mascot);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [thinkingStage, setThinkingStage] = useState(0);
-  const [revealingId, setRevealingId] = useState<string | null>(null);
-  const [revealedWordCount, setRevealedWordCount] = useState<number>(Infinity);
+  const [typingStageIdx, setTypingStageIdx] = useState(0);
   const [listening, setListening] = useState(false);
   const [micLang, setMicLang] = useState<"pt-BR" | "en-US">("pt-BR");
+  const [replayMap, setReplayMap] = useState<Record<string, number>>({});
+  const [activePulse, setActivePulse] = useState<{ msgId: string; hlIndex: number } | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const pulseTimerRef = useRef<number | null>(null);
+  const autoSpeakRef = useRef(professorPrefs.autoSpeak);
+  const openRef = useRef(open);
+  const requestSeqRef = useRef(0);
 
   const [messages, setMessages] = useState<ChatEntry[]>([
     {
-      id: "eltis-prof-intro",
+      id: INTRO_MESSAGE_ID,
       role: "tutor",
-      text: `Oi, ${userName}! Sou seu professor particular de inglês. Pode perguntar qualquer dúvida por texto ou microfone — se quiser, eu explico e já abro o treino, a lição ou o simulado certo para você!`,
+      text: persona.greeting(userName),
     },
   ]);
+
+  useEffect(() => {
+    autoSpeakRef.current = professorPrefs.autoSpeak;
+  }, [professorPrefs.autoSpeak]);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    if (!loading) return;
+    const timer = window.setInterval(() => {
+      setTypingStageIdx((prev) => (prev + 1) % TYPING_STAGES.length);
+    }, 1350);
+    return () => window.clearInterval(timer);
+  }, [loading]);
+
+  useEffect(() => {
+    return () => {
+      requestSeqRef.current += 1;
+      if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+    };
+  }, []);
+
+  function triggerHighlightPulse(msgId: string, hlIndex: number) {
+    if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+    setActivePulse({ msgId, hlIndex });
+    pulseTimerRef.current = window.setTimeout(() => {
+      setActivePulse((prev) =>
+        prev && prev.msgId === msgId && prev.hlIndex === hlIndex ? null : prev,
+      );
+    }, 850);
+  }
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, loading, thinkingStage, revealedWordCount]);
-
-  // Natural progressive thinking stage indicator while awaiting tutor reply
-  useEffect(() => {
-    if (!loading) return;
-    const timer = window.setInterval(() => {
-      setThinkingStage((s) => (s + 1) % THINKING_STAGES.length);
-    }, 1250);
-    return () => window.clearInterval(timer);
-  }, [loading]);
-
-  // Smooth word-by-word typing reveal for incoming tutor messages (updates only inside timer)
-  useEffect(() => {
-    if (!revealingId) return;
-    const target = messages.find((m) => m.id === revealingId);
-    const totalWords = target ? target.text.trim().split(/\s+/).length : 0;
-    const interval = window.setInterval(() => {
-      setRevealedWordCount((count) => {
-        const next = count + 3;
-        if (!target || next >= totalWords) {
-          window.clearInterval(interval);
-          setRevealingId(null);
-          return totalWords;
-        }
-        return next;
-      });
-    }, 36);
-    return () => window.clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [revealingId]);
+  }, [messages, loading]);
 
   async function sendQuestion(rawText: string) {
     const q = rawText.trim();
     if (!q || loading) return;
 
+    const reqId = ++requestSeqRef.current;
+    voice.stop();
+
     const userEntry: ChatEntry = {
       id: `u-${Date.now()}`,
       role: "user",
       text: q,
+      sentAt: formatChatTime(),
     };
     const nextHistory = [...messages, userEntry];
     setMessages(nextHistory);
     setInput("");
-    setRevealingId(null);
-    setThinkingStage(0);
+    setTypingStageIdx(0);
     setLoading(true);
 
     try {
@@ -171,7 +206,11 @@ export function EltisProfessorSidebar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: q,
-          history: nextHistory.slice(-6).map((m) => ({ role: m.role, text: m.text })),
+          mascot,
+          history: nextHistory.slice(-6).map((m) => ({
+            role: m.role,
+            text: m.id === INTRO_MESSAGE_ID ? persona.greeting(userName) : m.text,
+          })),
           customApiKey: professorPrefs.customGeminiKey || undefined,
           context: {
             projectedOverall: projected.projectedOverall,
@@ -194,6 +233,8 @@ export function EltisProfessorSidebar({
         }),
       });
       const data = (await res.json()) as EltisTutorResponse;
+      if (requestSeqRef.current !== reqId) return;
+
       const msgId = `prof-${Date.now()}`;
       const tutorEntry: ChatEntry = {
         id: msgId,
@@ -201,23 +242,15 @@ export function EltisProfessorSidebar({
         text: data.answer,
         englishExample: data.englishExample,
         memoryRule: data.memoryRule,
+        highlights: data.highlights,
         director: data.director,
       };
-      setMessages((prev) => [...prev, tutorEntry]);
-      const words = (data.answer || "").trim().split(/\s+/);
-      const reducedMotion =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!reducedMotion && words.length > 3) {
-        setRevealedWordCount(2);
-        setRevealingId(msgId);
-      } else {
-        setRevealedWordCount(Infinity);
-        setRevealingId(null);
-      }
 
-      if (professorPrefs.autoSpeak && data.answer) {
-        void voice.speak(msgId, data.answer, {
+      // Prepare voice while keeping the WhatsApp-style typing indicator active
+      // so text and voice are delivered to the user at the exact same moment.
+      let preparedSpeech: PreparedProfessorSpeech | null = null;
+      if (autoSpeakRef.current && data.answer) {
+        preparedSpeech = await voice.prepare(msgId, data.answer, {
           lang: "pt-BR",
           rate: professorPrefs.voiceRate,
           mascot,
@@ -225,17 +258,35 @@ export function EltisProfessorSidebar({
           customApiKey: professorPrefs.customGeminiKey || undefined,
         });
       }
+
+      if (requestSeqRef.current !== reqId) {
+        preparedSpeech?.cancel();
+        return;
+      }
+
+      tutorEntry.sentAt = formatChatTime();
+      setLoading(false);
+      setMessages((prev) => [...prev, tutorEntry]);
+
+      if (preparedSpeech) {
+        if (autoSpeakRef.current && openRef.current) {
+          void preparedSpeech.play();
+        } else {
+          preparedSpeech.cancel();
+        }
+      }
     } catch {
+      if (requestSeqRef.current !== reqId) return;
+      setLoading(false);
       setMessages((prev) => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           role: "tutor",
           text: "Tive uma rápida falha na conexão agora. Tente enviar novamente que já te respondo!",
+          sentAt: formatChatTime(),
         },
       ]);
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -305,42 +356,84 @@ export function EltisProfessorSidebar({
   if (!open) return null;
 
   const isSpeaking = Boolean(voice.speakingId);
-  const isTyping = loading || Boolean(revealingId);
+  const isTyping = loading;
   const chips = currentItem && !examActive ? ITEM_CHIPS : GENERAL_CHIPS;
   const statusSubtitle = examActive
     ? "Pausado durante o simulado"
     : listening
-      ? "Ouvindo você…"
+      ? "ouvindo você…"
       : isTyping
-        ? "Digitando…"
+        ? "digitando…"
         : isSpeaking
-          ? "Falando com você"
-          : "Online agora · Tutor de inglês";
+          ? "falando agora…"
+          : `online · ${persona.roleLabel}`;
+
+  const statusToneClass = isTyping
+    ? "eltis-prof-status is-typing"
+    : isSpeaking
+      ? "eltis-prof-status is-speaking"
+      : listening
+        ? "eltis-prof-status is-listening"
+        : "eltis-prof-status";
 
   return (
     <aside
       className="eltis-professor-sidebar"
-      aria-label={localizeAttribute("Professor ELTiS IA ao vivo")}
+      aria-label={localizeAttribute(`${persona.name} ao vivo`)}
+      data-professor-mascot={mascot}
     >
       <header className="eltis-prof-header">
         <div className="eltis-prof-identity">
-          <div className={isSpeaking || isTyping ? "eltis-prof-avatar is-speaking" : "eltis-prof-avatar"}>
-            <MascotFigure mascot={mascot} equipped={equipped} size="small" decorative />
+          <div className="eltis-prof-avatar-wrap">
+            {(isSpeaking || listening || isTyping) && (
+              <>
+                <span className="eltis-prof-avatar-aura" aria-hidden="true" />
+                <span className="eltis-prof-avatar-aura is-outer" aria-hidden="true" />
+              </>
+            )}
+            <div
+              className={
+                listening
+                  ? "eltis-prof-avatar is-listening-ring"
+                  : isSpeaking || isTyping
+                    ? "eltis-prof-avatar is-speaking"
+                    : "eltis-prof-avatar"
+              }
+            >
+              <MascotFigure mascot={mascot} equipped={equipped} size="small" decorative />
+            </div>
+            <span
+              className={
+                examActive
+                  ? "eltis-prof-presence is-paused"
+                  : isTyping
+                    ? "eltis-prof-presence is-typing"
+                    : "eltis-prof-presence"
+              }
+              aria-hidden="true"
+            />
           </div>
-          <div>
+
+          <div className="eltis-prof-heading-copy">
             <div className="eltis-prof-title-row">
-              <strong>{t("Professor Particular")}</strong>
-              {isSpeaking ? (
+              <strong>{t(persona.name)}</strong>
+              {isSpeaking && (
                 <span className="eltis-speaking-bars" aria-label={localizeAttribute("Falando")}>
                   <i />
                   <i />
                   <i />
+                  <i />
                 </span>
-              ) : (
-                <span className="eltis-prof-live-dot" aria-hidden="true" />
               )}
             </div>
-            <small>{t(statusSubtitle)}</small>
+            <small className={statusToneClass}>
+              {isTyping && (
+                <span className="eltis-header-typing-icon" aria-hidden="true">
+                  <MessageCircleMore size={12} />
+                </span>
+              )}
+              <span>{t(statusSubtitle)}</span>
+            </small>
           </div>
         </div>
 
@@ -352,7 +445,7 @@ export function EltisProfessorSidebar({
               if (professorPrefs.autoSpeak && isSpeaking) voice.stop();
               onToggleAutoSpeak();
             }}
-            title={localizeAttribute("Ler respostas do Professor automaticamente")}
+            title={localizeAttribute(`Ler respostas ${persona.ofArticle} ${persona.name} automaticamente`)}
           >
             {professorPrefs.autoSpeak ? (
               <>
@@ -368,7 +461,7 @@ export function EltisProfessorSidebar({
             type="button"
             className="eltis-prof-close"
             onClick={onClose}
-            aria-label={localizeAttribute("Minimizar Professor")}
+            aria-label={localizeAttribute(`Minimizar ${persona.name}`)}
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -382,20 +475,33 @@ export function EltisProfessorSidebar({
         </div>
       )}
 
+      {!examActive && (
+        <div className="eltis-prof-legend-bar" aria-label={localizeAttribute("Cores dos marcadores de estudo")}>
+          {LEGEND_TONES.map((tone) => (
+            <span key={tone} className={`eltis-legend-item is-${tone}`}>
+              <i aria-hidden="true" />
+              {t(HIGHLIGHT_TONE_META[tone].shortPt)}
+            </span>
+          ))}
+        </div>
+      )}
+
       {currentItem && !examActive && (
         <div className="eltis-prof-context-bar">
+          <span className="eltis-prof-context-dot" aria-hidden="true" />
           <span>
             {t("Na tela agora:")} <strong>{t(currentItem.microSkill)}</strong>
           </span>
         </div>
       )}
 
-      <div className="eltis-prof-chips">
-        {chips.map((chip) => (
+      <div className="eltis-prof-chips" aria-label={localizeAttribute("Sugestões rápidas")}>
+        {chips.map((chip, idx) => (
           <button
             key={chip.label}
             type="button"
             disabled={examActive || loading}
+            style={{ "--chip-idx": idx } as CSSProperties}
             onClick={() => void sendQuestion(chip.q)}
           >
             <MessageSquare size={12} aria-hidden="true" />
@@ -406,38 +512,150 @@ export function EltisProfessorSidebar({
 
       <div ref={scrollRef} className="eltis-prof-stream">
         {messages.map((m) => {
-          const isBeingTyped = revealingId === m.id;
-          const words = m.text.trim().split(/\s+/);
-          const visibleText = isBeingTyped ? words.slice(0, revealedWordCount).join(" ") : m.text;
+          const messageText = m.id === INTRO_MESSAGE_ID ? persona.greeting(userName) : m.text;
+          const resolvedSupportMsg = supportT(messageText);
+          const replayKey = replayMap[m.id] ?? 0;
+          const takeaways =
+            m.role === "tutor" && m.id !== INTRO_MESSAGE_ID
+              ? extractHighlightedTakeaways(
+                  tokenizePedagogicalText(resolvedSupportMsg, m.highlights, { maxHighlights: 8 }),
+                  5,
+                )
+              : [];
           const speakingThis = voice.speakingId === m.id;
           const loadingThis = voice.loadingId === m.id;
           const exampleId = `${m.id}-en`;
           const speakingEx = voice.speakingId === exampleId;
-          const showExtras = !isBeingTyped;
+
+          if (m.role === "user") {
+            return (
+              <div key={m.id} className="eltis-prof-msg is-user">
+                <div className="eltis-prof-bubble">
+                  <p>{messageText}</p>
+                  <footer className="eltis-prof-bubble-meta">
+                    {m.sentAt && <time>{m.sentAt}</time>}
+                    <CheckCheck size={13} className="eltis-wa-checks" aria-hidden="true" />
+                  </footer>
+                </div>
+              </div>
+            );
+          }
 
           return (
-            <div
-              key={m.id}
-              className={m.role === "user" ? "eltis-prof-msg is-user" : "eltis-prof-msg is-tutor"}
-            >
-              <div className="eltis-prof-bubble">
-                <p lang={m.role === "tutor" ? getSupportLocale() : undefined}>
-                  {m.role === "tutor" ? supportT(visibleText) : visibleText}
-                  {isBeingTyped && <span className="eltis-typing-caret" aria-hidden="true" />}
-                </p>
-                {showExtras && m.memoryRule && (
-                  <div className="eltis-prof-memory-rule" lang={getSupportLocale()}>
-                    <strong>{t("Para lembrar:")}</strong> {supportT(m.memoryRule)}
+            <div key={m.id} className="eltis-prof-msg is-tutor">
+              <div className="eltis-prof-msg-row">
+                <div className="eltis-prof-mini-avatar" aria-hidden="true">
+                  <MascotFigure mascot={mascot} equipped={equipped} size="small" decorative />
+                </div>
+
+                <div className="eltis-prof-msg-body">
+                  <div
+                    className={
+                      speakingThis
+                        ? "eltis-prof-bubble is-speaking-msg"
+                        : "eltis-prof-bubble"
+                    }
+                  >
+                    <div className="eltis-prof-sender-row">
+                      <span className="eltis-prof-sender-name">{t(persona.name)}</span>
+                      {speakingThis && (
+                        <span className="eltis-prof-voice-live-tag">
+                          <span className="eltis-speaking-bars" aria-hidden="true">
+                            <i />
+                            <i />
+                            <i />
+                            <i />
+                          </span>
+                          {t("Falando")}
+                        </span>
+                      )}
+                    </div>
+
+                    <p lang={getSupportLocale()}>
+                      <PedagogicalText
+                        text={resolvedSupportMsg}
+                        highlights={m.highlights}
+                        animated
+                        baseDelayMs={130}
+                        stepDelayMs={145}
+                        replayKey={replayKey}
+                        activeHighlightIndex={activePulse?.msgId === m.id ? activePulse.hlIndex : null}
+                        onSelectHighlight={(hlIdx) => triggerHighlightPulse(m.id, hlIdx)}
+                      />
+                    </p>
+
+                    {takeaways.length >= 2 && (
+                      <div className="eltis-prof-keyword-strip" aria-label={localizeAttribute("Palavras-chave da explicação")}>
+                        {takeaways.map((chip, cIdx) => (
+                          <button
+                            key={`${chip.tone}-${chip.label}`}
+                            type="button"
+                            className={`eltis-kw-chip is-${chip.tone}`}
+                            style={{ "--chip-idx": cIdx } as CSSProperties}
+                            onClick={() => triggerHighlightPulse(m.id, chip.highlightIndex)}
+                          >
+                            <i aria-hidden="true" />
+                            <span>{chip.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {m.memoryRule && (
+                      <div className="eltis-prof-memory-rule" lang={getSupportLocale()}>
+                        <Sparkles size={13} className="eltis-memory-icon" aria-hidden="true" />
+                        <span>
+                          <strong>{t("Para lembrar:")}</strong>{" "}
+                          <PedagogicalText
+                            text={supportT(m.memoryRule)}
+                            animated
+                            baseDelayMs={420}
+                            stepDelayMs={110}
+                            maxHighlights={4}
+                            replayKey={replayKey}
+                          />
+                        </span>
+                      </div>
+                    )}
+
+                    {m.englishExample && (
+                      <div className={speakingEx ? "eltis-prof-example is-playing-example" : "eltis-prof-example"}>
+                        <span lang="en">
+                          <EnglishSignalText text={targetText(m.englishExample)} showSignals />
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void voice.speak(exampleId, m.englishExample!, {
+                              lang: "en-US",
+                              rate: professorPrefs.voiceRate,
+                              mascot,
+                              modelTier: professorPrefs.ttsTier,
+                              customApiKey: professorPrefs.customGeminiKey || undefined,
+                            })
+                          }
+                        >
+                          <Volume2 size={13} aria-hidden="true" />
+                          {t(speakingEx ? "Parar EN" : "Ouvir em inglês")}
+                        </button>
+                      </div>
+                    )}
+
+                    {m.sentAt && (
+                      <footer className="eltis-prof-bubble-meta">
+                        <time>{m.sentAt}</time>
+                      </footer>
+                    )}
                   </div>
-                )}
-                {showExtras && m.englishExample && (
-                  <div className="eltis-prof-example">
-                    <span lang="en">{targetText(m.englishExample)}</span>
+
+                  <div className="eltis-prof-msg-actions">
                     <button
                       type="button"
+                      className={speakingThis ? "is-playing-audio" : undefined}
+                      disabled={loadingThis}
                       onClick={() =>
-                        void voice.speak(exampleId, m.englishExample!, {
-                          lang: "en-US",
+                        void voice.speak(m.id, messageText, {
+                          lang: "pt-BR",
                           rate: professorPrefs.voiceRate,
                           mascot,
                           modelTier: professorPrefs.ttsTier,
@@ -445,65 +663,70 @@ export function EltisProfessorSidebar({
                         })
                       }
                     >
-                      <Volume2 size={13} aria-hidden="true" />
-                      {t(speakingEx ? "Parar EN" : "Ouvir em inglês")}
+                      {speakingThis ? (
+                        <>
+                          <VolumeX size={13} aria-hidden="true" /> {t("Parar")}
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 size={13} aria-hidden="true" /> {t(loadingThis ? "Carregando voz…" : "Ouvir")}
+                        </>
+                      )}
                     </button>
-                  </div>
-                )}
-              </div>
 
-              {showExtras && m.role === "tutor" && (
-                <div className="eltis-prof-msg-actions">
-                  <button
-                    type="button"
-                    disabled={loadingThis}
-                    onClick={() =>
-                      void voice.speak(m.id, m.text, {
-                        lang: "pt-BR",
-                        rate: professorPrefs.voiceRate,
-                        mascot,
-                        modelTier: professorPrefs.ttsTier,
-                        customApiKey: professorPrefs.customGeminiKey || undefined,
-                      })
-                    }
-                  >
-                    {speakingThis ? (
-                      <>
-                        <VolumeX size={13} aria-hidden="true" /> {t("Parar")}
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 size={13} aria-hidden="true" /> {t(loadingThis ? "Preparando áudio…" : "Ouvir")}
-                      </>
+                    {takeaways.length > 0 && (
+                      <button
+                        type="button"
+                        className="eltis-replay-hl-btn"
+                        title={localizeAttribute("Animar novamente as marcações coloridas")}
+                        onClick={() =>
+                          setReplayMap((prev) => ({ ...prev, [m.id]: (prev[m.id] ?? 0) + 1 }))
+                        }
+                      >
+                        <Highlighter size={13} aria-hidden="true" /> {t("Destacar")}
+                      </button>
                     )}
-                  </button>
 
-                  {hasRedirectAction(m.director) && (
-                    <button
-                      type="button"
-                      className="is-director"
-                      disabled={examActive}
-                      onClick={() => onExecuteDirector(m.director!)}
-                    >
-                      <span>{m.director!.actionLabel || m.director!.highlightRule || t("Abrir no aplicativo")}</span>
-                      <ArrowUpRight size={14} aria-hidden="true" />
-                    </button>
-                  )}
+                    {hasRedirectAction(m.director) && (
+                      <button
+                        type="button"
+                        className="is-director is-director-shimmer"
+                        disabled={examActive}
+                        onClick={() => onExecuteDirector(m.director!)}
+                      >
+                        <span>{m.director!.actionLabel || m.director!.highlightRule || t("Abrir no aplicativo")}</span>
+                        <ArrowUpRight size={14} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           );
         })}
 
         {loading && (
-          <div className="eltis-prof-msg is-tutor" role="status" aria-live="polite">
-            <div className="eltis-prof-bubble eltis-typing-bubble">
-              <div className="eltis-typing-dots" aria-hidden="true">
-                <span />
-                <span />
-                <span />
+          <div
+            className="eltis-prof-msg is-tutor is-typing-row"
+            role="status"
+            aria-live="polite"
+            aria-label={localizeAttribute(`${persona.name} está digitando`)}
+          >
+            <div className="eltis-prof-msg-row">
+              <div className="eltis-prof-mini-avatar" aria-hidden="true">
+                <MascotFigure mascot={mascot} equipped={equipped} size="small" decorative />
               </div>
-              <small className="eltis-typing-stage">{t(THINKING_STAGES[thinkingStage])}</small>
+              <div className="eltis-prof-bubble eltis-typing-bubble">
+                <span className="eltis-wa-typing-icon" aria-hidden="true">
+                  <MessageCircleMore size={15} />
+                </span>
+                <div className="eltis-typing-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <small className="eltis-typing-stage">{t(TYPING_STAGES[typingStageIdx])}</small>
+              </div>
             </div>
           </div>
         )}
@@ -546,9 +769,9 @@ export function EltisProfessorSidebar({
               ? localizeAttribute("Bloqueado durante o simulado…")
               : listening
                 ? localizeAttribute("Ouvindo sua voz…")
-                : localizeAttribute("Digite ou fale sua dúvida…")
+                : localizeAttribute(`Mensagem para ${persona.name}…`)
           }
-          aria-label={localizeAttribute("Pergunta para o Professor ELTiS IA")}
+          aria-label={localizeAttribute(`Pergunta para ${persona.name}`)}
         />
 
         <button

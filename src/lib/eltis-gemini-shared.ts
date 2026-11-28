@@ -1,4 +1,8 @@
 import type { EltisDiagnosticAxis, EltisTab } from "./eltis-coach-types.ts";
+import {
+  sanitizePedagogicalHighlights,
+  type PedagogicalHighlightCue,
+} from "./eltis-pedagogical-highlighter.ts";
 
 export type EltisTutorDirector = {
   openTab?: EltisTab;
@@ -35,9 +39,12 @@ export type EltisTutorResponse = {
   answer: string;
   englishExample?: string;
   memoryRule?: string;
+  highlights?: PedagogicalHighlightCue[];
   director?: EltisTutorDirector;
   source: string;
 };
+
+export { sanitizePedagogicalHighlights };
 
 const VALID_TABS = new Set<EltisTab>(["dashboard", "drills", "exam", "strategy", "settings"]);
 const VALID_AXES = new Set<EltisDiagnosticAxis>([
@@ -98,6 +105,10 @@ export function buildLocalEltisTutorResponse(
       answer: `${item.explanationPt || "Observe a estrutura central e elimine os extremos."} Atenção para não cair na pegadinha: ${item.trapPt || "opções erradas repetem palavras do texto mudando o sentido lógico."}`,
       englishExample: item.answer ? `Resposta correta: "${item.answer}"` : undefined,
       memoryRule: item.microSkill ? `${item.microSkill}: confira a evidência antes de marcar` : undefined,
+      highlights: [
+        { phrase: "Atenção", tone: "trap" },
+        { phrase: "pegadinha", tone: "trap" },
+      ],
       director: {
         openTab: "drills",
         actionLabel: "Continuar praticando questões parecidas",
@@ -113,6 +124,14 @@ export function buildLocalEltisTutorResponse(
         "No ELTiS, 'although' e 'even though' exigem uma frase completa com sujeito e verbo. Já 'despite' e 'in spite of' são preposições seguidas de substantivo ou verbo com -ing. Olhe o que vem logo depois da lacuna: se não houver verbo conjugado, escolha 'despite'!",
       englishExample: "Despite the heavy rain (substantivo), we practiced. / Although it rained (sujeito + verbo), we practiced.",
       memoryRule: "Despite + substantivo/-ing  |  Although + sujeito + verbo",
+      highlights: [
+        { phrase: "although", tone: "english" },
+        { phrase: "even though", tone: "english" },
+        { phrase: "sujeito e verbo", tone: "rule" },
+        { phrase: "despite", tone: "english" },
+        { phrase: "in spite of", tone: "english" },
+        { phrase: "substantivo ou verbo com -ing", tone: "rule" },
+      ],
       director: {
         openTab: "drills",
         startAxis: "grammar",
@@ -130,6 +149,13 @@ export function buildLocalEltisTutorResponse(
         "Duas regras que destravam sua nota em Gramática: em 'neither A nor B', o verbo concorda sempre com o termo mais próximo de 'nor'. E quando houver preposições como 'of' ou 'from' entre sujeito e verbo ('The collection of letters...'), corte mentalmente esse meio para achar o sujeito real!",
       englishExample: "Neither the coach nor the players WERE ready. / The collection of letters WAS donated.",
       memoryRule: "Neither A nor B → concorda com B | Corte 'of / from' p/ achar o sujeito",
+      highlights: [
+        { phrase: "Gramática", tone: "focus" },
+        { phrase: "neither A nor B", tone: "english" },
+        { phrase: "mais próximo", tone: "rule" },
+        { phrase: "corte mentalmente", tone: "trap" },
+        { phrase: "sujeito real", tone: "rule" },
+      ],
       director: {
         openTab: "drills",
         startAxis: "grammar",
@@ -146,6 +172,13 @@ export function buildLocalEltisTutorResponse(
         "Para o Nível 5, domine dois usos: 'had + particípio' mostra o que aconteceu antes de outro momento no passado. Já em textos formais, 'Had the team calibrated...' é igual a 'If the team had calibrated...' — a inversão dispensa o 'If'!",
       englishExample: "Had the team calibrated the sensor, the readings would not have drifted.",
       memoryRule: "Had + sujeito + particípio = If + sujeito + had + particípio",
+      highlights: [
+        { phrase: "Nível 5", tone: "rule" },
+        { phrase: "had + particípio", tone: "english" },
+        { phrase: "antes de outro momento", tone: "rule" },
+        { phrase: "Had the team calibrated...", tone: "english" },
+        { phrase: "inversão", tone: "trap" },
+      ],
       director: {
         openLessonId: "b1-narrativas-02",
         startAxis: "grammar",
@@ -161,6 +194,11 @@ export function buildLocalEltisTutorResponse(
       answer:
         "Fazer um simulado cronometrado é ótimo para sentir o ritmo da prova e medir sua evolução de pontos sem dicas extras. Vou deixar o simulado rápido de 24 questões pronto para você começar agora se quiser!",
       memoryRule: "Instruções e matemática tocam 2x; diálogos e aulas tocam apenas 1x",
+      highlights: [
+        { phrase: "simulado cronometrado", tone: "focus" },
+        { phrase: "ritmo da prova", tone: "rule" },
+        { phrase: "sem dicas extras", tone: "trap" },
+      ],
       director: {
         openTab: "exam",
         startExamMode: "sprint-24",
@@ -184,6 +222,11 @@ export function buildLocalEltisTutorResponse(
       answer:
         "Se quiser dar uma pausa do foco no ELTiS para treinar com músicas sincronizadas, verbos ou usar a loja do mascote, você pode ir direto para o Sparky Tradicional sem perder nada do seu progresso por aqui!",
       memoryRule: "Seu progresso nos dois modos fica sempre salvo automaticamente",
+      highlights: [
+        { phrase: "músicas sincronizadas", tone: "focus" },
+        { phrase: "Sparky Tradicional", tone: "focus" },
+        { phrase: "sem perder nada", tone: "rule" },
+      ],
       director: {
         switchToTraditional: true,
         actionLabel: "Ir para o Sparky Tradicional",
@@ -199,6 +242,15 @@ export function buildLocalEltisTutorResponse(
         "Para subir na leitura nas entrelinhas rumo ao Nível 5, corte primeiro opções exageradas com 'always', 'never' ou 'completely'. Nos diálogos, preste atenção ao que vem depois de 'but', 'still' ou 'the catch is'; nas histórias, observe gestos físicos que mostram emoção sem palavras explícitas.",
       englishExample: "Fique atento a frases com 'but...' ou 'the catch is...' — é ali que mora o ponto real.",
       memoryRule: "Corte extremos (always/never) e leia o que vem após 'but / still'",
+      highlights: [
+        { phrase: "leitura nas entrelinhas", tone: "focus" },
+        { phrase: "Nível 5", tone: "rule" },
+        { phrase: "opções exageradas", tone: "trap" },
+        { phrase: "always", tone: "english" },
+        { phrase: "never", tone: "english" },
+        { phrase: "the catch is", tone: "english" },
+        { phrase: "gestos físicos", tone: "rule" },
+      ],
       director: {
         openTab: "drills",
         startAxis: "inferential",
@@ -215,6 +267,13 @@ export function buildLocalEltisTutorResponse(
         "Nos problemas matemáticos falados, você ouve o áudio até 2 vezes. Na primeira audição anote os números e separe taxa fixa ('flat fee') de taxa variável ('per hour'). Lembre: '20% discount' multiplica por 0.80, e 'four greater than twice w' vira 2w + 4!",
       englishExample: "Flat fee $45 + $18 per hour <= $153  →  45 + 18h = 153",
       memoryRule: "Flat fee = fixo | Per hour = × variável | Less than = ordem invertida",
+      highlights: [
+        { phrase: "2 vezes", tone: "rule" },
+        { phrase: "flat fee", tone: "english" },
+        { phrase: "per hour", tone: "english" },
+        { phrase: "0.80", tone: "rule" },
+        { phrase: "2w + 4", tone: "rule" },
+      ],
       director: {
         openTab: "drills",
         startAxis: "listening",
@@ -230,6 +289,13 @@ export function buildLocalEltisTutorResponse(
     return {
       answer: `Você está hoje em ${overall} pontos e nossa meta é chegar a 704+ (Nível 5). O caminho mais leve e eficiente é revisar os erros recentes, fazer um bloco curto de Gramática e Entrelinhas por dia e conferir sua evolução nos simulados!`,
       memoryRule: "Fórmula simples: Revisar erros → Bloco diário → Simulado de validação",
+      highlights: [
+        { phrase: "704+", tone: "rule" },
+        { phrase: "Nível 5", tone: "rule" },
+        { phrase: "erros recentes", tone: "trap" },
+        { phrase: "Gramática", tone: "focus" },
+        { phrase: "Entrelinhas", tone: "focus" },
+      ],
       director: {
         openTab: "drills",
         startOptimal: true,
@@ -245,6 +311,10 @@ export function buildLocalEltisTutorResponse(
       answer:
         "Revisar exatamente o que você errou antes de passar para questões novas garante o salto mais rápido de pontuação. Posso abrir seu Caderno de Erros agora mesmo para limpar essas dúvidas!",
       memoryRule: "Cada erro entendido hoje vira ponto garantido na prova",
+      highlights: [
+        { phrase: "salto mais rápido", tone: "rule" },
+        { phrase: "Caderno de Erros", tone: "focus" },
+      ],
       director: {
         openTab: "drills",
         openMistakes: true,

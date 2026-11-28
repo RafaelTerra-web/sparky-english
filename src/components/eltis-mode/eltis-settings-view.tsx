@@ -13,6 +13,8 @@ import {
   Volume2,
 } from "lucide-react";
 import { t, supportT, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
+import type { MascotId } from "@/lib/rewards-shared";
+import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { ThemePreferenceControl } from "@/components/theme-preference";
 import { lessons } from "@/lib/curriculum";
 import {
@@ -29,6 +31,7 @@ import type { ProfessorVoiceState } from "@/lib/eltis-professor-voice";
 
 export function EltisSettingsView({
   userId,
+  mascot,
   state,
   voice,
   onUpdateProfessorPrefs,
@@ -39,6 +42,7 @@ export function EltisSettingsView({
   onReopenOnboarding,
 }: {
   userId: string;
+  mascot: MascotId;
   state: EltisCoachState;
   voice: ProfessorVoiceState;
   onUpdateProfessorPrefs: (patch: Partial<EltisProfessorPrefs>) => void;
@@ -48,6 +52,7 @@ export function EltisSettingsView({
   onOpenLauncherPreview: () => void;
   onReopenOnboarding?: () => void;
 }) {
+  const persona = getProfessorPersona(mascot);
   const [draft, setDraft] = useState<EltisOfficialBaseline>(state.baseline);
   const [savedMsg, setSavedMsg] = useState("");
 
@@ -101,7 +106,7 @@ export function EltisSettingsView({
               </span>
               <h3>{t("Intensivo ELTiS 2.0 (Nível 5)")}</h3>
               <p lang={getSupportLocale()}>
-                {supportT("Treino direto (652 → 704+), simulados e Professor Particular por voz.")}
+                {supportT(`Treino direto (652 → 704+), simulados e ${persona.name} por voz.`)}
               </p>
             </div>
           </div>
@@ -146,7 +151,7 @@ export function EltisSettingsView({
       <section className="eltis-card" aria-labelledby="eltis-prof-settings-heading">
         <div className="eltis-card-header">
           <div>
-            <p className="eyebrow">{t("PROFESSOR PARTICULAR")}</p>
+            <p className="eyebrow">{t(persona.name.toUpperCase())}</p>
             <h2 id="eltis-prof-settings-heading">{t("Voz e ritmo das explicações")}</h2>
           </div>
           <span className="eltis-priority-chip">
@@ -157,7 +162,7 @@ export function EltisSettingsView({
 
         <div className="eltis-prof-settings-grid">
           <div className="eltis-tier-group">
-            <span>{t("Estilo da voz do Professor")}</span>
+            <span>{t(`Estilo da voz ${persona.ofArticle} ${persona.name}`)}</span>
             <div className="eltis-tier-buttons">
               <button
                 type="button"
@@ -196,7 +201,7 @@ export function EltisSettingsView({
           <label className="settings-switch">
             <span>
               <strong>{t("Ler explicações automaticamente")}</strong>
-              <small>{t("O Professor fala em voz alta assim que responder no chat")}</small>
+              <small>{t(`${persona.name} fala em voz alta junto com a mensagem no chat`)}</small>
             </span>
             <input
               type="checkbox"

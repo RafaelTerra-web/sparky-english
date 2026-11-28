@@ -21,6 +21,7 @@ import { MascotFigure } from "@/components/mascot-studio";
 import { ThemeQuickToggle } from "@/components/theme-preference";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
 import { computeProjectedProfile, selectExamBlueprint } from "@/lib/eltis-coach-state";
+import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { useEltisProfessorVoice } from "@/lib/eltis-professor-voice";
 import type {
   EltisActiveExam,
@@ -94,6 +95,7 @@ export function EltisModeShell({
   const [redirectNotice, setRedirectNotice] = useState<string>("");
 
   const voice = useEltisProfessorVoice();
+  const persona = getProfessorPersona(mascot);
   const projected = computeProjectedProfile(state, eltisCoachBank);
 
   const navItems: { id: EltisTab; label: string; icon: typeof BarChart3; badge?: number }[] = [
@@ -158,39 +160,39 @@ export function EltisModeShell({
       }
       setTab("exam");
       closeMobileDrawer();
-      setRedirectNotice(`Professor abriu: ${label}`);
+      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.openMistakes) {
       launchDrill({ kind: "mistakes" });
       closeMobileDrawer();
-      setRedirectNotice(`Professor abriu: ${label}`);
+      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.startMicroSkill) {
       launchDrill({ kind: "skill", microSkill: cmd.startMicroSkill, axis: cmd.startAxis ?? "grammar" });
       closeMobileDrawer();
-      setRedirectNotice(`Professor abriu: ${label}`);
+      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.startOptimal) {
       launchDrill({ kind: "optimal" });
       closeMobileDrawer();
-      setRedirectNotice(`Professor abriu: ${label}`);
+      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.startAxis) {
       launchDrill({ kind: "axis", axis: cmd.startAxis });
       closeMobileDrawer();
-      setRedirectNotice(`Professor abriu: ${label}`);
+      setRedirectNotice(`${persona.name} abriu: ${label}`);
       return;
     }
     if (cmd.openTab) {
       setTab(cmd.openTab);
       closeMobileDrawer();
-      setRedirectNotice(`Professor abriu: ${label}`);
+      setRedirectNotice(`${persona.name} abriu: ${label}`);
     }
-  }, [onOpenSparkyLesson, onSaveActiveExam, onSwitchToTraditional, state.activeExam]);
+  }, [onOpenSparkyLesson, onSaveActiveExam, onSwitchToTraditional, persona.name, state.activeExam]);
 
   const onboardingActive = !state.onboardingCompleted;
 
@@ -256,7 +258,7 @@ export function EltisModeShell({
             onClick={() => setProfessorOpen((v) => !v)}
           >
             <Bot size={16} aria-hidden="true" />
-            {t(professorOpen ? "Fechar Professor" : "Falar com Professor")}
+            {t(professorOpen ? `Fechar ${persona.name}` : `Falar com ${persona.name}`)}
           </button>
           <button
             type="button"
@@ -304,10 +306,10 @@ export function EltisModeShell({
               className={professorOpen ? "account-chip eltis-header-prof is-open" : "account-chip eltis-header-prof"}
               onClick={() => setProfessorOpen((v) => !v)}
               aria-pressed={professorOpen}
-              aria-label={localizeAttribute("Abrir Professor ELTiS IA com voz")}
+              aria-label={localizeAttribute(`Abrir ${persona.name} com voz`)}
             >
               <Bot size={16} aria-hidden="true" />
-              <span>{t("Professor")}</span>
+              <span>{t(persona.name)}</span>
               <i className="eltis-prof-dot" aria-hidden="true" />
             </button>
 
@@ -351,6 +353,7 @@ export function EltisModeShell({
               {tab === "dashboard" && (
                 <EltisDashboard
                   userName={userName}
+                  mascot={mascot}
                   state={state}
                   projected={projected}
                   onStartOptimal={() => launchDrill({ kind: "optimal" })}
@@ -408,6 +411,7 @@ export function EltisModeShell({
               {tab === "settings" && (
                 <EltisSettingsView
                   userId={userId}
+                  mascot={mascot}
                   state={state}
                   voice={voice}
                   onUpdateProfessorPrefs={onUpdateProfessorPrefs}

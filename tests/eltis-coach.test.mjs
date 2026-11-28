@@ -33,6 +33,13 @@ import {
   resolveGeminiEndpoint,
   sanitizeEltisDirector,
 } from "../src/lib/eltis-gemini-shared.ts";
+import { getProfessorPersona } from "../src/lib/eltis-professor-persona.ts";
+import {
+  extractHighlightedTakeaways,
+  sanitizePedagogicalHighlights,
+  tokenizeEnglishSignals,
+  tokenizePedagogicalText,
+} from "../src/lib/eltis-pedagogical-highlighter.ts";
 
 test("isEltisFocusEligible enables all signed-in accounts by default and respects explicit allowlist", () => {
   assert.equal(isEltisFocusEligible(null), false);
@@ -198,4 +205,58 @@ test("Gemini helpers detect Vertex vs AI Studio keys, redact secrets, and packag
     dailyAnswered: 3,
   });
   assert.equal(returningNorm.onboardingCompleted, true);
+});
+
+test("getProfessorPersona adapts title, grammar, and greeting to Pinky or Sparky", () => {
+  const pinky = getProfessorPersona("pinky");
+  assert.equal(pinky.name, "Professora Pinky");
+  assert.equal(pinky.article, "a");
+  assert.equal(pinky.ofArticle, "da");
+  assert.match(pinky.greeting("Ana"), /Professora Pinky/);
+  assert.match(pinky.greeting("Ana"), /sua professora particular/i);
+
+  const sparky = getProfessorPersona("sparky");
+  assert.equal(sparky.name, "Professor Sparky");
+  assert.equal(sparky.article, "o");
+  assert.equal(sparky.ofArticle, "do");
+  assert.match(sparky.greeting("Rafael"), /Professor Sparky/);
+  assert.match(sparky.greeting("Rafael"), /seu professor particular/i);
+});
+
+test("pedagogical highlighter colors keywords without altering source text", () => {
+  const sample =
+    "No ELTiS, 'although' exige sujeito + verbo, mas 'despite' pede substantivo/-ing. Atenção à armadilha para bater 704+ no Nível 5 em Gramática!";
+  const explicit = sanitizePedagogicalHighlights([
+    { phrase: "although", tone: "english" },
+    { phrase: "sujeito + verbo", tone: "rule" },
+    { phrase: "despite", tone: "english" },
+    { phrase: "armadilha", tone: "trap" },
+    { phrase: "bad-tone-phrase", tone: "unknown" },
+    { phrase: "x", tone: "rule" },
+  ]);
+  assert.equal(explicit?.length, 4);
+
+  const segments = tokenizePedagogicalText(sample, explicit);
+  assert.equal(segments.map((s) => s.text).join(""), sample);
+
+  const highlighted = segments.filter((s) => Boolean(s.tone));
+  assert.ok(highlighted.length >= 5);
+  assert.equal(highlighted.find((s) => s.text === "although")?.tone, "english");
+  assert.equal(highlighted.find((s) => s.text === "sujeito + verbo")?.tone, "rule");
+  assert.equal(highlighted.find((s) => s.text === "armadilha")?.tone, "trap");
+
+  const takeaways = extractHighlightedTakeaways(segments, 4);
+  assert.equal(takeaways.length, 4);
+  assert.ok(takeaways.every((t) => !t.label.startsWith("'") && !t.label.endsWith("'")));
+
+  const passage = "Although the lab opened early, the sensors failed; however, students recovered the data.";
+  const signals = tokenizeEnglishSignals(passage);
+  assert.equal(signals.map((s) => s.text).join(""), passage);
+  assert.ok(signals.some((s) => s.tone === "english" && s.text.toLowerCase() === "however"));
+
+  const localDespite = buildLocalEltisTutorResponse("Qual a diferença entre despite e although?");
+  assert.ok(localDespite.highlights && localDespite.highlights.length >= 4);
+  for (const h of localDespite.highlights) {
+    assert.ok(localDespite.answer.toLowerCase().includes(h.phrase.toLowerCase()), h.phrase);
+  }
 });

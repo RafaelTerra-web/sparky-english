@@ -6,6 +6,7 @@ import {
   redactGeminiSecrets,
   resolveGeminiEndpoint,
   sanitizeEltisDirector,
+  sanitizePedagogicalHighlights,
   type EltisTutorContext,
   type EltisTutorResponse,
 } from "@/lib/eltis-gemini-shared";
@@ -26,8 +27,14 @@ export async function POST(request: NextRequest) {
       question?: string;
       history?: Array<{ role?: string; text?: string }>;
       context?: EltisTutorContext;
+      mascot?: "sparky" | "pinky";
       customApiKey?: string;
     };
+
+    const isPinky = body.mascot === "pinky";
+    const professorTitle = isPinky ? "Professora Pinky" : "Professor Sparky";
+    const professorRole = isPinky ? "Professora Particular de Inglês" : "Professor Particular de Inglês";
+    const professorTone = isPinky ? "uma professora humana acolhedora, clara e direta" : "um professor humano acolhedor, claro e direto";
 
     const question = typeof body.question === "string" ? body.question.trim().slice(0, 1200) : "";
     if (!question) {
@@ -64,12 +71,12 @@ export async function POST(request: NextRequest) {
         ? `\nQuestão atual que a Ana está analisando (${ctx.currentItem.partLabel ?? "ELTiS"}${ctx.currentItem.microSkill ? ` · ${ctx.currentItem.microSkill}` : ""}):\nPrompt: ${ctx.currentItem.prompt}\nResposta correta: ${ctx.currentItem.answer ?? ""}\nExplicação base: ${ctx.currentItem.explanationPt ?? ""}\nArmadilha: ${ctx.currentItem.trapPt ?? ""}`
         : "";
 
-      const prompt = `Você é o Professor Particular de Inglês da estudante Ana Beatriz no Sparky English.
+      const prompt = `Você é ${isPinky ? "a" : "o"} ${professorTitle}, ${professorRole} da estudante Ana Beatriz no Sparky English.
 Situação atual nos estudos: Nota estimada ${ctx.projectedOverall ?? 652} (Nível 3, boletim de referência 652). Meta: atingir o Nível 5 (704–800 pontos).
 Habilidades com maior ganho potencial agora: ${(ctx.weakestAxes ?? ["grammar", "inferential"]).join(", ")}. Aba atual: ${ctx.currentTab ?? "dashboard"}.${itemContext}
 ${recentHistory ? `\nHistórico recente:\n${recentHistory}\n` : ""}
 Regras de comunicação e didática:
-- Fale como um professor humano acolhedor, claro e direto em português do Brasil (2 a 4 frases, sem listas ou markdown para soar natural quando lido em voz alta).
+- Fale como ${professorTone} em português do Brasil (2 a 4 frases, sem listas ou markdown para soar natural quando lido em voz alta).
 - NUNCA mencione modelos de inteligência artificial, APIs, vozes neurais, código, JSON ou bastidores do sistema.
 - Explique sempre o PORQUÊ da regra com clareza e alerte quando houver armadilha de tradução literal do português.
 - Sempre que fizer sentido encaminhar o aluno para praticar no app, preencha o campo "director" com o destino exato e um "actionLabel" claro com verbo de ação (ex: "Treinar Gramática agora", "Iniciar simulado rápido", "Abrir lição de Past Perfect").
@@ -86,9 +93,12 @@ Destinos válidos para "director":
 
 Responda EXCLUSIVAMENTE em JSON válido neste formato exato:
 {
-  "answer": "Explicação clara, acolhedora e didática em português do Brasil.",
+  "answer": "Explicação clara, acolhedora e didática em português do Brasil (texto puro, sem markdown ou asteriscos).",
   "englishExample": "Opcional: 1 frase curta em inglês exemplificando a regra",
   "memoryRule": "Opcional: regra de bolso em 1 linha curta para memorizar (máx 72 chars)",
+  "highlights": [
+    { "phrase": "trecho exato que aparece em answer para marcar com cor", "tone": "english | rule | trap | focus" }
+  ],
   "director": {
     "openTab": "dashboard | drills | exam | strategy (opcional)",
     "startAxis": "grammar | inferential | reading | vocabulary | listening | literal (opcional)",
@@ -102,6 +112,7 @@ Responda EXCLUSIVAMENTE em JSON válido neste formato exato:
     "highlightRule": "Título curto da regra (opcional)"
   }
 }
+Em "highlights", selecione de 3 a 6 palavras ou expressões-chave EXATAS que aparecem em "answer" (use "english" para termos/estruturas em inglês, "rule" para a regra principal ou pista, "trap" para alertas/pegadinhas e "focus" para habilidades/seções).
 
 Pergunta do aluno: ${question}`;
 
@@ -135,6 +146,7 @@ Pergunta do aluno: ${question}`;
                   answer?: string;
                   englishExample?: string;
                   memoryRule?: string;
+                  highlights?: unknown;
                   director?: unknown;
                 };
                 if (typeof parsed.answer === "string" && parsed.answer.trim()) {
@@ -149,6 +161,7 @@ Pergunta do aluno: ${question}`;
                         typeof parsed.memoryRule === "string" && parsed.memoryRule.trim()
                           ? parsed.memoryRule.trim().slice(0, 96)
                           : undefined,
+                      highlights: sanitizePedagogicalHighlights(parsed.highlights),
                       director: sanitizeEltisDirector(parsed.director),
                       source: model,
                     } satisfies EltisTutorResponse,

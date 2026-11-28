@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import {
   ArrowRight,
   Bot,
@@ -12,6 +13,8 @@ import {
   Zap,
 } from "lucide-react";
 import { t, supportT, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
+import type { MascotId } from "@/lib/rewards-shared";
+import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
 import {
   bandForScore,
@@ -29,6 +32,7 @@ function scorePercent(score: number): number {
 
 export function EltisDashboard({
   userName,
+  mascot,
   state,
   projected,
   onStartOptimal,
@@ -40,6 +44,7 @@ export function EltisDashboard({
   onAskProfessor,
 }: {
   userName: string;
+  mascot: MascotId;
   state: EltisCoachState;
   projected: ProjectedEltisProfile;
   onStartOptimal: () => void;
@@ -50,6 +55,7 @@ export function EltisDashboard({
   onOpenProfessor: () => void;
   onAskProfessor: (prompt: string) => void;
 }) {
+  const persona = getProfessorPersona(mascot);
   const levelBand = bandForScore(projected.projectedOverall);
   const level4Pos = scorePercent(670);
   const level5Pos = scorePercent(704);
@@ -155,7 +161,7 @@ export function EltisDashboard({
             <ArrowRight size={17} aria-hidden="true" />
           </button>
           <button type="button" className="eltis-hero-ghost-btn" onClick={onOpenProfessor}>
-            <Bot size={17} aria-hidden="true" /> {t("Conversar com Professor")}
+            <Bot size={17} aria-hidden="true" /> {t(`Conversar com ${persona.name}`)}
           </button>
         </div>
 
@@ -185,7 +191,10 @@ export function EltisDashboard({
           </div>
         </div>
         <div className="eltis-today-steps">
-          <article className={step1Done ? "eltis-today-step is-done" : "eltis-today-step is-next"}>
+          <article
+            className={step1Done ? "eltis-today-step is-done" : "eltis-today-step is-next"}
+            style={{ "--row-idx": 0 } as CSSProperties}
+          >
             <div className="eltis-today-step-top">
               <span className="eltis-step-num">1</span>
               <span className="eltis-step-status">
@@ -215,7 +224,10 @@ export function EltisDashboard({
             </button>
           </article>
 
-          <article className={step2Done ? "eltis-today-step is-done" : "eltis-today-step"}>
+          <article
+            className={step2Done ? "eltis-today-step is-done" : "eltis-today-step"}
+            style={{ "--row-idx": 1 } as CSSProperties}
+          >
             <div className="eltis-today-step-top">
               <span className="eltis-step-num">2</span>
               <span className="eltis-step-status">
@@ -233,7 +245,10 @@ export function EltisDashboard({
             </button>
           </article>
 
-          <article className={step3Done ? "eltis-today-step is-done" : "eltis-today-step"}>
+          <article
+            className={step3Done ? "eltis-today-step is-done" : "eltis-today-step"}
+            style={{ "--row-idx": 2 } as CSSProperties}
+          >
             <div className="eltis-today-step-top">
               <span className="eltis-step-num">3</span>
               <span className="eltis-step-status">
@@ -263,7 +278,7 @@ export function EltisDashboard({
         <div className="eltis-prof-quickbar">
           <div className="eltis-prof-quickbar-label">
             <MessageCircle size={16} aria-hidden="true" />
-            <span>{t("Quer pedir algo direto ao Professor?")}</span>
+            <span>{t(`Quer pedir algo direto ${persona.toArticle} ${persona.name}?`)}</span>
           </div>
           <div className="eltis-prof-quickbar-pills">
             {[
@@ -320,7 +335,11 @@ export function EltisDashboard({
                     ? `Nível ${info.level}`
                     : `Treino #${idx + 1}`;
             return (
-              <article key={axis} className={idx < 2 ? "eltis-axis-row is-critical" : "eltis-axis-row"}>
+              <article
+                key={axis}
+                className={idx < 2 ? "eltis-axis-row is-critical" : "eltis-axis-row"}
+                style={{ "--row-idx": idx } as CSSProperties}
+              >
                 <div className="eltis-axis-meta">
                   <div className="eltis-axis-titles">
                     <span className="eltis-priority-chip">{t(priorityTag)}</span>

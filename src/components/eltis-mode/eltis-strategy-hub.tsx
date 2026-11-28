@@ -12,6 +12,7 @@ import {
 } from "@/lib/eltis-coach-bank";
 import { ELTIS_AXIS_META } from "@/lib/eltis-coach-state";
 import type { EltisCoachItem, EltisCoachState, EltisDiagnosticAxis } from "@/lib/eltis-coach-types";
+import { PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
 
 const itemById = new Map(eltisCoachBank.map((item) => [item.id, item]));
 
@@ -78,7 +79,9 @@ export function EltisStrategyHub({
               <li key={item.id}>
                 <span className="eltis-priority-chip">{item.partLabel}</span>
                 <strong lang="en">{item.prompt}</strong>
-                <p lang={getSupportLocale()}>{supportT(item.trapPt)}</p>
+                <p lang={getSupportLocale()}>
+                  <PedagogicalText text={supportT(item.trapPt)} animated={false} maxHighlights={5} defaultTone="trap" />
+                </p>
               </li>
             ))}
           </ul>
@@ -102,26 +105,30 @@ export function EltisStrategyHub({
                 <strong>{t(book.title)}</strong>
               </summary>
               <p lang={getSupportLocale()} className="eltis-playbook-gap">
-                {supportT(book.gapSummary)}
+                <PedagogicalText text={supportT(book.gapSummary)} animated={false} maxHighlights={5} />
               </p>
               <div className="eltis-playbook-contrast">
                 <div className="eltis-contrast-card is-avoid">
                   <span>
                     <XCircle size={14} aria-hidden="true" /> {t("Armadilha comum")}
                   </span>
-                  <p lang={getSupportLocale()}>{supportT(book.avoidPt)}</p>
+                  <p lang={getSupportLocale()}>
+                    <PedagogicalText text={supportT(book.avoidPt)} animated={false} maxHighlights={5} defaultTone="trap" />
+                  </p>
                 </div>
                 <div className="eltis-contrast-card is-apply">
                   <span>
                     <CheckCircle2 size={14} aria-hidden="true" /> {t("Pensamento Nível 5")}
                   </span>
-                  <p lang={getSupportLocale()}>{supportT(book.applyPt)}</p>
+                  <p lang={getSupportLocale()}>
+                    <PedagogicalText text={supportT(book.applyPt)} animated={false} maxHighlights={5} />
+                  </p>
                 </div>
               </div>
               <ul className="eltis-playbook-rules">
                 {book.rules.map((rule) => (
                   <li key={rule} lang={getSupportLocale()}>
-                    {supportT(rule)}
+                    <PedagogicalText text={supportT(rule)} animated={false} maxHighlights={5} />
                   </li>
                 ))}
               </ul>

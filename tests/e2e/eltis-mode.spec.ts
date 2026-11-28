@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function setupBaseMocks(page: Page, options: { eligible: boolean; name?: string; email?: string }) {
+async function setupBaseMocks(
+  page: Page,
+  options: { eligible: boolean; name?: string; email?: string; mascot?: "pinky" | "sparky" },
+) {
   await page.addInitScript(() => {
     localStorage.setItem("sparky-opening-seen-v4", "1");
     localStorage.setItem("sparky-appearance-v1", JSON.stringify({ palette: "beatrice", mode: "light" }));
@@ -26,7 +29,7 @@ async function setupBaseMocks(page: Page, options: { eligible: boolean; name?: s
         completed: {},
         reviews: {},
         owned: [],
-        mascot: "pinky",
+        mascot: options.mascot ?? "pinky",
         equipped: { sparky: {}, pinky: {} },
         streak: { count: 4, longest: 4, lastDay: null },
       },
@@ -55,9 +58,17 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
     await new Promise((r) => setTimeout(r, 180));
     await route.fulfill({
       json: {
-        answer: "Use 'Despite' antes de substantivos e 'Although' antes de sujeito + verbo. Vou abrir o treino certo para você!",
+        answer:
+          "Use 'Despite' antes de substantivos e 'Although' antes de sujeito + verbo. Cuidado com essa armadilha em Gramática!",
         englishExample: "Despite the storm, the lab stayed open.",
         memoryRule: "Despite + substantivo/-ing | Although + sujeito + verbo",
+        highlights: [
+          { phrase: "Despite", tone: "english" },
+          { phrase: "Although", tone: "english" },
+          { phrase: "sujeito + verbo", tone: "rule" },
+          { phrase: "armadilha", tone: "trap" },
+          { phrase: "Gramática", tone: "focus" },
+        ],
         director: {
           openTab: "drills",
           startAxis: "grammar",
@@ -68,9 +79,20 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
       },
     });
   });
-  await page.route("**/api/eltis-tts", (route) =>
-    route.fulfill({ json: { fallback: true, reason: "test_mock" } }),
-  );
+  const ttsGate = {
+    release: () => {},
+    requested: () => {},
+  };
+  const ttsRequestedPromise = new Promise<void>((resolve) => {
+    ttsGate.requested = resolve;
+  });
+  await page.route("**/api/eltis-tts", async (route) => {
+    ttsGate.requested();
+    await new Promise<void>((resolve) => {
+      ttsGate.release = resolve;
+    });
+    await route.fulfill({ json: { fallback: true, reason: "test_mock" } });
+  });
 
   // 1. First visit shows the 2-Card Startup Launcher (with mobile smart carousel)
   await page.goto("/");
@@ -126,18 +148,41 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await expect(page.locator(".eltis-onboarding")).toHaveCount(0);
   await expect(page.locator(".eltis-mode-frame")).toBeVisible();
 
-  // 4. Open Human Professor Sidebar (no backstage AI jargon!) & execute Director redirect
-  await page.getByRole("button", { name: "Abrir Professor ELTiS IA com voz" }).click();
+  // 4. Open Human Professor Sidebar (Professora Pinky, WhatsApp typing + synced text/voice) & execute Director redirect
+  await page.getByRole("button", { name: "Abrir Professora Pinky com voz" }).click();
   const profSidebar = page.locator(".eltis-professor-sidebar");
   await expect(profSidebar).toBeVisible();
+  await expect(profSidebar.locator(".eltis-prof-header")).toContainText("Professora Pinky");
   await expect(profSidebar).not.toContainText(/Gemini|Neural|Flash/i);
   await page.screenshot({ path: info.outputPath("eltis-dashboard-professor.png"), fullPage: false });
 
-  await profSidebar.getByRole("textbox", { name: "Pergunta para o Professor ELTiS IA" }).fill("Explica despite vs although");
+  await profSidebar.getByRole("textbox", { name: "Pergunta para Professora Pinky" }).fill("Explica despite vs although");
   await profSidebar.getByRole("button", { name: "Enviar dúvida" }).click();
   await expect(profSidebar.locator(".eltis-typing-dots")).toBeVisible();
+  await expect(profSidebar.locator(".eltis-wa-typing-icon")).toBeVisible();
+  await expect(profSidebar.locator(".eltis-prof-status")).toContainText("digitando…");
+
+  // Even after /api/eltis-tutor finishes, message waits while voice is still preparing
+  await ttsRequestedPromise;
+  await expect(profSidebar.locator(".eltis-typing-dots")).toBeVisible();
+  await expect(profSidebar).not.toContainText("Despite the storm");
+  await page.screenshot({ path: info.outputPath("eltis-professor-typing.png"), fullPage: false });
+
+  // Release TTS -> message, animated color highlights & voice arrive simultaneously
+  ttsGate.release();
   await expect(profSidebar).toContainText("Despite the storm");
+  await expect(profSidebar.locator(".eltis-typing-dots")).toHaveCount(0);
+  await expect(profSidebar.locator(".eltis-prof-legend-bar")).toBeVisible();
+  expect(await profSidebar.locator(".eltis-hl").count()).toBeGreaterThanOrEqual(4);
+  expect(await profSidebar.locator(".eltis-prof-keyword-strip .eltis-kw-chip").count()).toBeGreaterThanOrEqual(2);
+  await expect(profSidebar.locator(".eltis-hl.is-english").first()).toContainText(/Despite|Although/);
+  await expect(profSidebar.locator(".eltis-hl.is-rule").first()).toBeVisible();
+  await expect(profSidebar.locator(".eltis-hl.is-trap").first()).toBeVisible();
+  await profSidebar.locator(".eltis-prof-keyword-strip .eltis-kw-chip").first().click();
+  await profSidebar.getByRole("button", { name: "Destacar" }).first().click();
+  await expect(profSidebar.locator(".eltis-ped-text[data-replay='1']").first()).toBeVisible();
   await expect(profSidebar.locator("button.is-director")).toContainText("Treinar Despite vs Although");
+  await page.screenshot({ path: info.outputPath("eltis-professor-highlights.png"), fullPage: false });
 
   await profSidebar.locator("button.is-director").click();
   await expect(page.locator(".eltis-drill-runner")).toBeVisible();
@@ -154,7 +199,8 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await page.getByRole("button", { name: "Verificar resposta" }).click();
   await expect(page.locator(".eltis-feedback-panel")).toBeVisible();
   await expect(page.locator(".eltis-feedback-meta-row")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Explicar com o Professor/ })).toBeVisible();
+  expect(await page.locator(".eltis-feedback-panel .eltis-hl").count()).toBeGreaterThanOrEqual(1);
+  await expect(page.getByRole("button", { name: /Explicar com a Professora Pinky/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath("eltis-drill-feedback.png"), fullPage: false });
 
   // 5b. Inspect Strategy Hub playbooks
@@ -167,7 +213,7 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await page.getByRole("button", { name: "Iniciar simulado de 24 questões" }).click();
   await expect(page.locator(".eltis-exam-runner")).toBeVisible();
   if (!(await profSidebar.isVisible())) {
-    await page.getByRole("button", { name: "Abrir Professor ELTiS IA com voz" }).click();
+    await page.getByRole("button", { name: "Abrir Professora Pinky com voz" }).click();
   }
   await expect(profSidebar).toContainText("Modo Prova Real ativo");
 
@@ -187,6 +233,19 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await expect(page.locator(".settings-eltis-mode")).toBeVisible();
   await page.getByRole("button", { name: /Mudar para o Intensivo ELTiS/ }).click();
   await expect(page.locator(".eltis-mode-frame")).toBeVisible();
+});
+
+test("Sparky mascot selection displays Professor Sparky in the chat interface", async ({ page }) => {
+  await setupBaseMocks(page, { eligible: true, mascot: "sparky" });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
+  await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
+
+  await page.getByRole("button", { name: "Abrir Professor Sparky com voz" }).click();
+  const profSidebar = page.locator(".eltis-professor-sidebar");
+  await expect(profSidebar).toBeVisible();
+  await expect(profSidebar.locator(".eltis-prof-header")).toContainText("Professor Sparky");
+  await expect(profSidebar).toContainText("Sou o Professor Sparky");
 });
 
 const TARGET_PHONES = [

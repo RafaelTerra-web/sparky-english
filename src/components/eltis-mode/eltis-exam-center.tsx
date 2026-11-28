@@ -20,6 +20,7 @@ import {
 import { t, supportT, targetText, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
 import type { Lesson, Level } from "@/lib/curriculum";
 import type { MascotId } from "@/lib/rewards-shared";
+import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
 import {
   bandForScore,
@@ -43,6 +44,7 @@ import {
   type EltisAudioStatus,
 } from "@/lib/eltis-coach-audio";
 import { EltisSimulator } from "@/components/eltis-simulator";
+import { PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
 
 const itemById = new Map(eltisCoachBank.map((item) => [item.id, item]));
 
@@ -77,6 +79,7 @@ export function EltisExamCenter({
   onAskProfessor: (prompt: string) => void;
   onOpenSparkyLesson: (lesson: Lesson) => void;
 }) {
+  const persona = getProfessorPersona(mascot);
   const [sealedMode, setSealedMode] = useState(false);
   const [viewReport, setViewReport] = useState<EltisExamRecord | null>(null);
   const [reviewFilter, setReviewFilter] = useState<"all" | "wrong" | "listening" | "reading">("all");
@@ -300,7 +303,7 @@ export function EltisExamCenter({
               )
             }
           >
-            <Bot size={16} aria-hidden="true" /> {t("Analisar boletim com Professor IA")}
+            <Bot size={16} aria-hidden="true" /> {t(`Analisar boletim com ${persona.name}`)}
           </button>
           <button type="button" className="primary-button" onClick={() => onTrainAxis(weakest)}>
             {t("Treinar ponto mais fraco:")} {t(ELTIS_AXIS_META[weakest].shortPt)}{" "}
@@ -368,12 +371,13 @@ export function EltisExamCenter({
                     )}
                   </div>
                   <p lang={getSupportLocale()} className="eltis-review-exp">
-                    {supportT(item.explanationPt)}
+                    <PedagogicalText text={supportT(item.explanationPt)} animated={false} />
                   </p>
                   {!ans.correct && (
                     <>
                       <p lang={getSupportLocale()} className="eltis-review-trap">
-                        <strong>{t("Armadilha:")}</strong> {supportT(item.trapPt)}
+                        <strong>{t("Armadilha:")}</strong>{" "}
+                        <PedagogicalText text={supportT(item.trapPt)} animated={false} defaultTone="trap" />
                       </p>
                       <div className="eltis-feedback-evidence">
                         <span>{t("Pista-chave:")}</span>
@@ -389,7 +393,7 @@ export function EltisExamCenter({
                             )
                           }
                         >
-                          <Bot size={14} aria-hidden="true" /> {t("Discutir erro com Professor IA")}
+                          <Bot size={14} aria-hidden="true" /> {t(`Discutir erro com ${persona.name}`)}
                         </button>
                       </div>
                     </>
@@ -520,7 +524,10 @@ export function EltisExamCenter({
           aria-label={localizeAttribute("Progresso do simulado")}
         />
 
-        <div className={hasPassage ? "eltis-split-layout" : "eltis-single-layout"}>
+        <div
+          key={item.id}
+          className={hasPassage ? "eltis-split-layout eltis-question-stage" : "eltis-single-layout eltis-question-stage"}
+        >
           {hasPassage && (
             <article className="eltis-passage-pane">
               {item.passageSubject && <span className="eyebrow">{item.passageSubject}</span>}

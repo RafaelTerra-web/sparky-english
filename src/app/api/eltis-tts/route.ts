@@ -61,10 +61,13 @@ export async function POST(request: NextRequest) {
         : ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview"];
 
     const cleanScript = sanitizeForSpeech(rawText);
+    const isPinky = body.mascot === "pinky";
     const spokenPrompt =
       lang === "en-US"
         ? `You are an encouraging American English teacher. Read only the script cleanly in natural American English at a steady conversational pace:\n<speech>${cleanScript}</speech>`
-        : `Você é um professor brasileiro caloroso e claro preparando a aluna para a prova ELTiS. Leia exatamente o roteiro em português brasileiro natural, mantendo termos em inglês com pronúncia clara e sem comentários extras:\n<speech>${cleanScript}</speech>`;
+        : isPinky
+          ? `Você é a Professora Pinky, uma professora brasileira calorosa e clara preparando a aluna para a prova ELTiS. Leia exatamente o roteiro em português brasileiro natural, mantendo termos em inglês com pronúncia clara e sem comentários extras:\n<speech>${cleanScript}</speech>`
+          : `Você é o Professor Sparky, um professor brasileiro caloroso e claro preparando a aluna para a prova ELTiS. Leia exatamente o roteiro em português brasileiro natural, mantendo termos em inglês com pronúncia clara e sem comentários extras:\n<speech>${cleanScript}</speech>`;
 
     let lastStatus = 0;
     let lastReason = "empty_audio_payload";

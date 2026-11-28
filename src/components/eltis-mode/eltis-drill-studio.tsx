@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Clock3,
   Headphones,
+  Highlighter,
   Lightbulb,
   Pause,
   Play,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { t, supportT, targetText, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
 import type { MascotId } from "@/lib/rewards-shared";
+import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
 import {
   buildOptimalSession,
@@ -38,6 +40,7 @@ import {
   type EltisAudioController,
   type EltisAudioStatus,
 } from "@/lib/eltis-coach-audio";
+import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
 
 export type DrillPreset =
   | { kind: "optimal" }
@@ -53,15 +56,19 @@ type DrillBatchEntry = {
   selected: string;
 };
 
-function renderTextWithEvidence(text: string, cue: string, active: boolean) {
-  if (!active || !cue) return targetText(text);
+function renderTextWithEvidence(text: string, cue: string, active: boolean, showSignals: boolean) {
+  if (!active || !cue) {
+    return <EnglishSignalText text={targetText(text)} showSignals={showSignals} />;
+  }
   const hit = extractEvidenceHighlight(text, cue);
-  if (!hit) return targetText(text);
+  if (!hit) {
+    return <EnglishSignalText text={targetText(text)} showSignals={showSignals} />;
+  }
   return (
     <>
-      {targetText(hit.before)}
-      <mark className="eltis-evidence-mark">{targetText(hit.match)}</mark>
-      {targetText(hit.after)}
+      <EnglishSignalText text={targetText(hit.before)} showSignals={showSignals} />
+      <mark className="eltis-evidence-mark is-animated">{targetText(hit.match)}</mark>
+      <EnglishSignalText text={targetText(hit.after)} showSignals={showSignals} />
     </>
   );
 }
@@ -146,6 +153,7 @@ export function EltisDrillStudio({
   onAskProfessor: (prompt: string) => void;
   onGoToExam: () => void;
 }) {
+  const persona = getProfessorPersona(mascot);
   const [queue, setQueue] = useState<EltisCoachItem[] | null>(() =>
     initialPreset ? buildDrillQueue(initialPreset, state) : null,
   );
@@ -156,6 +164,7 @@ export function EltisDrillStudio({
   const [selected, setSelected] = useState("");
   const [checked, setChecked] = useState(false);
   const [showNudge, setShowNudge] = useState(false);
+  const [showPassageSignals, setShowPassageSignals] = useState(true);
   const [eliminated, setEliminated] = useState<string[]>([]);
   const [batchResults, setBatchResults] = useState<DrillBatchEntry[]>([]);
   const [finished, setFinished] = useState(false);
@@ -441,7 +450,7 @@ export function EltisDrillStudio({
                       )
                     }
                   >
-                    <Bot size={13} aria-hidden="true" /> {t("Professor")}
+                    <Bot size={13} aria-hidden="true" /> {t(persona.shortName)}
                   </button>
                 )}
               </span>
@@ -472,7 +481,7 @@ export function EltisDrillStudio({
               )
             }
           >
-            <Bot size={16} aria-hidden="true" /> {t("Analisar com Professor IA")}
+            <Bot size={16} aria-hidden="true" /> {t(`Analisar com ${persona.name}`)}
           </button>
           <button
             type="button"
@@ -561,14 +570,30 @@ export function EltisDrillStudio({
         aria-label={localizeAttribute("Progresso do bloco de treino")}
       />
 
-      <div className={hasPassage ? "eltis-split-layout" : "eltis-single-layout"}>
+      <div
+        key={item.id}
+        className={hasPassage ? "eltis-split-layout eltis-question-stage" : "eltis-single-layout eltis-question-stage"}
+      >
         {hasPassage && (
           <article className="eltis-passage-pane">
-            {item.passageSubject && <span className="eyebrow">{item.passageSubject}</span>}
+            <div className="eltis-passage-head">
+              {item.passageSubject ? <span className="eyebrow">{item.passageSubject}</span> : <span />}
+              {item.passage && (
+                <button
+                  type="button"
+                  className="eltis-signal-toggle"
+                  aria-pressed={showPassageSignals}
+                  onClick={() => setShowPassageSignals((prev) => !prev)}
+                >
+                  <Highlighter size={13} aria-hidden="true" />
+                  <span>{t(showPassageSignals ? "Conectivos marcados" : "Marcar conectivos")}</span>
+                </button>
+              )}
+            </div>
             {item.passageTitle && <h2 lang="en">{targetText(item.passageTitle)}</h2>}
             {item.passage && (
               <div className="eltis-passage-text" lang="en">
-                {renderTextWithEvidence(item.passage, item.evidenceCue, checked)}
+                {renderTextWithEvidence(item.passage, item.evidenceCue, checked, showPassageSignals)}
               </div>
             )}
             {item.dataTable && (
@@ -691,8 +716,24 @@ export function EltisDrillStudio({
                 <div className="eltis-nudge-box" lang={getSupportLocale()}>
                   <strong>{t(strategyNudge.title)}</strong>
                   <ol>
-                    <li>{supportT(strategyNudge.steps[0])}</li>
-                    <li>{supportT(strategyNudge.steps[1])}</li>
+                    <li>
+                      <PedagogicalText
+                        text={supportT(strategyNudge.steps[0])}
+                        animated
+                        baseDelayMs={80}
+                        stepDelayMs={130}
+                        maxHighlights={5}
+                      />
+                    </li>
+                    <li>
+                      <PedagogicalText
+                        text={supportT(strategyNudge.steps[1])}
+                        animated
+                        baseDelayMs={220}
+                        stepDelayMs={130}
+                        maxHighlights={5}
+                      />
+                    </li>
                   </ol>
                 </div>
               )}
@@ -709,6 +750,7 @@ export function EltisDrillStudio({
               return (
                 <div
                   key={option}
+                  style={{ "--opt-idx": oIdx } as CSSProperties}
                   className={[
                     "eltis-option-row",
                     isSelected ? "is-selected" : "",
@@ -801,25 +843,40 @@ export function EltisDrillStudio({
 
               <div className="eltis-feedback-block">
                 <span>{t("Por que esta é a correta")}</span>
-                <p lang={getSupportLocale()}>{supportT(item.explanationPt)}</p>
+                <p lang={getSupportLocale()}>
+                  <PedagogicalText
+                    text={supportT(item.explanationPt)}
+                    animated
+                    baseDelayMs={120}
+                    stepDelayMs={145}
+                  />
+                </p>
               </div>
 
               <div className="eltis-feedback-block is-trap">
                 <span>
                   <AlertTriangle size={14} aria-hidden="true" /> {t("Pegadinha da prova")}
                 </span>
-                <p lang={getSupportLocale()}>{supportT(item.trapPt)}</p>
+                <p lang={getSupportLocale()}>
+                  <PedagogicalText
+                    text={supportT(item.trapPt)}
+                    animated
+                    baseDelayMs={360}
+                    stepDelayMs={145}
+                    defaultTone="trap"
+                  />
+                </p>
               </div>
 
               <div className="eltis-feedback-evidence">
                 <span>{t("Pista-chave:")}</span>
-                <code lang="en">{targetText(item.evidenceCue)}</code>
+                <code lang="en" className="eltis-evidence-code">{targetText(item.evidenceCue)}</code>
               </div>
 
               {item.transcript && (
                 <details className="eltis-transcript-box" open={!isCorrect}>
                   <summary>{t("Ver transcrição completa do áudio")}</summary>
-                  <p lang="en">{renderTextWithEvidence(item.transcript, item.evidenceCue, true)}</p>
+                  <p lang="en">{renderTextWithEvidence(item.transcript, item.evidenceCue, true, showPassageSignals)}</p>
                 </details>
               )}
 
@@ -833,7 +890,7 @@ export function EltisDrillStudio({
                     )
                   }
                 >
-                  <Bot size={16} aria-hidden="true" /> {t("Explicar com o Professor")}
+                  <Bot size={16} aria-hidden="true" /> {t(`Explicar com ${persona.article} ${persona.name}`)}
                 </button>
                 <button type="button" className="primary-button" onClick={advanceCurrent}>
                   {index + 1 >= queue.length ? t("Ver resumo do bloco") : t("Próxima questão")}

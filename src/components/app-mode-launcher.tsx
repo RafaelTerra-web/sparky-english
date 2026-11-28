@@ -23,6 +23,7 @@ import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import { MascotFigure } from "./mascot-studio";
 import { CoinIcon } from "./coin-icon";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
+import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import {
   computeProjectedProfile,
   ELTIS_AXIS_META,
@@ -329,7 +330,7 @@ export function AppModeLauncher({
 
               <div className="mode-mini-feature-row">
                 <span>
-                  <Bot size={12} /> Professor particular
+                  <Bot size={12} /> {getProfessorPersona(mascot).name}
                 </span>
                 <span>
                   <Headphones size={12} /> Áudios da prova
@@ -356,7 +357,7 @@ export function AppModeLauncher({
                 </li>
                 <li>
                   <Check size={16} aria-hidden="true" />
-                  <span>{t("Professor por texto e voz que explica e abre o treino certo")}</span>
+                  <span>{t(`${getProfessorPersona(mascot).name} por texto e voz que explica e abre o treino certo`)}</span>
                 </li>
               </ul>
               <button

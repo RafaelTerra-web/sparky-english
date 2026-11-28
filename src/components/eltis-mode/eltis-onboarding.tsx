@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Bot, Check, Clock3, MessageCircle, Sparkles, Tar
 import { t, supportT, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
 import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import { MascotFigure } from "@/components/mascot-studio";
+import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { ELTIS_AXIS_META, type ProjectedEltisProfile } from "@/lib/eltis-coach-state";
 import type { EltisCoachState } from "@/lib/eltis-coach-types";
 
@@ -25,6 +26,7 @@ export function EltisOnboarding({
 }) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [goal, setGoal] = useState<number>(state.dailyGoalQuestions || 15);
+  const persona = getProfessorPersona(mascot);
 
   const top1 = projected.priorityAxes[0];
   const top2 = projected.priorityAxes[1];
@@ -166,11 +168,11 @@ export function EltisOnboarding({
 
         {step === 3 && (
           <div className="eltis-onboard-body">
-            <p className="eyebrow">{t("PROFESSOR PARTICULAR")}</p>
+            <p className="eyebrow">{t(persona.name.toUpperCase())}</p>
             <h1 id="eltis-onboard-title">{t("Ajuda por texto e voz na hora")}</h1>
             <p lang={getSupportLocale()} className="eltis-onboard-lead">
               {supportT(
-                "Abra o Professor quando travar: ele explica de forma simples e já te leva ao treino certo.",
+                `Chame ${persona.article} ${persona.name} quando travar: ${persona.pronoun} explica de forma simples e já te leva ao treino certo.`,
               )}
             </p>
 
