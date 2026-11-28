@@ -1904,7 +1904,13 @@
   }
 
   .eltis-mobile-nav {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+
+  .eltis-mobile-nav button {
+    min-width: 0;
+    padding: 6px 2px;
+    font-size: 10.5px;
   }
 
   .mode-mini-classic-hero {

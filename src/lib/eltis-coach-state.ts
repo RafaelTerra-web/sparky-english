@@ -184,6 +184,7 @@ export function blankEltisCoachState(today = localStudyDay()): EltisCoachState {
     examHistory: [],
     activeExam: null,
     professorPrefs: { ...DEFAULT_PROFESSOR_PREFS },
+    watchedVideos: [],
   };
 }
 
@@ -310,6 +311,9 @@ export function normalizeEltisCoachState(raw: unknown, today = localStudyDay()):
       : 0;
   const hasPriorActivity =
     Object.keys(drillMastery).length > 0 || examHistory.length > 0 || dailyAnswered > 0;
+  const watchedVideos = Array.isArray(input.watchedVideos)
+    ? Array.from(new Set(input.watchedVideos.filter((id): id is string => typeof id === "string"))).slice(0, 20)
+    : [];
   return {
     version: 1,
     onboardingCompleted:
@@ -323,6 +327,7 @@ export function normalizeEltisCoachState(raw: unknown, today = localStudyDay()):
     examHistory,
     activeExam,
     professorPrefs,
+    watchedVideos,
   };
 }
 

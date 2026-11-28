@@ -10,6 +10,7 @@ import {
   FileCheck2,
   HelpCircle,
   LogOut,
+  PlayCircle,
   Settings,
   Target,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import type {
 } from "@/lib/eltis-coach-types";
 import type { EltisTutorDirector } from "@/lib/eltis-gemini-shared";
 import { EltisDashboard } from "./eltis-dashboard";
+import { EltisVideoPlayer } from "./eltis-video-player";
 import { EltisDrillStudio, type DrillPreset } from "./eltis-drill-studio";
 import { EltisExamCenter } from "./eltis-exam-center";
 import { EltisStrategyHub } from "./eltis-strategy-hub";
@@ -66,6 +68,7 @@ export function EltisModeShell({
   onReopenOnboarding,
   onSwitchToTraditional,
   onOpenLauncherPreview,
+  onMarkVideoWatched,
   onLogout,
   signingOut = false,
 }: {
@@ -87,6 +90,7 @@ export function EltisModeShell({
   onReopenOnboarding: () => void;
   onSwitchToTraditional: () => void;
   onOpenLauncherPreview: () => void;
+  onMarkVideoWatched?: (episodeId: string) => void;
   onLogout: () => void;
   signingOut?: boolean;
 }) {
@@ -109,6 +113,7 @@ export function EltisModeShell({
 
   const navItems: { id: EltisTab; label: string; icon: typeof BarChart3; badge?: number }[] = [
     { id: "dashboard", label: "Painel", icon: BarChart3 },
+    { id: "lessons", label: "Aulas", icon: PlayCircle },
     { id: "drills", label: "Treino", icon: Brain, badge: state.mistakeQueue.length || undefined },
     { id: "exam", label: "Simulado", icon: FileCheck2 },
     { id: "strategy", label: "Nível 5", icon: BookOpenCheck },
@@ -427,8 +432,19 @@ export function EltisModeShell({
                     launchDrill({ kind: "skill", microSkill, axis })
                   }
                   onStartMistakes={() => launchDrill({ kind: "mistakes" })}
+                  onGoToLessons={() => setTab("lessons")}
                   onGoToExam={() => setTab("exam")}
                   onOpenProfessor={openProfessor}
+                  onAskProfessor={askProfessor}
+                />
+              )}
+
+              {tab === "lessons" && (
+                <EltisVideoPlayer
+                  watchedVideoIds={state.watchedVideos}
+                  onMarkWatched={(episodeId) => onMarkVideoWatched?.(episodeId)}
+                  onLaunchDrill={launchDrill}
+                  onStartExam={(mode) => executeDirector({ startExamMode: mode })}
                   onAskProfessor={askProfessor}
                 />
               )}

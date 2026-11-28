@@ -723,6 +723,13 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           }
           onSwitchToTraditional={() => chooseAppMode("traditional")}
           onOpenLauncherPreview={() => chooseAppMode("launcher")}
+          onMarkVideoWatched={(episodeId: string) =>
+            updateEltisState((current) =>
+              current.watchedVideos.includes(episodeId)
+                ? current
+                : { ...current, watchedVideos: [...current.watchedVideos, episodeId] },
+            )
+          }
           onLogout={logout}
           signingOut={signingOut}
         />

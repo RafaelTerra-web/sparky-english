@@ -94,7 +94,7 @@ Regras de comunicação e didática:
 - Sempre que fizer sentido encaminhar o aluno para praticar no app, preencha o campo "director" com o destino exato e um "actionLabel" claro com verbo de ação (ex: "Treinar Gramática agora", "Iniciar simulado rápido", "Abrir lição de Past Perfect").
 
 Destinos válidos para "director":
-- "openTab": "dashboard" | "drills" | "exam" | "strategy" | "settings"
+- "openTab": "dashboard" | "lessons" | "drills" | "exam" | "strategy" | "settings" ("lessons" abre as videoaulas do ELTiS com a Pinky)
 - "startAxis": "grammar" | "inferential" | "reading" | "vocabulary" | "listening" | "literal"
 - "startMicroSkill": nome curto do tema se aplicável (ex: "Despite vs Although", "Past Perfect (sequência)", "Concordância (neither...nor)")
 - "openMistakes": true (para abrir o Caderno de Erros)
@@ -112,7 +112,7 @@ Responda EXCLUSIVAMENTE em JSON válido neste formato exato:
     { "phrase": "trecho exato que aparece em answer para marcar com cor", "tone": "rule | trap | focus" }
   ],
   "director": {
-    "openTab": "dashboard | drills | exam | strategy (opcional)",
+    "openTab": "dashboard | lessons | drills | exam | strategy (opcional)",
     "startAxis": "grammar | inferential | reading | vocabulary | listening | literal (opcional)",
     "startMicroSkill": "opcional",
     "openMistakes": false,

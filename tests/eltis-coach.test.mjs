@@ -37,6 +37,10 @@ import {
 } from "../src/lib/eltis-gemini-shared.ts";
 import { getProfessorPersona } from "../src/lib/eltis-professor-persona.ts";
 import {
+  ELTIS_VIDEO_EPISODES,
+  getEpisodeSceneAtTime,
+} from "../src/lib/eltis-video-episodes.ts";
+import {
   extractHighlightedTakeaways,
   sanitizePedagogicalHighlights,
   tokenizeEnglishSignals,
@@ -297,4 +301,54 @@ test("local Professor gives study advice without repeating the score or target l
       assert.ok(["rule", "trap", "focus"].includes(cue.tone), cue.tone);
     }
   }
+});
+
+test("ELTiS video lessons catalog, Gemini art sprites, illustrations, WAV audio, and timings are complete", () => {
+  assert.equal(ELTIS_VIDEO_EPISODES.length, 6);
+  const seenIds = new Set();
+  const root = process.cwd();
+
+  for (const frame of ["closed", "small", "mid", "open", "blink"]) {
+    assert.ok(
+      existsSync(join(root, "public", "avatars", "pinky-video", `${frame}.png`)),
+      `Missing sprite ${frame}`,
+    );
+  }
+  assert.ok(existsSync(join(root, "public", "audio", "eltis-video", "timings.json")));
+
+  for (const ep of ELTIS_VIDEO_EPISODES) {
+    assert.ok(!seenIds.has(ep.id), `Duplicate episode id ${ep.id}`);
+    seenIds.add(ep.id);
+    assert.equal(ep.scenes.length, 4, `${ep.id} scene count`);
+    assert.ok(ep.durationSec > 10, `${ep.id} durationSec`);
+    assert.ok(ep.practiceCta.label.length > 5, `${ep.id} practiceCta`);
+    assert.ok(existsSync(join(root, "public", ep.illustration.replace(/^\//, ""))), ep.illustration);
+    assert.ok(existsSync(join(root, "public", ep.audioSrc.replace(/^\//, ""))), ep.audioSrc);
+
+    let prevEnd = 0;
+    for (const scene of ep.scenes) {
+      assert.ok(scene.label.length > 2, scene.id);
+      assert.ok(scene.subtitle.length > 10, scene.id);
+      assert.ok(scene.narrationPt.length > 40, scene.id);
+      assert.doesNotMatch(scene.narrationPt, /Gemini|Flash|Neural/i, scene.id);
+      assert.ok(scene.startSec >= prevEnd - 0.01, `${ep.id}/${scene.id} startSec`);
+      assert.ok(scene.endSec > scene.startSec, `${ep.id}/${scene.id} endSec`);
+      prevEnd = scene.endSec;
+    }
+
+    const midHit = getEpisodeSceneAtTime(ep, ep.scenes[2].startSec + 0.5);
+    assert.equal(midHit.sceneIndex, 2);
+  }
+
+  const withWatched = normalizeEltisCoachState({
+    version: 1,
+    watchedVideos: ["ep01-mapa-eltis", "ep01-mapa-eltis", "ep04-gramatica-nivel5"],
+  });
+  assert.deepEqual(withWatched.watchedVideos, ["ep01-mapa-eltis", "ep04-gramatica-nivel5"]);
+
+  const dirLessons = sanitizeEltisDirector({ openTab: "lessons", actionLabel: "Abrir aulas" });
+  assert.equal(dirLessons?.openTab, "lessons");
+
+  const videoReply = buildLocalEltisTutorResponse("Quero assistir uma videoaula sobre o ELTiS");
+  assert.equal(videoReply.director?.openTab, "lessons");
 });

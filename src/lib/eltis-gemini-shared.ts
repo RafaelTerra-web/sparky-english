@@ -68,7 +68,7 @@ export function sanitizeEltisSpeechText(input: string): string {
     .trim();
 }
 
-const VALID_TABS = new Set<EltisTab>(["dashboard", "drills", "exam", "strategy", "settings"]);
+const VALID_TABS = new Set<EltisTab>(["dashboard", "lessons", "drills", "exam", "strategy", "settings"]);
 const VALID_AXES = new Set<EltisDiagnosticAxis>([
   "listening",
   "reading",
@@ -329,6 +329,33 @@ export function buildLocalEltisTutorResponse(
         openMistakes: true,
         actionLabel: "Revisar meus erros agora",
         highlightRule: "Caderno de Erros",
+      },
+      source: "tutor",
+    };
+  }
+
+  if (
+    q.includes("videoaula") ||
+    q.includes("video aula") ||
+    q.includes("vídeo") ||
+    q.includes("video") ||
+    q.includes("como funciona o eltis") ||
+    q.includes("o que cai no eltis") ||
+    q.includes("como resolver o eltis")
+  ) {
+    return {
+      answer:
+        "Preparei aulas visuais curtas mostrando exatamente o que é cobrado em cada parte da prova e o passo a passo para resolver sem cair nas pegadinhas. Vale começar pelo Mapa da Prova ou ir direto para a seção que você quer destravar!",
+      memoryRule: "Assista à aula da seção → Pratique no treino indicado logo abaixo",
+      highlights: [
+        { phrase: "passo a passo", tone: "rule" },
+        { phrase: "pegadinhas", tone: "trap" },
+        { phrase: "Mapa da Prova", tone: "focus" },
+      ],
+      director: {
+        openTab: "lessons",
+        actionLabel: "Assistir aulas da Pinky",
+        highlightRule: "Aulas do ELTiS 2.0",
       },
       source: "tutor",
     };

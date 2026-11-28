@@ -15,7 +15,7 @@ export type EltisCoachPart =
   | "grammar"
   | "passage";
 
-export type EltisTab = "dashboard" | "drills" | "exam" | "strategy" | "settings";
+export type EltisTab = "dashboard" | "lessons" | "drills" | "exam" | "strategy" | "settings";
 
 export type EltisExamAudioId =
   | "bell-work"
@@ -142,6 +142,7 @@ export type EltisCoachState = {
   examHistory: EltisExamRecord[];
   activeExam: EltisActiveExam | null;
   professorPrefs: EltisProfessorPrefs;
+  watchedVideos: string[];
 };
 
 export type EltisStartupPref = {

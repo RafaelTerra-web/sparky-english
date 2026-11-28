@@ -601,3 +601,56 @@ test("Professor follows a progressively revealed answer and uses the active dark
   await expect(dialog).toHaveAttribute("data-test-minimized-into-avatar", "true");
   await expect(dialog).toBeHidden();
 });
+
+test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustrations, motion scenes, and drill jump", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setupBaseMocks(page, { eligible: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
+  await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
+
+  // Navigate to Aulas via desktop sidebar
+  await page.getByRole("button", { name: "Aulas", exact: true }).filter({ visible: true }).click();
+  const lessonsView = page.locator('[data-eltis-lessons-view="true"]');
+  await expect(lessonsView).toBeVisible();
+  await expect(lessonsView).not.toContainText(/Gemini|Neural|Flash/i);
+
+  // Verify all 5 Pinky lip-sync sprites + active editorial illustration load cleanly
+  for (const sprite of ["closed", "small", "mid", "open", "blink"]) {
+    const img = lessonsView.locator(`img[data-sprite="${sprite}"]`);
+    await expect(img).toHaveJSProperty("complete", true);
+    expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(100);
+  }
+  const backdrop = lessonsView.locator("img[aria-hidden='true']").first();
+  await expect(backdrop).toHaveJSProperty("complete", true);
+  expect(await backdrop.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(200);
+
+  // Switch scene via segmented chapter scrubber and verify caption & active scene update
+  await lessonsView.getByRole("button", { name: /Ir para cena 3:/ }).click();
+  await expect(lessonsView.locator('[data-active-scene="s3-escala"]')).toBeVisible();
+  await expect(lessonsView).toContainText("704+");
+
+  // Start playback and inspect active motion presentation
+  await lessonsView.getByRole("button", { name: "Reproduzir aula" }).first().click();
+  await expect(lessonsView.locator('[data-pinky-playing="true"]')).toBeVisible();
+  await page.screenshot({ path: info.outputPath("eltis-lessons-desktop.png"), fullPage: false });
+  await lessonsView.getByRole("button", { name: "Pausar aula" }).click();
+
+  // Switch to Episode 4 (Grammar) and verify illustration + motion stage update
+  await lessonsView.locator('button[data-episode-id="ep04-gramatica-nivel5"]').click();
+  await expect(lessonsView.locator('[data-active-episode="ep04-gramatica-nivel5"]')).toBeVisible();
+  await expect(lessonsView).toContainText("Neither A nor B");
+
+  // Check Galaxy A56 mobile responsiveness (384x720) with 5-tab nav and zero X overflow
+  await page.setViewportSize({ width: 384, height: 720 });
+  const mobileFit = await page.evaluate(() => ({
+    scrollW: document.documentElement.scrollWidth,
+    innerW: window.innerWidth,
+  }));
+  expect(mobileFit.scrollW).toBeLessThanOrEqual(mobileFit.innerW);
+  await page.screenshot({ path: info.outputPath("eltis-lessons-mobile-384.png"), fullPage: false });
+
+  // Jump straight from video lesson CTA into Grammar drill
+  await lessonsView.getByRole("button", { name: /Treinar Gramática agora/ }).click();
+  await expect(page.locator(".eltis-drill-runner")).toBeVisible();
+});
