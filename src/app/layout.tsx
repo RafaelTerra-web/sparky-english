@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { OPENING_MASCOT_KEY } from "@/lib/opening-mascot";
+import { AppViewportGuard } from "@/components/app-viewport-guard";
 import { Geist, Geist_Mono, Space_Grotesk, Chakra_Petch, Fredoka } from "next/font/google";
 import "./globals.css";
 import "./course.css";
@@ -58,6 +59,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  minimumScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };
@@ -84,7 +88,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       {/* Browser accessibility/translation extensions may annotate <body>
           before React hydrates. Keep suppression scoped to this root element;
           mismatches inside the application tree must still surface. */}
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        <AppViewportGuard />
+        {children}
+      </body>
     </html>
   );
 }

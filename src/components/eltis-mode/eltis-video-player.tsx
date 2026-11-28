@@ -433,6 +433,7 @@ function EltisEpisodeStage({
 
         <div
           className={styles.stageViewport}
+          data-video-stage="true"
           onClick={togglePlay}
           data-active-episode={episode.id}
           data-active-scene={scene.id}
@@ -443,12 +444,6 @@ function EltisEpisodeStage({
             sceneProgress={sceneProgress}
             isPlaying={isPlaying}
           />
-
-          {captionsOn && (
-            <div className={styles.captionBand} lang={getSupportLocale()}>
-              {supportT(scene.subtitle)}
-            </div>
-          )}
 
           <PinkyLipSyncMascot
             mouth={mouth}
@@ -500,6 +495,19 @@ function EltisEpisodeStage({
             </div>
           )}
         </div>
+
+        {captionsOn && (
+          <div
+            className={styles.captionDock}
+            data-video-caption-dock="true"
+            lang={getSupportLocale()}
+          >
+            <span className={styles.captionDockTag} aria-hidden="true" style={{ color: episode.accent }}>
+              {scene.label}
+            </span>
+            <p className={styles.captionDockText}>{supportT(scene.subtitle)}</p>
+          </div>
+        )}
 
         <div className={styles.transport}>
           <div className={styles.scrubberRow} role="group" aria-label={localizeAttribute("Capítulos da aula")}>

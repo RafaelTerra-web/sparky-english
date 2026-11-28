@@ -52,8 +52,20 @@
   box-sizing: border-box;
   border: 0 solid;
 }
-html { line-height: 1.5; -webkit-text-size-adjust: 100%; tab-size: 4; }
-body { min-height: 100dvh; }
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  tab-size: 4;
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+body {
+  min-height: 100dvh;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: none;
+}
 button, input, select, textarea { color: inherit; }
 button { background: transparent; }
 img, svg, video, canvas { vertical-align: middle; }
@@ -89,8 +101,40 @@ button:disabled {
 }
 button,
 a,
-select {
-  touch-action: manipulation;
+select,
+input,
+textarea,
+dialog,
+summary,
+label {
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+nav,
+summary,
+img,
+svg {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+img {
+  -webkit-user-drag: none;
+}
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+@media (max-width: 900px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 button:focus-visible,
 a:focus-visible,

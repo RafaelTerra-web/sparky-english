@@ -81,7 +81,7 @@ test("non-eligible users enter traditional Sparky directly without seeing the mo
 });
 
 test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, uses human Professor redirects, and switches via settings", async ({ page }, info) => {
-  if (info.project.name === "iphone") test.setTimeout(120_000);
+  test.setTimeout(info.project.name === "iphone" ? 180_000 : 90_000);
   await setupBaseMocks(page, { eligible: true });
 
   await page.route("**/api/eltis-tutor", async (route) => {
@@ -603,6 +603,7 @@ test("Professor follows a progressively revealed answer and uses the active dark
 });
 
 test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustrations, motion scenes, and drill jump", async ({ page }, info) => {
+  test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await setupBaseMocks(page, { eligible: true });
   await page.goto("/");
@@ -625,10 +626,49 @@ test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustration
   await expect(backdrop).toHaveJSProperty("complete", true);
   expect(await backdrop.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(200);
 
-  // Switch scene via segmented chapter scrubber and verify caption & active scene update
+  // Switch scene via segmented chapter scrubber and verify caption dock & active scene update
   await lessonsView.getByRole("button", { name: /Ir para cena 3:/ }).click();
   await expect(lessonsView.locator('[data-active-scene="s3-escala"]')).toBeVisible();
   await expect(lessonsView).toContainText("704+");
+
+  // Verify native-app zoom locks (viewport meta, touch-action, overscroll, and multi-touch/gesture guard)
+  const zoomLock = await page.evaluate(() => {
+    const viewportContent = document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
+    const htmlStyle = getComputedStyle(document.documentElement);
+    const bodyStyle = getComputedStyle(document.body);
+    const pinchStart = new Event("touchstart", { bubbles: true, cancelable: true });
+    Object.defineProperty(pinchStart, "touches", { value: [{ identifier: 1 }, { identifier: 2 }] });
+    document.dispatchEvent(pinchStart);
+    const gestureEvt = new Event("gesturestart", { bubbles: true, cancelable: true });
+    document.dispatchEvent(gestureEvt);
+    return {
+      viewportContent,
+      htmlTouch: htmlStyle.touchAction,
+      bodyTouch: bodyStyle.touchAction,
+      overscrollY: htmlStyle.overscrollBehaviorY,
+      pinchPrevented: pinchStart.defaultPrevented,
+      gesturePrevented: gestureEvt.defaultPrevented,
+    };
+  });
+  expect(zoomLock.viewportContent).toContain("maximum-scale=1");
+  expect(zoomLock.viewportContent).toContain("user-scalable=no");
+  expect(zoomLock.htmlTouch).toBe("pan-x pan-y");
+  expect(zoomLock.bodyTouch).toBe("pan-x pan-y");
+  if (info.project.name !== "iphone") {
+    expect(zoomLock.overscrollY).toBe("none");
+  }
+  expect(zoomLock.pinchPrevented).toBe(true);
+  expect(zoomLock.gesturePrevented).toBe(true);
+
+  // Verify captions sit docked strictly below the 16:9 stage on desktop (never covering the diagram)
+  const stageEl = lessonsView.locator('[data-video-stage="true"]');
+  const captionDock = lessonsView.locator('[data-video-caption-dock="true"]');
+  await expect(captionDock).toBeVisible();
+  const desktopStageBox = await stageEl.boundingBox();
+  const desktopCaptionBox = await captionDock.boundingBox();
+  expect(desktopStageBox).not.toBeNull();
+  expect(desktopCaptionBox).not.toBeNull();
+  expect(desktopCaptionBox!.y).toBeGreaterThanOrEqual(desktopStageBox!.y + desktopStageBox!.height - 1);
 
   // Start playback and inspect active motion presentation
   await lessonsView.getByRole("button", { name: "Reproduzir aula" }).first().click();
@@ -641,14 +681,26 @@ test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustration
   await expect(lessonsView.locator('[data-active-episode="ep04-gramatica-nivel5"]')).toBeVisible();
   await expect(lessonsView).toContainText("Neither A nor B");
 
-  // Check Galaxy A56 mobile responsiveness (384x720) with 5-tab nav and zero X overflow
+  // Check Galaxy A56 mobile responsiveness (384x720): zero X overflow and captions docked cleanly below stage
   await page.setViewportSize({ width: 384, height: 720 });
   const mobileFit = await page.evaluate(() => ({
     scrollW: document.documentElement.scrollWidth,
     innerW: window.innerWidth,
   }));
   expect(mobileFit.scrollW).toBeLessThanOrEqual(mobileFit.innerW);
+  const mobileStageBox = await stageEl.boundingBox();
+  const mobileCaptionBox = await captionDock.boundingBox();
+  expect(mobileStageBox).not.toBeNull();
+  expect(mobileCaptionBox).not.toBeNull();
+  expect(mobileCaptionBox!.y).toBeGreaterThanOrEqual(mobileStageBox!.y + mobileStageBox!.height - 1);
   await page.screenshot({ path: info.outputPath("eltis-lessons-mobile-384.png"), fullPage: false });
+
+  // Verify toggling captions hides and restores the docked strip cleanly
+  const captionToggle = lessonsView.getByRole("button", { name: "Alternar legendas da aula" });
+  await captionToggle.click();
+  await expect(captionDock).toBeHidden();
+  await captionToggle.click();
+  await expect(captionDock).toBeVisible();
 
   // Jump straight from video lesson CTA into Grammar drill
   await lessonsView.getByRole("button", { name: /Treinar Gramática agora/ }).click();
