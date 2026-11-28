@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   tokenizeEnglishSignals,
   tokenizePedagogicalText,
@@ -51,7 +51,7 @@ export function PedagogicalText({
     <span className="eltis-ped-text" data-replay={replayKey}>
       {segments.map((seg, idx) => {
         if (!seg.tone || seg.highlightIndex === undefined) {
-          return <span key={`p-${idx}`}>{seg.text}</span>;
+          return <Fragment key={`p-${idx}`}>{seg.text}</Fragment>;
         }
         const hlIdx = seg.highlightIndex;
         const delay = baseDelayMs + hlIdx * stepDelayMs;
@@ -119,7 +119,7 @@ export function EnglishSignalText({
             {seg.text}
           </mark>
         ) : (
-          <span key={`txt-${idx}`}>{seg.text}</span>
+          <Fragment key={`txt-${idx}`}>{seg.text}</Fragment>
         ),
       )}
     </>
