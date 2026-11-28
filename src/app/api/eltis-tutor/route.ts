@@ -129,75 +129,88 @@ Em "highlights", selecione de 3 a 6 palavras ou expressões-chave EXATAS que apa
 Pergunta do aluno: ${question}`;
 
       for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]) {
-        try {
-          const { url } = resolveGeminiEndpoint(model, apiKey);
-          const res = await fetch(url, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": apiKey,
-            },
-            signal: AbortSignal.timeout(25000),
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: prompt }] }],
-              generationConfig: {
-                responseMimeType: "application/json",
-                temperature: 0.45,
-              },
-            }),
-          });
+        const providers =
+          resolveGeminiEndpoint(model, apiKey).isVertex ? (["vertex", "studio"] as const) : (["studio"] as const);
+        let fatalAuth = false;
 
-          if (res.ok) {
-            const data = (await res.json()) as {
-              candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-            };
-            const raw = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-            if (raw) {
-              try {
-                const parsed = JSON.parse(raw) as {
-                  answer?: string;
-                  englishExample?: string;
-                  memoryRule?: string;
-                  highlights?: unknown;
-                  director?: unknown;
-                };
-                const answer = typeof parsed.answer === "string" ? sanitizeTutorAnswer(parsed.answer) : "";
-                if (answer) {
-                  const memoryRule = typeof parsed.memoryRule === "string"
-                    ? sanitizeTutorAnswer(parsed.memoryRule).slice(0, 96)
-                    : "";
-                  return NextResponse.json(
-                    {
-                      answer,
-                      englishExample:
-                        typeof parsed.englishExample === "string" && parsed.englishExample.trim()
-                          ? parsed.englishExample.trim()
-                          : undefined,
-                      memoryRule: memoryRule || undefined,
-                      highlights: sanitizePedagogicalHighlights(parsed.highlights)?.filter(
-                        ({ phrase, tone }) => tone !== "english" && answer.includes(phrase),
-                      ),
-                      director: sanitizeEltisDirector(parsed.director),
-                      source: model,
-                    } satisfies EltisTutorResponse,
-                    { headers },
-                  );
+        for (const providerChoice of providers) {
+          try {
+            const { isVertex, url } = resolveGeminiEndpoint(model, apiKey, providerChoice);
+            const res = await fetch(url, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey,
+              },
+              signal: AbortSignal.timeout(25000),
+              body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                generationConfig: {
+                  responseMimeType: "application/json",
+                  temperature: 0.45,
+                },
+              }),
+            });
+
+            if (res.ok) {
+              const data = (await res.json()) as {
+                candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+              };
+              const raw = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+              if (raw) {
+                try {
+                  const parsed = JSON.parse(raw) as {
+                    answer?: string;
+                    englishExample?: string;
+                    memoryRule?: string;
+                    highlights?: unknown;
+                    director?: unknown;
+                  };
+                  const answer = typeof parsed.answer === "string" ? sanitizeTutorAnswer(parsed.answer) : "";
+                  if (answer) {
+                    const memoryRule = typeof parsed.memoryRule === "string"
+                      ? sanitizeTutorAnswer(parsed.memoryRule).slice(0, 96)
+                      : "";
+                    return NextResponse.json(
+                      {
+                        answer,
+                        englishExample:
+                          typeof parsed.englishExample === "string" && parsed.englishExample.trim()
+                            ? parsed.englishExample.trim()
+                            : undefined,
+                        memoryRule: memoryRule || undefined,
+                        highlights: sanitizePedagogicalHighlights(parsed.highlights)?.filter(
+                          ({ phrase, tone }) => tone !== "english" && answer.includes(phrase),
+                        ),
+                        director: sanitizeEltisDirector(parsed.director),
+                        source: model,
+                      } satisfies EltisTutorResponse,
+                      { headers },
+                    );
+                  }
+                } catch {
+                  // fall through to next model or local fallback
                 }
-              } catch {
-                // fall through to next model or local fallback
               }
+            } else {
+              const errText = await res.text().catch(() => "");
+              console.warn("ELTiS tutor Gemini fallback:", model, providerChoice, res.status, redactGeminiSecrets(errText.slice(0, 140)));
+              if (isVertex && res.status === 403) {
+                continue;
+              }
+              if (res.status === 401 || res.status === 402 || res.status === 403) {
+                fatalAuth = true;
+              }
+              break;
             }
-          } else {
-            const errText = await res.text().catch(() => "");
-            console.warn("ELTiS tutor Gemini fallback:", res.status, redactGeminiSecrets(errText.slice(0, 140)));
-            if (res.status === 401 || res.status === 402 || res.status === 403) break;
+          } catch (cause) {
+            console.warn(
+              "ELTiS tutor request error:",
+              redactGeminiSecrets(cause instanceof Error ? cause.message : "unknown"),
+            );
           }
-        } catch (cause) {
-          console.warn(
-            "ELTiS tutor request error:",
-            redactGeminiSecrets(cause instanceof Error ? cause.message : "unknown"),
-          );
         }
+        if (fatalAuth) break;
       }
     }
 

@@ -464,3 +464,105 @@ export function pcm16ToWav(pcmBuffer: Buffer, sampleRate = 24000, channels = 1):
   header.writeUInt32LE(pcmBuffer.length, 40);
   return Buffer.concat([header, pcmBuffer]);
 }
+
+export function extractPcm16FromGeminiAudio(
+  rawBytes: Buffer,
+  mimeType: string,
+): { pcm: Buffer; sampleRate: number; channels: number } | null {
+  if (
+    rawBytes.length >= 44 &&
+    rawBytes.subarray(0, 4).toString("ascii") === "RIFF" &&
+    rawBytes.subarray(8, 12).toString("ascii") === "WAVE"
+  ) {
+    let audioFormat = 0;
+    let channels = 1;
+    let sampleRate = 24000;
+    let bitsPerSample = 0;
+    let dataChunk: Buffer | null = null;
+
+    let offset = 12;
+    while (offset + 8 <= rawBytes.length) {
+      const chunkId = rawBytes.subarray(offset, offset + 4).toString("ascii");
+      const size = rawBytes.readUInt32LE(offset + 4);
+      const dataStart = offset + 8;
+      const dataEnd = Math.min(rawBytes.length, dataStart + size);
+
+      if (chunkId === "fmt " && size >= 16 && dataStart + 16 <= rawBytes.length) {
+        audioFormat = rawBytes.readUInt16LE(dataStart);
+        channels = rawBytes.readUInt16LE(dataStart + 2) || 1;
+        sampleRate = rawBytes.readUInt32LE(dataStart + 4) || 24000;
+        bitsPerSample = rawBytes.readUInt16LE(dataStart + 14);
+      } else if (chunkId === "data") {
+        dataChunk = Buffer.from(rawBytes.subarray(dataStart, dataEnd));
+      }
+
+      offset = dataStart + size + (size % 2);
+    }
+
+    if (audioFormat === 1 && bitsPerSample === 16 && dataChunk && dataChunk.length >= 2) {
+      const alignedLen = dataChunk.length - (dataChunk.length % 2);
+      return {
+        pcm: Buffer.from(dataChunk.subarray(0, alignedLen)),
+        sampleRate,
+        channels,
+      };
+    }
+    return null;
+  }
+
+  if (/l16|pcm/i.test(mimeType)) {
+    const rateMatch = mimeType.match(/rate=(\d+)/i);
+    const chMatch = mimeType.match(/channels=(\d+)/i);
+    const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+    const channels = chMatch ? Number(chMatch[1]) : 1;
+    const alignedLen = rawBytes.length - (rawBytes.length % 2);
+    if (alignedLen < 2) return null;
+    return {
+      pcm: Buffer.from(rawBytes.subarray(0, alignedLen)),
+      sampleRate: sampleRate || 24000,
+      channels: channels || 1,
+    };
+  }
+
+  return null;
+}
+
+export function masterStudioPcm16(pcmBuffer: Buffer, sampleRate = 24000): Buffer {
+  const sampleCount = Math.floor(pcmBuffer.length / 2);
+  if (sampleCount <= 0) return pcmBuffer;
+
+  // 1. Remove DC offset before trimming/fading
+  let sum = 0;
+  for (let i = 0; i < sampleCount; i++) {
+    sum += pcmBuffer.readInt16LE(i * 2);
+  }
+  const mean = sum / sampleCount;
+  const dcRemoved = Buffer.alloc(sampleCount * 2);
+  for (let i = 0; i < sampleCount; i++) {
+    const centered = Math.round(pcmBuffer.readInt16LE(i * 2) - mean);
+    dcRemoved.writeInt16LE(Math.max(-32768, Math.min(32767, centered)), i * 2);
+  }
+
+  // 2. Trim trailing burst and smooth edges at native sampleRate
+  const cleaned = cleanGeminiTtsPcm(dcRemoved, sampleRate);
+  const cleanCount = Math.floor(cleaned.length / 2);
+  if (cleanCount <= 0) return cleaned;
+
+  // 3. Gentle peak normalization to -1.5 dBFS (targetPeak = 27600)
+  let peak = 0;
+  for (let i = 0; i < cleanCount; i++) {
+    const abs = Math.abs(cleaned.readInt16LE(i * 2));
+    if (abs > peak) peak = abs;
+  }
+
+  if (peak > 400) {
+    const targetPeak = 27600;
+    const gain = targetPeak / peak;
+    for (let i = 0; i < cleanCount; i++) {
+      const scaled = Math.round(cleaned.readInt16LE(i * 2) * gain);
+      cleaned.writeInt16LE(Math.max(-32768, Math.min(32767, scaled)), i * 2);
+    }
+  }
+
+  return cleaned;
+}

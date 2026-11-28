@@ -322,6 +322,9 @@ export function EltisProfessorSidebar({
 
     const reqId = ++requestSeqRef.current;
     voice.stop();
+    if (autoSpeakRef.current) {
+      voice.unlock?.();
+    }
     stopReveal();
     followLatestRef.current = true;
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isEltisFocusEligible } from "../src/lib/eltis-focus-access.ts";
 import { lessons } from "../src/lib/curriculum.ts";
@@ -28,6 +28,8 @@ import {
 import {
   buildLocalEltisTutorResponse,
   cleanGeminiTtsPcm,
+  extractPcm16FromGeminiAudio,
+  masterStudioPcm16,
   pcm16ToWav,
   redactGeminiSecrets,
   resolveGeminiEndpoint,
@@ -178,6 +180,26 @@ test("Gemini helpers detect Vertex vs AI Studio keys, redact secrets, and packag
   assert.equal(wav.subarray(0, 4).toString("ascii"), "RIFF");
   assert.equal(wav.subarray(8, 12).toString("ascii"), "WAVE");
 
+  const extractedWav = extractPcm16FromGeminiAudio(wav, "audio/wav");
+  assert.ok(extractedWav);
+  assert.equal(extractedWav.sampleRate, 24000);
+  assert.equal(extractedWav.channels, 1);
+  assert.equal(extractedWav.pcm.length, cleaned.length);
+
+  const extractedRaw = extractPcm16FromGeminiAudio(pcm, "audio/L16;codec=pcm;rate=24000");
+  assert.ok(extractedRaw);
+  assert.equal(extractedRaw.sampleRate, 24000);
+  assert.equal(extractedRaw.pcm.length, pcm.length);
+
+  const biasedPcm = Buffer.alloc(24000 * 2);
+  for (let i = 0; i < 24000; i++) biasedPcm.writeInt16LE(i % 2 === 0 ? 4000 : -2000, i * 2);
+  const mastered = masterStudioPcm16(biasedPcm, 24000);
+  let maxAbs = 0;
+  for (let i = 0; i < Math.floor(mastered.length / 2); i++) {
+    maxAbs = Math.max(maxAbs, Math.abs(mastered.readInt16LE(i * 2)));
+  }
+  assert.ok(maxAbs >= 25000 && maxAbs <= 28000, `mastered peak=${maxAbs}`);
+
   const localReply = buildLocalEltisTutorResponse("Qual a diferença entre despite e although?");
   assert.match(localReply.answer, /despite/i);
   assert.ok(localReply.memoryRule && localReply.memoryRule.includes("Despite"));
@@ -323,7 +345,13 @@ test("ELTiS video lessons catalog, Gemini art sprites, illustrations, WAV audio,
     assert.ok(ep.durationSec > 10, `${ep.id} durationSec`);
     assert.ok(ep.practiceCta.label.length > 5, `${ep.id} practiceCta`);
     assert.ok(existsSync(join(root, "public", ep.illustration.replace(/^\//, ""))), ep.illustration);
-    assert.ok(existsSync(join(root, "public", ep.audioSrc.replace(/^\//, ""))), ep.audioSrc);
+    const wavPath = join(root, "public", ep.audioSrc.replace(/^\//, ""));
+    assert.ok(existsSync(wavPath), ep.audioSrc);
+    const wavHeader = readFileSync(wavPath).subarray(0, 44);
+    assert.equal(wavHeader.subarray(0, 4).toString("ascii"), "RIFF", `${ep.id} RIFF`);
+    assert.equal(wavHeader.subarray(8, 12).toString("ascii"), "WAVE", `${ep.id} WAVE`);
+    assert.equal(wavHeader.readUInt32LE(24), 24000, `${ep.id} 24kHz wideband`);
+    assert.equal(wavHeader.readUInt16LE(34), 16, `${ep.id} 16-bit PCM`);
 
     let prevEnd = 0;
     for (const scene of ep.scenes) {

@@ -1,184 +1,184 @@
 {
-  "generatedAt": "2026-11-28T08:17:18.810Z",
-  "sampleRate": 16000,
+  "generatedAt": "2026-11-28T23:48:44.660Z",
+  "sampleRate": 24000,
   "episodes": {
     "ep01-mapa-eltis": {
-      "durationSec": 96.732,
+      "durationSec": 94.52,
       "audioSrc": "/audio/eltis-video/ep01-mapa-eltis.wav",
       "scenes": [
         {
           "id": "s1-estrutura",
           "startSec": 0,
-          "endSec": 28.771,
-          "durationSec": 28.771
+          "endSec": 27.94,
+          "durationSec": 27.94
         },
         {
           "id": "s2-regras-audio",
-          "startSec": 29.151,
-          "endSec": 53.252,
-          "durationSec": 24.101
+          "startSec": 28.32,
+          "endSec": 50.82,
+          "durationSec": 22.5
         },
         {
           "id": "s3-escala",
-          "startSec": 53.632,
-          "endSec": 77.013,
-          "durationSec": 23.381
+          "startSec": 51.2,
+          "endSec": 74.21,
+          "durationSec": 23.01
         },
         {
           "id": "s4-metodo",
-          "startSec": 77.393,
-          "endSec": 96.734,
-          "durationSec": 19.341
+          "startSec": 74.59,
+          "endSec": 94.52,
+          "durationSec": 19.93
         }
       ]
     },
     "ep02-listening-instrucoes-math": {
-      "durationSec": 84.552,
+      "durationSec": 84.03,
       "audioSrc": "/audio/eltis-video/ep02-listening-instrucoes-math.wav",
       "scenes": [
         {
           "id": "s1-duas-audicoes",
           "startSec": 0,
-          "endSec": 18.721,
-          "durationSec": 18.721
+          "endSec": 19.95,
+          "durationSec": 19.95
         },
         {
           "id": "s2-sequencia",
-          "startSec": 19.101,
-          "endSec": 40.452,
-          "durationSec": 21.351
+          "startSec": 20.33,
+          "endSec": 43.41,
+          "durationSec": 23.08
         },
         {
           "id": "s3-taxa-fixa",
-          "startSec": 40.832,
-          "endSec": 61.623,
-          "durationSec": 20.791
+          "startSec": 43.79,
+          "endSec": 63.2,
+          "durationSec": 19.41
         },
         {
           "id": "s4-pegadinhas-math",
-          "startSec": 62.003,
-          "endSec": 84.554,
-          "durationSec": 22.551
+          "startSec": 63.58,
+          "endSec": 84.03,
+          "durationSec": 20.45
         }
       ]
     },
     "ep03-listening-dialogos-palestras": {
-      "durationSec": 80.622,
+      "durationSec": 83.3,
       "audioSrc": "/audio/eltis-video/ep03-listening-dialogos-palestras.wav",
       "scenes": [
         {
           "id": "s1-uma-chance",
           "startSec": 0,
-          "endSec": 19.761,
-          "durationSec": 19.761
+          "endSec": 19.43,
+          "durationSec": 19.43
         },
         {
           "id": "s2-virada",
-          "startSec": 20.141,
-          "endSec": 40.182,
-          "durationSec": 20.041
+          "startSec": 19.81,
+          "endSec": 40.25,
+          "durationSec": 20.44
         },
         {
           "id": "s3-intencao",
-          "startSec": 40.562,
-          "endSec": 61.413,
-          "durationSec": 20.851
+          "startSec": 40.63,
+          "endSec": 63.59,
+          "durationSec": 22.96
         },
         {
           "id": "s4-palestra",
-          "startSec": 61.793,
-          "endSec": 80.624,
-          "durationSec": 18.831
+          "startSec": 63.97,
+          "endSec": 83.3,
+          "durationSec": 19.33
         }
       ]
     },
     "ep04-gramatica-nivel5": {
-      "durationSec": 93.822,
+      "durationSec": 89.72,
       "audioSrc": "/audio/eltis-video/ep04-gramatica-nivel5.wav",
       "scenes": [
         {
           "id": "s1-corte-sujeito",
           "startSec": 0,
-          "endSec": 21.721,
-          "durationSec": 21.721
+          "endSec": 23.03,
+          "durationSec": 23.03
         },
         {
           "id": "s2-neither-nor",
-          "startSec": 22.101,
-          "endSec": 46.422,
-          "durationSec": 24.321
+          "startSec": 23.41,
+          "endSec": 45.55,
+          "durationSec": 22.14
         },
         {
           "id": "s3-despite-although",
-          "startSec": 46.802,
-          "endSec": 69.583,
-          "durationSec": 22.781
+          "startSec": 45.93,
+          "endSec": 66.76,
+          "durationSec": 20.83
         },
         {
           "id": "s4-past-perfect",
-          "startSec": 69.963,
-          "endSec": 93.824,
-          "durationSec": 23.861
+          "startSec": 67.14,
+          "endSec": 89.72,
+          "durationSec": 22.58
         }
       ]
     },
     "ep05-leitura-tabelas-entrelinhas": {
-      "durationSec": 82.412,
+      "durationSec": 82.55,
       "audioSrc": "/audio/eltis-video/ep05-leitura-tabelas-entrelinhas.wav",
       "scenes": [
         {
           "id": "s1-pergunta-primeiro",
           "startSec": 0,
-          "endSec": 19.011,
-          "durationSec": 19.011
+          "endSec": 20.29,
+          "durationSec": 20.29
         },
         {
           "id": "s2-texto-tabela",
-          "startSec": 19.391,
-          "endSec": 38.512,
-          "durationSec": 19.121
+          "startSec": 20.67,
+          "endSec": 39.51,
+          "durationSec": 18.84
         },
         {
           "id": "s3-vocab-contexto",
-          "startSec": 38.892,
-          "endSec": 61.533,
-          "durationSec": 22.641
+          "startSec": 39.89,
+          "endSec": 61.58,
+          "durationSec": 21.69
         },
         {
           "id": "s4-entrelinhas",
-          "startSec": 61.913,
-          "endSec": 82.414,
-          "durationSec": 20.501
+          "startSec": 61.96,
+          "endSec": 82.55,
+          "durationSec": 20.59
         }
       ]
     },
     "ep06-tatica-prova-real": {
-      "durationSec": 86.282,
+      "durationSec": 85.84,
       "audioSrc": "/audio/eltis-video/ep06-tatica-prova-real.wav",
       "scenes": [
         {
           "id": "s1-extremos",
           "startSec": 0,
-          "endSec": 21.131,
-          "durationSec": 21.131
+          "endSec": 22.93,
+          "durationSec": 22.93
         },
         {
           "id": "s2-eliminacao",
-          "startSec": 21.511,
-          "endSec": 42.432,
-          "durationSec": 20.921
+          "startSec": 23.31,
+          "endSec": 44.49,
+          "durationSec": 21.18
         },
         {
           "id": "s3-ritmo",
-          "startSec": 42.812,
-          "endSec": 65.043,
-          "durationSec": 22.231
+          "startSec": 44.87,
+          "endSec": 66.61,
+          "durationSec": 21.74
         },
         {
           "id": "s4-simulado",
-          "startSec": 65.423,
-          "endSec": 86.284,
-          "durationSec": 20.861
+          "startSec": 66.99,
+          "endSec": 85.84,
+          "durationSec": 18.85
         }
       ]
     }

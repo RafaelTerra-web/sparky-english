@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ELTIS_VIDEO_EPISODES } from "../src/lib/eltis-video-episodes.ts";
 import {
-  cleanGeminiTtsPcm,
+  extractPcm16FromGeminiAudio,
+  masterStudioPcm16,
   pcm16ToWav,
   redactGeminiSecrets,
   resolveGeminiEndpoint,
@@ -12,13 +13,14 @@ const ROOT = process.cwd();
 const OUT_DIR = join(ROOT, "public", "audio", "eltis-video");
 const TIMINGS_JSON_PATH = join(OUT_DIR, "timings.json");
 const TIMINGS_TS_PATH = join(ROOT, "src", "lib", "eltis-video-timings.ts");
-const TARGET_RATE = 16000;
+const TARGET_RATE = 24000;
 const INTER_SCENE_GAP_SEC = 0.38;
 const VOICE_NAME = "Zephyr";
 const LANGUAGE_CODE = "pt-BR";
 const TTS_MODELS = [
   "gemini-3.8-flash-tts",
-  "gemini-2.5-flash-preview-tts",
+  "gemini-3.8-flash-lite-tts",
+  "gemini-2.5-pro-preview-tts",
   "gemini-3.1-flash-tts-preview",
 ];
 
@@ -55,84 +57,78 @@ function getConfig() {
   return { apiKey, provider };
 }
 
-function resamplePcm16Mono(pcmBuffer, fromRate, toRate) {
-  const srcSamples = Math.floor(pcmBuffer.length / 2);
-  if (fromRate === toRate || srcSamples < 2) return pcmBuffer;
-  const dstSamples = Math.max(1, Math.round((srcSamples * toRate) / fromRate));
-  const out = Buffer.alloc(dstSamples * 2);
-  const ratio = fromRate / toRate;
-  for (let i = 0; i < dstSamples; i++) {
-    const pos = i * ratio;
-    const idx = Math.min(srcSamples - 1, Math.floor(pos));
-    const nextIdx = Math.min(srcSamples - 1, idx + 1);
-    const frac = pos - idx;
-    const s0 = pcmBuffer.readInt16LE(idx * 2);
-    const s1 = pcmBuffer.readInt16LE(nextIdx * 2);
-    const sample = Math.max(-32768, Math.min(32767, Math.round(s0 + (s1 - s0) * frac)));
-    out.writeInt16LE(sample, i * 2);
-  }
-  return out;
-}
-
 async function synthesizeScene({ apiKey, provider, text }) {
   // CRITICAL: Send ONLY the clean spoken script with zero stage/tone preambles!
   const cleanScript = text.replace(/\s+/g, " ").trim();
   let lastError = "empty_audio_payload";
 
   for (const model of TTS_MODELS) {
-    try {
-      const { isVertex, url } = resolveGeminiEndpoint(model, apiKey, provider);
-      const generationConfig = {
-        speechConfig: {
-          languageCode: LANGUAGE_CODE,
-          voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE_NAME } },
-        },
-      };
-      if (!(isVertex && model === "gemini-3.1-flash-tts-preview")) {
-        generationConfig.responseModalities = ["AUDIO"];
-      }
-
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        signal: AbortSignal.timeout(60_000),
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: cleanScript }] }],
-          generationConfig,
-        }),
-      });
-
-      if (!res.ok) {
-        const errText = redactGeminiSecrets((await res.text().catch(() => "")).slice(0, 240));
-        lastError = `${model} HTTP ${res.status}: ${errText}`;
-        if (res.status === 401 || res.status === 402 || res.status === 403) {
-          throw new Error(lastError);
+    const providers = provider === "vertex" ? ["vertex", "studio"] : ["studio"];
+    for (const providerChoice of providers) {
+      try {
+        const { isVertex, url } = resolveGeminiEndpoint(model, apiKey, providerChoice);
+        const generationConfig = {
+          speechConfig: {
+            languageCode: LANGUAGE_CODE,
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE_NAME } },
+          },
+        };
+        if (!(isVertex && model === "gemini-3.1-flash-tts-preview")) {
+          generationConfig.responseModalities = ["AUDIO"];
         }
-        continue;
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          signal: AbortSignal.timeout(60_000),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: cleanScript }] }],
+            generationConfig,
+          }),
+        });
+
+        if (!res.ok) {
+          const errText = redactGeminiSecrets((await res.text().catch(() => "")).slice(0, 240));
+          lastError = `${model} (${providerChoice}) HTTP ${res.status}: ${errText}`;
+          if (isVertex && res.status === 403) {
+            continue;
+          }
+          if (res.status === 401 || res.status === 402 || res.status === 403) {
+            throw new Error(lastError);
+          }
+          break;
+        }
+
+        const data = await res.json();
+        const inline = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
+        if (!inline?.data) {
+          lastError = `${model} returned empty inlineData`;
+          break;
+        }
+
+        const rawBytes = Buffer.from(inline.data, "base64");
+        const mime = inline.mimeType || "audio/L16;rate=24000";
+        const extracted = extractPcm16FromGeminiAudio(rawBytes, mime);
+        if (!extracted) {
+          lastError = `${model} returned unrecognized audio payload (${mime})`;
+          break;
+        }
+        if (extracted.sampleRate !== TARGET_RATE) {
+          throw new Error(
+            `Expected ${TARGET_RATE}Hz wideband PCM from ${model}, got ${extracted.sampleRate}Hz`,
+          );
+        }
+
+        const mastered = masterStudioPcm16(extracted.pcm, extracted.sampleRate);
+        const durationSec = Number((mastered.length / 2 / TARGET_RATE).toFixed(3));
+        return { pcm24k: mastered, durationSec, model };
+      } catch (err) {
+        lastError = redactGeminiSecrets(err instanceof Error ? err.message : String(err));
+        if (/HTTP 401|HTTP 402|HTTP 403/.test(lastError)) throw err;
       }
-
-      const data = await res.json();
-      const inline = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
-      if (!inline?.data) {
-        lastError = `${model} returned empty inlineData`;
-        continue;
-      }
-
-      const rawBytes = Buffer.from(inline.data, "base64");
-      const mime = inline.mimeType || "audio/L16;rate=24000";
-      const rateMatch = mime.match(/rate=(\d+)/i);
-      const inputRate = rateMatch ? Number(rateMatch[1]) : 24000;
-
-      const cleaned = cleanGeminiTtsPcm(rawBytes, inputRate);
-      const downsampled = resamplePcm16Mono(cleaned, inputRate, TARGET_RATE);
-      const durationSec = Number((downsampled.length / 2 / TARGET_RATE).toFixed(3));
-      return { pcm16k: downsampled, durationSec, model };
-    } catch (err) {
-      lastError = redactGeminiSecrets(err instanceof Error ? err.message : String(err));
-      if (/HTTP 401|HTTP 402|HTTP 403/.test(lastError)) throw err;
     }
   }
 
@@ -223,7 +219,7 @@ async function main() {
     for (let idx = 0; idx < ep.scenes.length; idx++) {
       const scene = ep.scenes[idx];
       console.log(`  [scene ${idx + 1}/${ep.scenes.length}] ${scene.id}...`);
-      const { pcm16k, durationSec, model } = await synthesizeScene({
+      const { pcm24k, durationSec, model } = await synthesizeScene({
         apiKey,
         provider,
         text: scene.narrationPt,
@@ -232,7 +228,7 @@ async function main() {
       const startSec = Number(cursorSec.toFixed(3));
       const endSec = Number((cursorSec + durationSec).toFixed(3));
       sceneTimings.push({ id: scene.id, startSec, endSec, durationSec });
-      chunks.push(pcm16k);
+      chunks.push(pcm24k);
       cursorSec = endSec;
 
       if (idx < ep.scenes.length - 1) {
