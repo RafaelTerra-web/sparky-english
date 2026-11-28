@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { claimAudioPlayback, claimAudioSession, releaseAudioPlayback, releaseAudioSession } from "./audio-playback";
+import { claimAudioSession, releaseAudioSession } from "./audio-playback";
+import { sanitizeEltisSpeechText } from "./eltis-gemini-shared";
 
 export type EltisTtsTier = "expressive" | "fast";
 
@@ -72,13 +73,13 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const speechOwnerRef = useRef<object>({});
+  const speechOwnerRef = useRef<object | null>(null);
   const cacheRef = useRef<Map<string, { dataUri: string; model: string }>>(new Map());
-  const cancelledRef = useRef(false);
+  const preparationRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const stop = useCallback(() => {
-    cancelledRef.current = true;
+    preparationRef.current += 1;
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
@@ -89,13 +90,15 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
       a.onended = null;
       a.onerror = null;
       a.pause();
-      a.src = "";
-      releaseAudioPlayback(a);
+      a.removeAttribute("src");
+      releaseAudioSession(a);
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    const speechOwner = speechOwnerRef.current;
+    if (speechOwner) {
+      speechOwnerRef.current = null;
+      releaseAudioSession(speechOwner);
       window.speechSynthesis.cancel();
     }
-    releaseAudioSession(speechOwnerRef.current);
     setSpeakingId(null);
     setLoadingId(null);
   }, []);
@@ -106,18 +109,24 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
 
   const speakWithBrowser = useCallback(
     (id: string, text: string, lang: "pt-BR" | "en-US", rate: number) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      const cleanText = sanitizeEltisSpeechText(text);
+      if (!cleanText || typeof window === "undefined" || !("speechSynthesis" in window)) {
         setSpeakingId(null);
         return;
       }
       const owner = {};
-      speechOwnerRef.current = owner;
-      claimAudioSession(owner, () => {
-        window.speechSynthesis.cancel();
+      const finish = () => {
+        if (speechOwnerRef.current !== owner) return;
+        speechOwnerRef.current = null;
+        releaseAudioSession(owner);
         setSpeakingId(null);
+      };
+      claimAudioSession(owner, () => {
+        if (speechOwnerRef.current !== owner) return;
+        finish();
+        window.speechSynthesis.cancel();
       });
-      window.speechSynthesis.cancel();
-      cancelledRef.current = false;
+      speechOwnerRef.current = owner;
 
       const voices = window.speechSynthesis.getVoices();
       const prefix = lang === "en-US" ? "en" : "pt";
@@ -130,23 +139,16 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
       setModelUsed(lang === "en-US" ? "Web Speech (en-US)" : "Web Speech (pt-BR)");
       setSpeakingId(id);
 
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(cleanText);
       u.lang = lang;
       u.rate = Math.max(0.75, Math.min(1.4, rate));
       if (voice) u.voice = voice;
-      u.onend = () => {
-        releaseAudioSession(owner);
-        setSpeakingId(null);
-      };
-      u.onerror = () => {
-        releaseAudioSession(owner);
-        setSpeakingId(null);
-      };
+      u.onend = finish;
+      u.onerror = finish;
       try {
         window.speechSynthesis.speak(u);
       } catch {
-        releaseAudioSession(owner);
-        setSpeakingId(null);
+        finish();
       }
     },
     [],
@@ -187,9 +189,9 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
           cacheRef.current.set(cacheKey, asset);
           return asset;
         }
-        if (data.reason) setFallbackReason(data.reason);
+        if (data.reason && !signal.aborted) setFallbackReason(data.reason);
       } catch (err) {
-        if ((err as { name?: string })?.name !== "AbortError") {
+        if (!signal.aborted && (err as { name?: string })?.name !== "AbortError") {
           setFallbackReason("network_error");
         }
       }
@@ -205,21 +207,25 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
       usedModel: string,
       fallbackArgs: { text: string; lang: "pt-BR" | "en-US"; rate: number },
     ) => {
-      if (cancelledRef.current) return;
       audioRef.current = audio;
-      claimAudioPlayback(audio);
-
-      audio.onended = () => {
-        releaseAudioPlayback(audio);
-        setSpeakingId(null);
-        if (audioRef.current === audio) audioRef.current = null;
+      const finish = (allowFallback = false) => {
+        if (audioRef.current !== audio) return;
+        const shouldFallback = allowFallback && audio.currentTime < 0.25 && audio.played.length === 0;
+        audioRef.current = null;
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        audio.removeAttribute("src");
+        releaseAudioSession(audio);
+        if (shouldFallback) {
+          speakWithBrowser(id, fallbackArgs.text, fallbackArgs.lang, fallbackArgs.rate);
+        } else {
+          setSpeakingId(null);
+        }
       };
-      audio.onerror = () => {
-        releaseAudioPlayback(audio);
-        if (audioRef.current === audio) audioRef.current = null;
-        setLoadingId(null);
-        speakWithBrowser(id, fallbackArgs.text, fallbackArgs.lang, fallbackArgs.rate);
-      };
+      claimAudioSession(audio, () => finish());
+      audio.onended = () => finish();
+      audio.onerror = () => finish(true);
 
       setLoadingId(null);
       setEngine("gemini");
@@ -229,10 +235,8 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
 
       try {
         await audio.play();
-      } catch {
-        releaseAudioPlayback(audio);
-        if (audioRef.current === audio) audioRef.current = null;
-        speakWithBrowser(id, fallbackArgs.text, fallbackArgs.lang, fallbackArgs.rate);
+      } catch (err) {
+        finish((err as { name?: string })?.name !== "AbortError");
       }
     },
     [speakWithBrowser],
@@ -250,11 +254,14 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
       const modelTier = options?.modelTier ?? "expressive";
       const customApiKey = options?.customApiKey;
 
+      const preparation = ++preparationRef.current;
+      abortControllerRef.current?.abort();
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), 22000);
       abortControllerRef.current = controller;
 
       let localCancelled = false;
+      const canPlay = () => !localCancelled && preparationRef.current === preparation;
       const cancelPrepared = () => {
         localCancelled = true;
         window.clearTimeout(timeoutId);
@@ -271,7 +278,7 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
         abortControllerRef.current = null;
       }
 
-      if (asset && !localCancelled) {
+      if (asset && canPlay()) {
         const audio = new Audio(asset.dataUri);
         audio.preload = "auto";
         audio.playbackRate = Math.max(0.75, Math.min(1.4, rate));
@@ -281,15 +288,14 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
           id,
           engine: "gemini",
           play: async () => {
-            if (localCancelled) return;
+            if (!canPlay()) return;
             stop();
-            cancelledRef.current = false;
             await playReadyAudio(id, audio, asset.model, { text, lang, rate });
           },
           cancel: () => {
             cancelPrepared();
             audio.pause();
-            audio.src = "";
+            audio.removeAttribute("src");
           },
         };
       }
@@ -298,10 +304,8 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
         id,
         engine: "browser",
         play: async () => {
-          if (localCancelled) return;
+          if (!canPlay()) return;
           stop();
-          cancelledRef.current = false;
-          setLoadingId(null);
           speakWithBrowser(id, text, lang, rate);
         },
         cancel: cancelPrepared,
@@ -321,15 +325,9 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
         return;
       }
       stop();
-      cancelledRef.current = false;
       setLoadingId(id);
 
       const prepared = await prepare(id, text, options);
-      if (cancelledRef.current) {
-        prepared.cancel();
-        setLoadingId(null);
-        return;
-      }
       await prepared.play();
     },
     [loadingId, prepare, speakingId, stop],

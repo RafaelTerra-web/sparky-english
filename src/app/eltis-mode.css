@@ -570,6 +570,14 @@
   margin-top: 12px;
 }
 
+.eltis-mode-frame.is-dashboard .eltis-sidebar-actions {
+  margin-top: auto;
+}
+
+.eltis-mode-frame.is-dashboard .eltis-header-prof {
+  margin-inline-start: auto;
+}
+
 .eltis-switch-btn {
   width: 100%;
   min-height: 42px;
@@ -2536,6 +2544,7 @@
 
 .eltis-prof-composer {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 7px;
   padding: 10px 12px;
@@ -2739,15 +2748,25 @@
 }
 
 @media (max-width: 1180px) {
+  .eltis-mode-frame.has-professor-open > .eltis-mobile-nav {
+    display: none;
+  }
+
   .eltis-professor-sidebar {
     position: fixed;
     top: auto;
     right: 12px;
     left: 12px;
-    bottom: 74px;
+    bottom: calc(12px + var(--eltis-kb-offset, 0px));
     width: auto;
     height: min(62dvh, 480px);
+    max-height: calc(100dvh - var(--eltis-kb-offset, 0px) - 24px);
     margin: 0;
+    z-index: 120;
+  }
+
+  .eltis-prof-composer input {
+    font-size: 16px;
   }
 }
 
@@ -2767,6 +2786,19 @@
   }
 
   .eltis-header-prof span {
+    display: none;
+  }
+
+  .eltis-header-prof {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .eltis-header-prof > svg {
+    display: block;
+  }
+
+  .eltis-header-prof > .eltis-prof-dot {
     display: none;
   }
 }
@@ -4541,10 +4573,10 @@ button.eltis-heatmap-cell:hover {
   .eltis-professor-sidebar {
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--eltis-kb-offset, 0px);
     height: min(76dvh, 560px);
+    max-height: calc(100dvh - var(--eltis-kb-offset, 0px) - 12px);
     border-radius: 22px 22px 0 0;
-    z-index: 70;
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
@@ -4954,71 +4986,6 @@ html[data-theme="dark"] {
   animation-delay: 0.42s;
 }
 
-.eltis-prof-legend-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 12px;
-  background: var(--surface-soft);
-  border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-  flex-shrink: 0;
-}
-
-.eltis-prof-legend-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.eltis-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--muted);
-}
-
-.eltis-legend-item i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.eltis-legend-item.is-english {
-  color: var(--hl-en-fg);
-}
-
-.eltis-legend-item.is-english i {
-  background: var(--hl-en-dot);
-}
-
-.eltis-legend-item.is-rule {
-  color: var(--hl-rule-fg);
-}
-
-.eltis-legend-item.is-rule i {
-  background: var(--hl-rule-dot);
-}
-
-.eltis-legend-item.is-trap {
-  color: var(--hl-trap-fg);
-}
-
-.eltis-legend-item.is-trap i {
-  background: var(--hl-trap-dot);
-}
-
-.eltis-legend-item.is-focus {
-  color: var(--accent);
-}
-
-.eltis-legend-item.is-focus i {
-  background: var(--accent);
-}
-
 .eltis-prof-chips button {
   animation: eltisChipPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--chip-idx, 0) * 40ms) both;
   transition: transform 0.14s ease, border-color 0.16s ease, color 0.16s ease;
@@ -5224,6 +5191,428 @@ html[data-theme="dark"] {
   .eltis-axis-bar-fill,
   .eltis-today-step,
   .eltis-today-step.is-next .eltis-step-num {
+    animation: none;
+  }
+}
+
+/* Home 1-2-3 */
+.eltis-dashboard.eltis-home {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  gap: 18px;
+}
+
+.eltis-home .eltis-home-hero {
+  gap: 12px;
+}
+
+.eltis-home-hero h1 {
+  font-size: clamp(22px, 6vw, 28px);
+  line-height: 1.16;
+  font-weight: 750;
+}
+
+.eltis-home-goal {
+  display: grid;
+  gap: 7px;
+}
+
+.eltis-home-goal p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+
+.eltis-home-goal p,
+.eltis-home-reason,
+.eltis-home-hero .eltis-hero-score {
+  color: var(--hero-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.eltis-home-goal p span:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.eltis-home .eltis-home-goal progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hero-text) 22%, transparent);
+}
+
+.eltis-home .eltis-home-goal progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.eltis-home .eltis-home-goal progress::-webkit-progress-value {
+  background: var(--hero-text);
+}
+
+.eltis-home .eltis-home-goal progress::-moz-progress-bar {
+  background: var(--hero-text);
+}
+
+.eltis-home-reason {
+  margin-top: 4px;
+}
+
+.eltis-home-hero .eltis-hero-score {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: -7px;
+  border-top: 1px solid color-mix(in srgb, var(--hero-text) 18%, transparent);
+  border-radius: 0;
+  text-align: start;
+}
+
+.eltis-home-hero .eltis-hero-score strong {
+  color: var(--hero-text);
+}
+
+.eltis-home-hero .eltis-hero-score:focus-visible {
+  outline-color: var(--hero-text);
+  outline-offset: 1px;
+}
+
+.eltis-home-section {
+  min-width: 0;
+}
+
+.eltis-home-section h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.eltis-home-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.eltis-home-list,
+.eltis-home .eltis-axis-list {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eltis-home-list > li + li,
+.eltis-home .is-professor {
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.eltis-home-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--foreground);
+  text-align: start;
+}
+
+.eltis-home-row:active {
+  background: var(--surface-soft);
+}
+
+.eltis-home-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.eltis-home-row-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.eltis-home-row-copy strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.eltis-home-row-copy small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.eltis-home-row > svg,
+.eltis-home-row.is-done {
+  color: var(--muted);
+}
+
+.eltis-home-row > svg {
+  flex-shrink: 0;
+}
+
+.eltis-home-row.is-done > svg {
+  color: var(--success);
+}
+
+.eltis-home-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.eltis-home-tabs button {
+  appearance: none;
+  padding: 0 8px;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.eltis-home-tabs button span {
+  display: block;
+  padding: 4px 8px;
+  border-radius: inherit;
+}
+
+.eltis-home-tabs button[aria-selected="true"] span {
+  color: var(--foreground);
+  background: var(--surface-strong);
+}
+
+.eltis-home-axis-score {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eltis-home-axis .eltis-axis-bar-track {
+  display: block;
+  height: 3px;
+  margin-top: 3px;
+}
+
+.eltis-home-axis .eltis-axis-bar-fill {
+  display: block;
+}
+
+.eltis-home .is-professor {
+  align-self: start;
+}
+
+.eltis-home .is-professor > svg:first-child {
+  color: var(--accent);
+}
+
+/* Score and skill details */
+.eltis-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  width: min(520px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 24px 64px #0005;
+}
+
+.eltis-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: eltisFadeUp 0.2s ease-out both;
+}
+
+.eltis-sheet::backdrop {
+  background: #101914a8;
+  animation: eltisSheetBackdropIn 0.2s ease-out both;
+}
+
+.eltis-sheet-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px 8px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.eltis-sheet-header h2 {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.eltis-sheet-header button {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.eltis-sheet-header button:active {
+  background: var(--surface-soft);
+}
+
+.eltis-sheet-handle {
+  display: none;
+}
+
+.eltis-sheet-body {
+  display: grid;
+  gap: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px 20px;
+}
+
+.eltis-sheet-score-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.eltis-sheet-score-heading strong {
+  color: var(--foreground);
+  font-size: 32px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.eltis-sheet .eltis-scale-labels,
+.eltis-sheet .eltis-scale-ticks,
+.eltis-sheet-note {
+  color: var(--muted);
+}
+
+.eltis-sheet .eltis-scale-labels strong,
+.eltis-sheet .eltis-scale-ticks .is-target {
+  color: var(--foreground);
+}
+
+.eltis-sheet .eltis-scale-track {
+  background: var(--surface-strong);
+}
+
+.eltis-sheet .eltis-scale-marker {
+  transform: translateX(-50%);
+}
+
+.eltis-sheet .eltis-scale-marker.is-baseline {
+  background: var(--muted);
+}
+
+.eltis-sheet .eltis-scale-marker.is-l5 {
+  background: var(--foreground);
+}
+
+.eltis-sheet-levels > li {
+  padding-block: 9px;
+}
+
+.eltis-sheet-levels .eltis-band-top span {
+  flex-shrink: 0;
+}
+
+.eltis-sheet-note {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.eltis-sheet-levels .eltis-sheet-note {
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.eltis-sheet-train {
+  justify-content: center;
+  min-height: 44px;
+}
+
+@keyframes eltisSheetBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 700px) {
+  .eltis-dashboard.eltis-home {
+    gap: 12px;
+  }
+
+  .eltis-home .eltis-home-hero {
+    gap: 9px;
+  }
+
+  .eltis-home .eltis-hero-actions {
+    display: block;
+  }
+
+  .eltis-sheet {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
+    margin: 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .eltis-sheet[open] {
+    animation: eltisProfSheetUp 0.24s ease-out both;
+  }
+
+  .eltis-sheet-header {
+    position: relative;
+    padding-top: 17px;
+  }
+
+  .eltis-sheet-handle {
+    display: block;
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 32px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--line);
+  }
+
+  .eltis-sheet-body {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eltis-sheet[open],
+  .eltis-sheet::backdrop {
     animation: none;
   }
 }

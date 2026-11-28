@@ -16,6 +16,7 @@ export function PedagogicalText({
   stepDelayMs = 155,
   maxHighlights = 8,
   defaultTone,
+  excludeTones,
   replayKey = 0,
   activeHighlightIndex,
   onSelectHighlight,
@@ -27,6 +28,7 @@ export function PedagogicalText({
   stepDelayMs?: number;
   maxHighlights?: number;
   defaultTone?: PedagogicalHighlightTone;
+  excludeTones?: readonly PedagogicalHighlightTone[];
   replayKey?: number;
   activeHighlightIndex?: number | null;
   onSelectHighlight?: (index: number) => void;
@@ -43,8 +45,8 @@ export function PedagogicalText({
   }, []);
 
   const segments = useMemo(
-    () => tokenizePedagogicalText(text, highlights, { maxHighlights, defaultTone }),
-    [text, highlights, maxHighlights, defaultTone],
+    () => tokenizePedagogicalText(text, highlights, { maxHighlights, defaultTone, excludeTones }),
+    [text, highlights, maxHighlights, defaultTone, excludeTones],
   );
 
   return (

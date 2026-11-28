@@ -26,15 +26,15 @@ import type { EltisCoachItem, EltisProfessorPrefs, EltisTab } from "@/lib/eltis-
 import type { EltisTutorDirector, EltisTutorResponse } from "@/lib/eltis-gemini-shared";
 import {
   extractHighlightedTakeaways,
-  HIGHLIGHT_TONE_META,
   tokenizePedagogicalText,
   type PedagogicalHighlightCue,
 } from "@/lib/eltis-pedagogical-highlighter";
-import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
+import { PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
 
 const INTRO_MESSAGE_ID = "eltis-prof-intro";
 const TYPING_STAGES = ["digitando…", "organizando o exemplo…", "marcando palavras-chave…"] as const;
-const LEGEND_TONES = ["english", "rule", "trap", "focus"] as const;
+const CHAT_EXCLUDED_TONES = ["english"] as const;
+const STUDY_START_QUESTION = "Por onde devo começar meu estudo hoje?";
 
 type ChatEntry = {
   id: string;
@@ -48,7 +48,7 @@ type ChatEntry = {
 };
 
 const GENERAL_CHIPS = [
-  { label: "Por onde começo?", q: "Por onde devo começar hoje para ir de 652 ao Nível 5?" },
+  { label: "Por onde começo?", q: STUDY_START_QUESTION },
   { label: "Despite vs Although", q: "Qual a diferença entre despite e although?" },
   { label: "Fazer simulado", q: "Quero testar meu nível em um simulado rápido agora." },
   { label: "Ir ao App Padrão", q: "Quero praticar músicas ou verbos no app tradicional." },
@@ -127,6 +127,7 @@ export function EltisProfessorSidebar({
   const [micLang, setMicLang] = useState<"pt-BR" | "en-US">("pt-BR");
   const [replayMap, setReplayMap] = useState<Record<string, number>>({});
   const [activePulse, setActivePulse] = useState<{ msgId: string; hlIndex: number } | null>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
@@ -148,6 +149,26 @@ export function EltisProfessorSidebar({
 
   useEffect(() => {
     openRef.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    const sidebar = sidebarRef.current;
+    const viewport = window.visualViewport;
+    if (!open || !sidebar || !viewport) return;
+
+    const updateKeyboardOffset = () => {
+      const offset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      sidebar.style.setProperty("--eltis-kb-offset", `${offset}px`);
+    };
+
+    updateKeyboardOffset();
+    viewport.addEventListener("resize", updateKeyboardOffset);
+    viewport.addEventListener("scroll", updateKeyboardOffset);
+    return () => {
+      viewport.removeEventListener("resize", updateKeyboardOffset);
+      viewport.removeEventListener("scroll", updateKeyboardOffset);
+      sidebar.style.removeProperty("--eltis-kb-offset");
+    };
   }, [open]);
 
   useEffect(() => {
@@ -330,7 +351,7 @@ export function EltisProfessorSidebar({
     };
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
-      setInput("Por onde devo começar hoje para ir de 652 ao Nível 5?");
+      setInput(STUDY_START_QUESTION);
       return;
     }
     const rec = new SR();
@@ -378,6 +399,7 @@ export function EltisProfessorSidebar({
 
   return (
     <aside
+      ref={sidebarRef}
       className="eltis-professor-sidebar"
       aria-label={localizeAttribute(`${persona.name} ao vivo`)}
       data-professor-mascot={mascot}
@@ -475,17 +497,6 @@ export function EltisProfessorSidebar({
         </div>
       )}
 
-      {!examActive && (
-        <div className="eltis-prof-legend-bar" aria-label={localizeAttribute("Cores dos marcadores de estudo")}>
-          {LEGEND_TONES.map((tone) => (
-            <span key={tone} className={`eltis-legend-item is-${tone}`}>
-              <i aria-hidden="true" />
-              {t(HIGHLIGHT_TONE_META[tone].shortPt)}
-            </span>
-          ))}
-        </div>
-      )}
-
       {currentItem && !examActive && (
         <div className="eltis-prof-context-bar">
           <span className="eltis-prof-context-dot" aria-hidden="true" />
@@ -518,7 +529,10 @@ export function EltisProfessorSidebar({
           const takeaways =
             m.role === "tutor" && m.id !== INTRO_MESSAGE_ID
               ? extractHighlightedTakeaways(
-                  tokenizePedagogicalText(resolvedSupportMsg, m.highlights, { maxHighlights: 8 }),
+                  tokenizePedagogicalText(resolvedSupportMsg, m.highlights, {
+                    maxHighlights: 8,
+                    excludeTones: CHAT_EXCLUDED_TONES,
+                  }),
                   5,
                 )
               : [];
@@ -575,6 +589,7 @@ export function EltisProfessorSidebar({
                       <PedagogicalText
                         text={resolvedSupportMsg}
                         highlights={m.highlights}
+                        excludeTones={CHAT_EXCLUDED_TONES}
                         animated
                         baseDelayMs={130}
                         stepDelayMs={145}
@@ -608,6 +623,7 @@ export function EltisProfessorSidebar({
                           <strong>{t("Para lembrar:")}</strong>{" "}
                           <PedagogicalText
                             text={supportT(m.memoryRule)}
+                            excludeTones={CHAT_EXCLUDED_TONES}
                             animated
                             baseDelayMs={420}
                             stepDelayMs={110}
@@ -620,9 +636,7 @@ export function EltisProfessorSidebar({
 
                     {m.englishExample && (
                       <div className={speakingEx ? "eltis-prof-example is-playing-example" : "eltis-prof-example"}>
-                        <span lang="en">
-                          <EnglishSignalText text={targetText(m.englishExample)} showSignals />
-                        </span>
+                        <span lang="en">{targetText(m.englishExample)}</span>
                         <button
                           type="button"
                           onClick={() =>

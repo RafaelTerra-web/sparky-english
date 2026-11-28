@@ -12,16 +12,6 @@ export type PedagogicalSegment = {
   highlightIndex?: number;
 };
 
-export const HIGHLIGHT_TONE_META: Record<
-  PedagogicalHighlightTone,
-  { labelPt: string; shortPt: string }
-> = {
-  english: { labelPt: "Inglês / Estrutura", shortPt: "Inglês" },
-  rule: { labelPt: "Regra / Pista", shortPt: "Regra" },
-  trap: { labelPt: "Armadilha", shortPt: "Alerta" },
-  focus: { labelPt: "Foco de Estudo", shortPt: "Foco" },
-};
-
 const VALID_TONES = new Set<PedagogicalHighlightTone>(["english", "rule", "trap", "focus"]);
 
 export function sanitizePedagogicalHighlights(raw: unknown): PedagogicalHighlightCue[] | undefined {
@@ -61,7 +51,7 @@ const BUILTIN_PATTERNS: Array<{ pattern: RegExp; tone: PedagogicalHighlightTone;
   // Core grammar & English structural terms
   {
     pattern:
-      /\b(Past Perfect|Present Perfect|Future Perfect|Passive Voice|Reported Speech|Zero Conditional|First Conditional|Second Conditional|Third Conditional|Mixed Conditional|Modal Verbs?|Relative Clauses?|Subject[- ]Verb Agreement|Despite|Although|Even though|In spite of|However|Whereas|Nevertheless|Unless|Rather than|Neither\s+[^\s,.]{1,18}\s+nor\b|Either\s+[^\s,.]{1,18}\s+or\b|Not only\b|Had \+ (?:sujeito \+ )?particípio|had \+ V3|used to|would rather|should have|could have|must have|flat fee|per hour|less than|greater than|twice|the catch is|substantivo\/-ing|sujeito \+ verbo|verbo conjugado|voz passiva|discurso indireto|inversão condicional|ordem invertida)\b/gi,
+      /\b(Past Perfect|Present Perfect|Future Perfect|Passive Voice|Reported Speech|Zero Conditional|First Conditional|Second Conditional|Third Conditional|Mixed Conditional|Modal Verbs?|Relative Clauses?|Subject[- ]Verb Agreement|Despite|Although|Even though|In spite of|However|Whereas|Nevertheless|Unless|Rather than|Neither\s+[^\s,.]{1,18}\s+nor\b|Either\s+[^\s,.]{1,18}\s+or\b|Not only\b|Had \+ (?:sujeito \+ )?particípio|had \+ V3|used to|would rather|should have|could have|must have|flat fee|per hour|less than|greater than|twice|the catch is)\b/gi,
     tone: "english",
     priority: 85,
   },
@@ -72,10 +62,10 @@ const BUILTIN_PATTERNS: Array<{ pattern: RegExp; tone: PedagogicalHighlightTone;
     tone: "trap",
     priority: 80,
   },
-  // Golden rules, clues, score targets & strategic logic
+  // Golden rules, clues & strategic logic
   {
     pattern:
-      /\b(Nível [1-5]|Level [1-5]|704\+|704[–-]800|652(?:\s*pontos|\s*pts)?|regra(?:s)? de ouro|pista(?:-chave)?|evidência(?:s)?|sujeito real|concorda sempre|mais próximo|corte mentalmente|ponto real|entrelinhas|inferência(?:s)?|contexto|resposta certa|resposta correta|elimine|2x|1x|0\.80|\+\d+\s*pts?)\b/gi,
+      /\b(substantivo\/-ing|sujeito \+ verbo|verbo conjugado|voz passiva|discurso indireto|inversão condicional|ordem invertida|regra(?:s)? de ouro|pista(?:-chave)?|evidência(?:s)?|sujeito real|concorda sempre|mais próximo|corte mentalmente|ponto real|entrelinhas|inferência(?:s)?|contexto|resposta certa|resposta correta|elimine|2x|1x|0\.80)\b/gi,
     tone: "rule",
     priority: 74,
   },
@@ -113,7 +103,11 @@ function isWordBoundaryOk(text: string, start: number, end: number): boolean {
 export function tokenizePedagogicalText(
   text: string,
   explicitHighlights?: PedagogicalHighlightCue[],
-  options?: { maxHighlights?: number; defaultTone?: PedagogicalHighlightTone },
+  options?: {
+    maxHighlights?: number;
+    defaultTone?: PedagogicalHighlightTone;
+    excludeTones?: readonly PedagogicalHighlightTone[];
+  },
 ): PedagogicalSegment[] {
   if (!text) return [];
   const maxHighlights = options?.maxHighlights ?? 8;
@@ -122,6 +116,7 @@ export function tokenizePedagogicalText(
   // 1. Explicit AI/curated highlights (highest priority)
   if (explicitHighlights && explicitHighlights.length > 0) {
     for (const cue of explicitHighlights) {
+      if (options?.excludeTones?.includes(cue.tone)) continue;
       const clean = cue.phrase.trim();
       if (clean.length < 2) continue;
       const re = new RegExp(escapeRegex(clean), "gi");
@@ -139,14 +134,15 @@ export function tokenizePedagogicalText(
 
   // 2. Deterministic pedagogical patterns
   for (const rule of BUILTIN_PATTERNS) {
+    const effectiveTone =
+      options?.defaultTone === "trap" && rule.tone === "rule" ? "trap" : rule.tone;
+    if (options?.excludeTones?.includes(effectiveTone)) continue;
     rule.pattern.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = rule.pattern.exec(text)) !== null) {
       const start = m.index;
       const end = start + m[0].length;
       if (end <= start) break;
-      const effectiveTone =
-        options?.defaultTone === "trap" && rule.tone === "rule" ? "trap" : rule.tone;
       candidates.push({ start, end, tone: effectiveTone, priority: rule.priority });
     }
   }

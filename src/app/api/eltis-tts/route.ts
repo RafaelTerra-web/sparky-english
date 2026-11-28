@@ -6,21 +6,10 @@ import {
   pcm16ToWav,
   redactGeminiSecrets,
   resolveGeminiEndpoint,
+  sanitizeEltisSpeechText,
 } from "@/lib/eltis-gemini-shared";
 
 const headers = { "Cache-Control": "private, no-store" };
-
-function sanitizeForSpeech(input: string): string {
-  return input
-    .replace(/→/g, " para ")
-    .replace(/−(\d)/g, " menos $1 ")
-    .replace(/÷/g, " dividido por ")
-    .replace(/×/g, " vezes ")
-    .replace(/ELTiS/g, "Eltis")
-    .replace(/[*_`#]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) {
@@ -41,7 +30,8 @@ export async function POST(request: NextRequest) {
     };
 
     const rawText = typeof body.text === "string" ? body.text.trim().slice(0, 1400) : "";
-    if (!rawText) {
+    const cleanScript = sanitizeEltisSpeechText(rawText);
+    if (!cleanScript) {
       return NextResponse.json({ error: "Texto vazio." }, { status: 400, headers });
     }
 
@@ -59,15 +49,6 @@ export async function POST(request: NextRequest) {
       body.modelTier === "fast"
         ? ["gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts", "gemini-3.8-flash-tts"]
         : ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview"];
-
-    const cleanScript = sanitizeForSpeech(rawText);
-    const isPinky = body.mascot === "pinky";
-    const spokenPrompt =
-      lang === "en-US"
-        ? `You are an encouraging American English teacher. Read only the script cleanly in natural American English at a steady conversational pace:\n<speech>${cleanScript}</speech>`
-        : isPinky
-          ? `Você é a Professora Pinky, uma professora brasileira calorosa e clara preparando a aluna para a prova ELTiS. Leia exatamente o roteiro em português brasileiro natural, mantendo termos em inglês com pronúncia clara e sem comentários extras:\n<speech>${cleanScript}</speech>`
-          : `Você é o Professor Sparky, um professor brasileiro caloroso e claro preparando a aluna para a prova ELTiS. Leia exatamente o roteiro em português brasileiro natural, mantendo termos em inglês com pronúncia clara e sem comentários extras:\n<speech>${cleanScript}</speech>`;
 
     let lastStatus = 0;
     let lastReason = "empty_audio_payload";
@@ -93,7 +74,7 @@ export async function POST(request: NextRequest) {
           },
           signal: AbortSignal.timeout(45000),
           body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: spokenPrompt }] }],
+            contents: [{ role: "user", parts: [{ text: cleanScript }] }],
             generationConfig,
           }),
         });
@@ -119,6 +100,7 @@ export async function POST(request: NextRequest) {
         if (!inline?.data) continue;
 
         const rawBytes = Buffer.from(inline.data, "base64");
+        if (rawBytes.length === 0) continue;
         const mime = inline.mimeType || "audio/L16;rate=24000";
         let outBuffer: Buffer = rawBytes;
         let outMime = mime;

@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { readSession, sameOrigin, SESSION_COOKIE } from "@/lib/auth-session";
+import { ANA_OFFICIAL_BASELINE, ELTIS_AXIS_META } from "@/lib/eltis-coach-state";
 import {
   buildLocalEltisTutorResponse,
   redactGeminiSecrets,
   resolveGeminiEndpoint,
   sanitizeEltisDirector,
   sanitizePedagogicalHighlights,
+  sanitizeTutorAnswer,
   type EltisTutorContext,
   type EltisTutorResponse,
 } from "@/lib/eltis-gemini-shared";
@@ -59,6 +61,13 @@ export async function POST(request: NextRequest) {
 
     if (apiKey) {
       const ctx = body.context ?? {};
+      const studyAxes = Array.isArray(ctx.weakestAxes)
+        ? ctx.weakestAxes.map((axis) => ELTIS_AXIS_META[axis]?.labelPt).filter(Boolean).join(", ")
+        : "";
+      const asksAboutProgress = /(?:^|[^\p{L}])(?:notas?|pontuaç(?:ão|ões)|pontos?|níve(?:l|is)|progresso|plano)(?=$|[^\p{L}])/iu.test(question);
+      const progressContext = asksAboutProgress
+        ? `\nDados para responder se a pergunta precisar deles: nota estimada ${ctx.projectedOverall ?? ANA_OFFICIAL_BASELINE.overall}. Meta de estudo: nível ${ANA_OFFICIAL_BASELINE.targetLevel} (${ANA_OFFICIAL_BASELINE.targetScore} pontos).`
+        : "";
       const recentHistory = Array.isArray(body.history)
         ? body.history
             .slice(-6)
@@ -72,11 +81,14 @@ export async function POST(request: NextRequest) {
         : "";
 
       const prompt = `Você é ${isPinky ? "a" : "o"} ${professorTitle}, ${professorRole} da estudante Ana Beatriz no Sparky English.
-Situação atual nos estudos: Nota estimada ${ctx.projectedOverall ?? 652} (Nível 3, boletim de referência 652). Meta: atingir o Nível 5 (704–800 pontos).
-Habilidades com maior ganho potencial agora: ${(ctx.weakestAxes ?? ["grammar", "inferential"]).join(", ")}. Aba atual: ${ctx.currentTab ?? "dashboard"}.${itemContext}
+Contexto interno (use só para escolher exemplos e o treino; não cite na resposta):
+Habilidades a praticar: ${studyAxes || "Gramática e leitura nas entrelinhas"}. Aba atual: ${ctx.currentTab ?? "dashboard"}.${progressContext}${itemContext}
 ${recentHistory ? `\nHistórico recente:\n${recentHistory}\n` : ""}
 Regras de comunicação e didática:
 - Fale como ${professorTone} em português do Brasil (2 a 4 frases, sem listas ou markdown para soar natural quando lido em voz alta).
+- Responda direto à dúvida, sem se reapresentar nem repetir informações.
+- Só mencione nota, pontos, 652, 704, Nível 5, potencial de ganho ou maior ganho se a estudante perguntar explicitamente sobre nota, nível, progresso ou plano.
+- Use texto falado, sem rótulos de tom, instruções de narração ou direções de cena.
 - NUNCA mencione modelos de inteligência artificial, APIs, vozes neurais, código, JSON ou bastidores do sistema.
 - Explique sempre o PORQUÊ da regra com clareza e alerte quando houver armadilha de tradução literal do português.
 - Sempre que fizer sentido encaminhar o aluno para praticar no app, preencha o campo "director" com o destino exato e um "actionLabel" claro com verbo de ação (ex: "Treinar Gramática agora", "Iniciar simulado rápido", "Abrir lição de Past Perfect").
@@ -97,7 +109,7 @@ Responda EXCLUSIVAMENTE em JSON válido neste formato exato:
   "englishExample": "Opcional: 1 frase curta em inglês exemplificando a regra",
   "memoryRule": "Opcional: regra de bolso em 1 linha curta para memorizar (máx 72 chars)",
   "highlights": [
-    { "phrase": "trecho exato que aparece em answer para marcar com cor", "tone": "english | rule | trap | focus" }
+    { "phrase": "trecho exato que aparece em answer para marcar com cor", "tone": "rule | trap | focus" }
   ],
   "director": {
     "openTab": "dashboard | drills | exam | strategy (opcional)",
@@ -112,7 +124,7 @@ Responda EXCLUSIVAMENTE em JSON válido neste formato exato:
     "highlightRule": "Título curto da regra (opcional)"
   }
 }
-Em "highlights", selecione de 3 a 6 palavras ou expressões-chave EXATAS que aparecem em "answer" (use "english" para termos/estruturas em inglês, "rule" para a regra principal ou pista, "trap" para alertas/pegadinhas e "focus" para habilidades/seções).
+Em "highlights", selecione de 3 a 6 palavras ou expressões-chave EXATAS que aparecem em "answer" (use "rule" para a regra principal ou pista, "trap" para alertas/pegadinhas e "focus" para habilidades/seções). Deixe exemplos e termos em inglês sem marcação.
 
 Pergunta do aluno: ${question}`;
 
@@ -149,19 +161,22 @@ Pergunta do aluno: ${question}`;
                   highlights?: unknown;
                   director?: unknown;
                 };
-                if (typeof parsed.answer === "string" && parsed.answer.trim()) {
+                const answer = typeof parsed.answer === "string" ? sanitizeTutorAnswer(parsed.answer) : "";
+                if (answer) {
+                  const memoryRule = typeof parsed.memoryRule === "string"
+                    ? sanitizeTutorAnswer(parsed.memoryRule).slice(0, 96)
+                    : "";
                   return NextResponse.json(
                     {
-                      answer: parsed.answer.trim(),
+                      answer,
                       englishExample:
                         typeof parsed.englishExample === "string" && parsed.englishExample.trim()
                           ? parsed.englishExample.trim()
                           : undefined,
-                      memoryRule:
-                        typeof parsed.memoryRule === "string" && parsed.memoryRule.trim()
-                          ? parsed.memoryRule.trim().slice(0, 96)
-                          : undefined,
-                      highlights: sanitizePedagogicalHighlights(parsed.highlights),
+                      memoryRule: memoryRule || undefined,
+                      highlights: sanitizePedagogicalHighlights(parsed.highlights)?.filter(
+                        ({ phrase, tone }) => tone !== "english" && answer.includes(phrase),
+                      ),
                       director: sanitizeEltisDirector(parsed.director),
                       source: model,
                     } satisfies EltisTutorResponse,

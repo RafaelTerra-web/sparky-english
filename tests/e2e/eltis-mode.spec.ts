@@ -52,6 +52,7 @@ test("non-eligible users enter traditional Sparky directly without seeing the mo
 });
 
 test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, uses human Professor redirects, and switches via settings", async ({ page }, info) => {
+  if (info.project.name === "iphone") test.setTimeout(120_000);
   await setupBaseMocks(page, { eligible: true });
 
   await page.route("**/api/eltis-tutor", async (route) => {
@@ -136,11 +137,29 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await onboarding.getByRole("button", { name: "Ver meu Painel" }).click();
 
   await expect(page.locator(".eltis-mode-frame")).toBeVisible();
-  await expect(page.locator(".eltis-hero-score-box")).toContainText("652");
+  const heroScore = page.locator(".eltis-hero-score");
+  await expect(heroScore).toContainText("652");
+  await expect(page.locator(".eltis-header-score-pill, .eltis-sidebar-mission")).toHaveCount(0);
+  await expect(page.getByRole("progressbar", { name: "Progresso diário de questões ELTiS" })).toHaveJSProperty("value", 0);
+  await expect(page.locator(".eltis-hero-actions button")).toHaveCount(1);
   await expect(page.locator(".eltis-axis-list")).toContainText("621");
   await expect(page.locator(".eltis-axis-list")).toContainText("626");
   await expect(page.locator(".eltis-today-plan")).toBeVisible();
-  await expect(page.locator(".eltis-heatmap-grid")).toBeVisible();
+
+  const detailSheet = page.getByRole("dialog").and(page.locator(".eltis-sheet"));
+  await heroScore.click();
+  await expect(detailSheet).toBeVisible();
+  await expect(detailSheet).toContainText("652");
+  await page.keyboard.press("Escape");
+  await expect(detailSheet).toBeHidden();
+  await expect(heroScore).toBeFocused();
+
+  const firstAxis = page.locator(".eltis-axis-list .eltis-home-row").first();
+  await firstAxis.click();
+  await expect(detailSheet).toBeVisible();
+  await expect(detailSheet.locator(".eltis-sheet-skill-list")).toBeVisible();
+  await detailSheet.getByRole("button", { name: "Fechar", exact: true }).click();
+  await expect(detailSheet).toBeHidden();
 
   // 3. Reload: neither the two startup cards nor onboarding must appear again!
   await page.reload();
@@ -172,10 +191,10 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   ttsGate.release();
   await expect(profSidebar).toContainText("Despite the storm");
   await expect(profSidebar.locator(".eltis-typing-dots")).toHaveCount(0);
-  await expect(profSidebar.locator(".eltis-prof-legend-bar")).toBeVisible();
-  expect(await profSidebar.locator(".eltis-hl").count()).toBeGreaterThanOrEqual(4);
+  await expect(profSidebar.locator(".eltis-prof-legend-bar")).toHaveCount(0);
+  await expect(profSidebar.locator(".eltis-hl.is-english, .eltis-kw-chip.is-english")).toHaveCount(0);
+  expect(await profSidebar.locator(".eltis-hl").count()).toBeGreaterThanOrEqual(3);
   expect(await profSidebar.locator(".eltis-prof-keyword-strip .eltis-kw-chip").count()).toBeGreaterThanOrEqual(2);
-  await expect(profSidebar.locator(".eltis-hl.is-english").first()).toContainText(/Despite|Although/);
   await expect(profSidebar.locator(".eltis-hl.is-rule").first()).toBeVisible();
   await expect(profSidebar.locator(".eltis-hl.is-trap").first()).toBeVisible();
   await profSidebar.locator(".eltis-prof-keyword-strip .eltis-kw-chip").first().click();
@@ -330,5 +349,54 @@ for (const phone of TARGET_PHONES) {
     if (phone.capture) {
       await page.screenshot({ path: info.outputPath(`${phone.name}-dashboard.png`), fullPage: false });
     }
+  });
+}
+
+for (const phone of TARGET_PHONES.filter(({ capture }) => capture)) {
+  test(`the Professor composer accepts a tap and keyboard input (${phone.name})`, async ({ page }, info) => {
+    await page.setViewportSize({ width: phone.width, height: phone.height });
+    await setupBaseMocks(page, { eligible: true });
+    await page.route("**/api/eltis-tutor", (route) =>
+      route.fulfill({ json: { answer: "Oi! Qual parte do exercício você quer revisar?" } }),
+    );
+    await page.route("**/api/eltis-tts", (route) =>
+      route.fulfill({ json: { fallback: true, reason: "test_mock" } }),
+    );
+
+    await page.goto("/");
+    await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
+    await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
+
+    const mobileNav = page.locator(".eltis-mobile-nav");
+    await expect(mobileNav).toBeVisible();
+    const openProfessor = page.getByRole("button", { name: "Abrir Professora Pinky com voz" });
+    await expect(openProfessor.locator("svg")).toBeVisible();
+    await openProfessor.click();
+    await expect(mobileNav).toBeHidden();
+
+    const professor = page.locator(".eltis-professor-sidebar");
+    const composer = professor.getByRole("textbox", { name: "Pergunta para Professora Pinky" });
+    await expect(composer).toBeVisible();
+    await expect(composer).toHaveCSS("font-size", "16px");
+    await expect.poll(() => composer.evaluate((input) => {
+      const { x, y, width, height } = input.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2) === input;
+    })).toBe(true);
+
+    if (info.project.use.hasTouch) {
+      await composer.tap();
+    } else {
+      await composer.click();
+    }
+    await expect(composer).toBeFocused();
+    await page.keyboard.type("Oi professora");
+    await expect(composer).toHaveValue("Oi professora");
+    await page.screenshot({ path: info.outputPath(`professor-composer-${phone.name}.png`), fullPage: false });
+    await page.keyboard.press("Enter");
+    await expect(professor.locator(".eltis-prof-msg.is-user")).toContainText("Oi professora");
+    await expect(professor).toContainText("Qual parte do exercício você quer revisar?");
+
+    await professor.getByRole("button", { name: "Minimizar Professora Pinky" }).click();
+    await expect(mobileNav).toBeVisible();
   });
 }

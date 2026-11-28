@@ -32,6 +32,8 @@ import {
   redactGeminiSecrets,
   resolveGeminiEndpoint,
   sanitizeEltisDirector,
+  sanitizeEltisSpeechText,
+  sanitizeTutorAnswer,
 } from "../src/lib/eltis-gemini-shared.ts";
 import { getProfessorPersona } from "../src/lib/eltis-professor-persona.ts";
 import {
@@ -245,6 +247,13 @@ test("pedagogical highlighter colors keywords without altering source text", () 
   assert.equal(highlighted.find((s) => s.text === "sujeito + verbo")?.tone, "rule");
   assert.equal(highlighted.find((s) => s.text === "armadilha")?.tone, "trap");
 
+  const chatSegments = tokenizePedagogicalText(sample, explicit, { excludeTones: ["english"] });
+  assert.equal(chatSegments.map((segment) => segment.text).join(""), sample);
+  assert.ok(chatSegments.every((segment) => segment.tone !== "english"));
+  assert.equal(chatSegments.find((segment) => segment.text === "substantivo/-ing")?.tone, "rule");
+  const scoreText = "Nota 652, meta 704+, Nível 5";
+  assert.deepEqual(tokenizePedagogicalText(scoreText), [{ text: scoreText }]);
+
   const takeaways = extractHighlightedTakeaways(segments, 4);
   assert.equal(takeaways.length, 4);
   assert.ok(takeaways.every((t) => !t.label.startsWith("'") && !t.label.endsWith("'")));
@@ -258,5 +267,34 @@ test("pedagogical highlighter colors keywords without altering source text", () 
   assert.ok(localDespite.highlights && localDespite.highlights.length >= 4);
   for (const h of localDespite.highlights) {
     assert.ok(localDespite.answer.toLowerCase().includes(h.phrase.toLowerCase()), h.phrase);
+  }
+});
+
+test("Professor strips stage directions from chat and the spoken script", () => {
+  const scripted = "[sorrindo] Olá, Ana! *pausa*\nTom: acolhedor\nLeia com calma\nInstrução: devagar";
+  assert.equal(sanitizeTutorAnswer(scripted), "Olá, Ana!");
+  assert.equal(sanitizeEltisSpeechText(scripted), "Olá, Ana!");
+  assert.equal(sanitizeEltisSpeechText("ELTiS → 2 × 3"), "Eltis para 2 vezes 3");
+});
+
+test("local Professor gives study advice without repeating the score or target level", () => {
+  const questions = [
+    "Qual a diferença entre despite e although?",
+    "Como melhorar na leitura nas entrelinhas?",
+    "Como uso o Past Perfect?",
+    "Por onde devo começar meu estudo hoje?",
+    "Pode me ajudar?",
+  ];
+
+  for (const question of questions) {
+    const reply = buildLocalEltisTutorResponse(question);
+    assert.doesNotMatch(
+      [reply.answer, reply.memoryRule].join(" "),
+      /\b(?:652|704|nível 5|potencial de ganho|maior ganho)\b/i,
+    );
+    for (const cue of reply.highlights ?? []) {
+      assert.ok(reply.answer.includes(cue.phrase), cue.phrase);
+      assert.ok(["rule", "trap", "focus"].includes(cue.tone), cue.tone);
+    }
   }
 });

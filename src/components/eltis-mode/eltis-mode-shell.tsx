@@ -201,6 +201,7 @@ export function EltisModeShell({
       className={[
         "app-frame",
         "eltis-mode-frame",
+        tab === "dashboard" ? "is-dashboard" : "",
         professorOpen ? "has-professor-open" : "",
         onboardingActive ? "is-onboarding" : "",
       ]
@@ -238,18 +239,20 @@ export function EltisModeShell({
           ))}
         </nav>
 
-        <div className="eltis-sidebar-mission">
-          <div className="eltis-sidebar-mascot">
-            <MascotFigure mascot={mascot} equipped={equipped} size="small" decorative />
+        {tab !== "dashboard" && (
+          <div className="eltis-sidebar-mission">
+            <div className="eltis-sidebar-mascot">
+              <MascotFigure mascot={mascot} equipped={equipped} size="small" decorative />
+            </div>
+            <div>
+              <span className="eyebrow">{t("META NÍVEL 5")}</span>
+              <strong>{projected.projectedOverall} / 704+</strong>
+              <small>
+                Level {projected.projectedLevel} · {userName}
+              </small>
+            </div>
           </div>
-          <div>
-            <span className="eyebrow">{t("META NÍVEL 5")}</span>
-            <strong>{projected.projectedOverall} / 704+</strong>
-            <small>
-              Level {projected.projectedLevel} · {userName}
-            </small>
-          </div>
-        </div>
+        )}
 
         <div className="eltis-sidebar-actions">
           <button
@@ -295,11 +298,13 @@ export function EltisModeShell({
               </div>
             </div>
 
-            <span className="eltis-header-score-pill">
-              <Target size={15} aria-hidden="true" />
-              <strong>{projected.projectedOverall}</strong>
-              <span>/ 704+</span>
-            </span>
+            {tab !== "dashboard" && (
+              <span className="eltis-header-score-pill">
+                <Target size={15} aria-hidden="true" />
+                <strong>{projected.projectedOverall}</strong>
+                <span>/ 704+</span>
+              </span>
+            )}
 
             <button
               type="button"
