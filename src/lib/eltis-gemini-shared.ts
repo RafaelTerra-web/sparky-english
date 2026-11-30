@@ -345,16 +345,16 @@ export function buildLocalEltisTutorResponse(
   ) {
     return {
       answer:
-        "Preparei aulas visuais curtas mostrando exatamente o que é cobrado em cada parte da prova e o passo a passo para resolver sem cair nas pegadinhas. Vale começar pelo Mapa da Prova ou ir direto para a seção que você quer destravar!",
-      memoryRule: "Assista à aula da seção → Pratique no treino indicado logo abaixo",
+        "Em Aulas, escolha Reading para gramática e interpretação ou Listening para praticar com exemplos falados. Cada tópico tem uma explicação e exercícios. Para ver o formato do exame, abra Vídeos de apoio.",
+      memoryRule: "Estude o exemplo e pratique no exercício do mesmo tópico",
       highlights: [
-        { phrase: "passo a passo", tone: "rule" },
-        { phrase: "pegadinhas", tone: "trap" },
-        { phrase: "Mapa da Prova", tone: "focus" },
+        { phrase: "Reading", tone: "rule" },
+        { phrase: "Listening", tone: "rule" },
+        { phrase: "Vídeos de apoio", tone: "focus" },
       ],
       director: {
         openTab: "lessons",
-        actionLabel: "Assistir aulas da Pinky",
+        actionLabel: "Abrir aulas de inglês",
         highlightRule: "Aulas do ELTiS 2.0",
       },
       source: "tutor",

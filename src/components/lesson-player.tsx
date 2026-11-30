@@ -14,6 +14,7 @@ import { challengeLimit, challengeScore, activeClockNow, readPersonalRecord, typ
 import { t, supportT, getSupportLocale, useSupportLanguage, useCurrentInterfaceLanguage, localizeAttribute } from "@/lib/interface-language";
 import { primeInterfaceSound, playInterfaceSound } from "@/lib/interface-sound";
 import { lessonMetadata } from "@/lib/course-guide";
+import { orderWordBankIndices } from "@/lib/content/order-variants";
 import MascotMoment from "./mascot-moment";
 import styles from "./quick-player.module.css";
 const LessonSupport = dynamic(() => import("./lesson-support"), { loading: () => <p role="status">{t("Carregando…")}</p> });
@@ -23,10 +24,11 @@ type Props = {
   openerRef?: RefObject<HTMLElement | null>; learnerProfile?: LearnerProfile | null;
   studyMode?: "guided" | "practice"; nextLesson?: Lesson;
   notificationPending?: boolean;
+  fullScreen?: boolean;
   onClose: () => void; onFinish: (receipt: string, result?: PracticeResult) => Promise<boolean>;
 };
 type Evidence = { passed: number; failed: number; assisted: number };
-export default function LessonPlayer({ userId, lesson, review, mascot, saving, openerRef, learnerProfile, notificationPending, onClose, onFinish }: Props) {
+export default function LessonPlayer({ userId, lesson, review, mascot, saving, openerRef, learnerProfile, notificationPending, fullScreen, onClose, onFinish }: Props) {
   const supportLanguage = useSupportLanguage();
   useCurrentInterfaceLanguage();
   const [initial] = useState(() => migrateLessonCheckpoint(readWorkspace(userId).checkpoints[checkpointKey(lesson.id, review)], lesson));
@@ -66,6 +68,9 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
   const steps = lessonSteps(lesson, review, ids);
   const step = steps[index];
   const selected = step.kind === "order_words" ? tokens.map(token => step.options![token]).join(" ") : answer;
+  const wordBank = step.kind === "order_words"
+    ? orderWordBankIndices(step.options!, step.answer!, step.acceptedAnswers ?? [], `${lesson.id}:${step.id}:${sessionId}`)
+    : [];
   const expired = challenge.mode === "challenge" && (challenge.expired || elapsed >= challengeLimit(lesson.level));
   let streak = 0;
   for (let i = 0; i < steps.length; i++) {
@@ -250,7 +255,7 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
     activity.current(); tracking.current("abandon"); onClose();
   }
   const remaining = Math.max(0, Math.ceil((challengeLimit(lesson.level) - elapsed) / 1000));
-  return <dialog ref={dialog} className={styles.dialog} aria-labelledby="quick-title" onCancel={event => { event.preventDefault(); close(); }}>
+  return <dialog ref={dialog} className={fullScreen ? `${styles.dialog} ${styles.fullScreen}` : styles.dialog} aria-labelledby="quick-title" onCancel={event => { event.preventDefault(); close(); }}>
     <header className={styles.header}>
       <button type="button" className="icon-button" onClick={close} disabled={busy || saving} aria-label={localizeAttribute("Fechar lição")}><X size={22}/></button>
       <div className={styles.progress}>
@@ -293,8 +298,8 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
               onClick={() => setTokens(tokens.filter(value => value !== token))} aria-label={localizeAttribute("Remover palavra") + ": " + step.options![token]}>{step.options![token]} <X size={12}/></button>)
               : <span>{t("Toque nas palavras para montar a frase.")}</span>}
           </div>
-          <div className={styles.wordBank} role="group" aria-label={localizeAttribute("Banco de palavras")}>{step.options!.map((word, token) =>
-            <button key={token} type="button" lang="en" disabled={tokens.includes(token) || checked || busy || expired} onClick={() => setTokens([...tokens, token])}>{word}</button>)}</div>
+          <div className={styles.wordBank} role="group" aria-label={localizeAttribute("Banco de palavras")}>{wordBank.map(token =>
+            <button key={token} type="button" lang="en" disabled={tokens.includes(token) || checked || busy || expired} onClick={() => setTokens([...tokens, token])}>{step.options![token]}</button>)}</div>
           <button className={styles.clear} type="button" disabled={!tokens.length || checked || busy || expired} onClick={() => setTokens([])}><RotateCcw size={15}/>{t("Limpar")}</button>
         </div> : <div className={styles.options} role="group" aria-labelledby="quick-title">{step.options!.map((option, i) =>
           <button key={i} type="button" aria-pressed={answer === option} data-selected={answer === option} disabled={checked || busy || expired} onClick={() => setAnswer(option)}>

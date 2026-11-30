@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { lessons } from "../../src/lib/curriculum";
+import { normalizeOrderAnswer } from "../../src/lib/content/order-variants";
 
 async function setupBaseMocks(
   page: Page,
@@ -602,6 +604,68 @@ test("Professor follows a progressively revealed answer and uses the active dark
   await expect(dialog).toBeHidden();
 });
 
+test("Reading and Listening teach separate topics and launch practice in the ELTiS workspace", async ({ page }) => {
+  await setupBaseMocks(page, { eligible: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
+  await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
+  await page.getByRole("button", { name: "Aulas", exact: true }).filter({ visible: true }).click();
+
+  const reading = page.locator('[data-study-topic="connectors"]');
+  const listening = page.locator('[data-study-topic="directions"]');
+  await expect(reading).toContainText("Although the road was icy");
+  await expect(listening).toHaveCount(0);
+  await reading.getByRole("button", { name: "Fazer exercícios" }).click();
+  const runner = page.locator(".eltis-drill-runner");
+  await expect(runner).toContainText("having collected data");
+  await page.keyboard.press("2");
+  await expect(runner.getByRole("radio").nth(1)).toBeChecked();
+  await runner.getByText("Despite / Nevertheless", { exact: true }).click();
+  await runner.getByRole("button", { name: "Verificar resposta" }).click();
+  await expect(runner.getByRole("status")).toContainText("Resposta certa!");
+  const firstSlot = await runner.locator(".eltis-option-row.is-correct .eltis-option-letter").textContent();
+  await page.keyboard.press("Enter");
+  await runner.locator(".eltis-option-label").first().click();
+  await runner.getByRole("button", { name: "Verificar resposta" }).click();
+  await expect(runner.locator(".eltis-option-row.is-correct .eltis-option-letter")).not.toHaveText(firstSlot!);
+  await runner.getByRole("button", { name: "Voltar às aulas" }).click();
+
+  await page.getByRole("button", { name: "Listening", exact: true }).click();
+  await expect(listening).toContainText("Hand in the worksheet by noon");
+  await expect(reading).toHaveCount(0);
+  await expect(listening.getByRole("button", { name: "Ouvir exemplo 1" })).toBeVisible();
+  await listening.getByRole("button", { name: "Fazer exercícios" }).click();
+  await expect(runner.getByRole("button", { name: "Ouvir áudio" })).toBeVisible();
+  await runner.getByRole("button", { name: "Voltar às aulas" }).click();
+  await expect(listening).toBeVisible();
+
+  const lesson = lessons.find(({ id }) => id === "b1-argumentos-02")!;
+  const [choice, order] = lesson.exercises!;
+  await page.route("**/api/study", async (route) => {
+    const body = route.request().postDataJSON();
+    await route.fulfill({ json: body.action === "start"
+      ? { receipt: "test-receipt", sessionId: "eltis-test-01", startedAt: Date.now(), exerciseIds: lesson.exercises!.map((step) => `${lesson.id}:${step.id}`) }
+      : { receipt: "test-receipt", correct: body.answer === (body.stepId.endsWith(order.id) ? order.answer : choice.answer), evidence: { passed: body.stepId.endsWith(order.id) ? 3 : 1, failed: 0, assisted: 0 } } });
+  });
+  await page.getByRole("button", { name: "Reading", exact: true }).click();
+  await reading.getByRole("button", { name: "Praticar com frases" }).click();
+  const dialog = page.getByRole("dialog");
+  await expectFullScreen(dialog);
+  await dialog.getByRole("button", { name: "Começar", exact: true }).click();
+  await dialog.getByText(choice.answer!, { exact: true }).click();
+  await dialog.getByRole("button", { name: "Verificar", exact: true }).click();
+  await dialog.getByRole("button", { name: "Continuar", exact: true }).click();
+  const bank = dialog.getByRole("group", { name: "Banco de palavras" });
+  const words = await bank.getByRole("button").allTextContents();
+  expect([...words].sort()).toEqual([...order.options!].sort());
+  expect([order.answer!, ...(order.acceptedAnswers ?? [])].map(normalizeOrderAnswer)).not.toContain(normalizeOrderAnswer(words.join(" ")));
+  for (const word of order.answer!.split(" ")) {
+    await bank.getByRole("button", { name: word, exact: true, disabled: false }).first().click();
+  }
+  await dialog.getByRole("button", { name: "Verificar", exact: true }).click();
+  await expect(dialog.locator("[data-answer-feedback]")).toContainText("Boa! Você acertou.");
+});
+
 test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustrations, motion scenes, and drill jump", async ({ page }, info) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -612,6 +676,7 @@ test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustration
 
   // Navigate to Aulas via desktop sidebar
   await page.getByRole("button", { name: "Aulas", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Vídeos de apoio" }).click();
   const lessonsView = page.locator('[data-eltis-lessons-view="true"]');
   await expect(lessonsView).toBeVisible();
   await expect(lessonsView).not.toContainText(/Gemini|Neural|Flash/i);

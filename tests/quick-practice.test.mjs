@@ -7,6 +7,7 @@ import { quickOnboardingStage, quickProfile } from "../src/lib/quick-onboarding.
 import { contentVersion } from "../src/lib/content/build.ts";
 import { completeStudy, emptyRewardState } from "../src/lib/rewards.ts";
 import { safeReleaseRefresh } from "../src/lib/release-policy.ts";
+import { normalizeOrderAnswer, orderWordBankIndices } from "../src/lib/content/order-variants.ts";
 
 test("each level's representative sessions require all six correct answers and preserve IDs", () => {
  for(const level of ["A1","A2","B1","B2","C1","C2"]) for(const lesson of lessons.filter(l=>l.level===level).slice(0,2)){
@@ -61,6 +62,22 @@ test("repeated words are independent tokens and reviewed equivalent orders are a
   assert.equal(gradeAttempt({lessonId:l.id,review:false,stepId:exerciseId(l,s),answer:s.answer+" extra",assisted:false,previous:receipt}).correct,false);
  }
 });
+test("word banks keep original token indexes but never show an accepted sentence in order", () => {
+  for (const lesson of lessons) {
+    for (const step of lesson.exercises.filter((step) => step.kind === "order_words")) {
+      const accepted = [step.answer, ...(step.acceptedAnswers ?? [])].map(normalizeOrderAnswer);
+      for (const sessionId of ["first-session", "restored-session", "another-session"]) {
+        const seed = `${lesson.id}:${step.id}:${sessionId}`;
+        const indices = orderWordBankIndices(step.options, step.answer, step.acceptedAnswers ?? [], seed);
+        assert.deepEqual(indices, orderWordBankIndices(step.options, step.answer, step.acceptedAnswers ?? [], seed));
+        assert.deepEqual([...indices].sort((a, b) => a - b), step.options.map((_, index) => index));
+        const leftToRight = indices.map((index) => step.options[index]).join(" ");
+        assert.ok(!accepted.includes(normalizeOrderAnswer(leftToRight)), `${lesson.id}:${step.id}`);
+      }
+    }
+  }
+});
+
 test("challenge scores once per question, retains failures and uses level limits",()=>{
  for(const level of ["A1","A2"])assert.equal(challengeLimit(level),120000);
  for(const level of ["B1","B2"])assert.equal(challengeLimit(level),180000);

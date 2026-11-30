@@ -27,11 +27,11 @@ import {
   buildExamReport,
   ELTIS_AXES,
   ELTIS_AXIS_META,
+  orderEltisOptions,
   selectExamBlueprint,
 } from "@/lib/eltis-coach-state";
 import type {
   EltisActiveExam,
-  EltisCoachItem,
   EltisCoachState,
   EltisDiagnosticAxis,
   EltisExamMode,
@@ -98,6 +98,7 @@ export function EltisExamCenter({
   const stopReadAloud = useRef<(() => void) | null>(null);
 
   const active = state.activeExam;
+  const activeItem = active ? itemById.get(active.itemIds[active.index]) : undefined;
 
   useEffect(() => {
     onExamActiveChange(Boolean(active));
@@ -114,9 +115,8 @@ export function EltisExamCenter({
 
   useEffect(() => {
     if (!active || viewReport || sealedMode) return;
-    const curId = active.itemIds[active.index];
-    const activeItem = curId ? itemById.get(curId) : undefined;
     if (!activeItem) return;
+    const options = orderEltisOptions(activeItem, active.index, active.id);
     const elim = active.eliminated[activeItem.id] ?? [];
     const onKeyDown = (event: KeyboardEvent) => {
       const tag = (event.target as HTMLElement | null)?.tagName;
@@ -142,7 +142,7 @@ export function EltisExamCenter({
       const idxMap: Record<string, number> = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
       const pos = idxMap[event.key.toLowerCase()];
       if (pos !== undefined) {
-        const opt = activeItem.options[pos];
+        const opt = options[pos];
         if (opt && !elim.includes(opt)) {
           event.preventDefault();
           setSelected(opt);
@@ -152,7 +152,7 @@ export function EltisExamCenter({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, viewReport, sealedMode, selected, elapsed]);
+  }, [active, activeItem, viewReport, sealedMode, selected, elapsed]);
 
   useEffect(() => {
     return () => {
@@ -408,8 +408,7 @@ export function EltisExamCenter({
   }
 
   if (active) {
-    const currentId = active.itemIds[active.index];
-    const item = itemById.get(currentId) as EltisCoachItem | undefined;
+    const item = activeItem;
     if (!item) {
       return (
         <section className="eltis-card">
@@ -420,6 +419,7 @@ export function EltisExamCenter({
         </section>
       );
     }
+    const options = orderEltisOptions(item, active.index, active.id);
 
     const maxPlays = item.maxPlays ?? (item.part === "directions" || item.part === "math" ? 2 : 1);
     const playsUsed = active.playCounts[item.id] ?? 0;
@@ -460,7 +460,7 @@ export function EltisExamCenter({
       }
       audioCtrl.current?.stop();
       setAudioStatus("idle");
-      stopReadAloud.current = speakQuestionReadAloud(item!.prompt, item!.options, setReadAloudPlaying);
+      stopReadAloud.current = speakQuestionReadAloud(item!.prompt, options, setReadAloudPlaying);
     }
 
     function toggleEliminate(option: string) {
@@ -627,7 +627,7 @@ export function EltisExamCenter({
             </div>
 
             <div className="eltis-options-list" role="radiogroup" aria-labelledby="exam-question-heading">
-              {item.options.map((option, oIdx) => {
+              {options.map((option, oIdx) => {
                 const letter = String.fromCharCode(65 + oIdx);
                 const isElim = itemEliminated.includes(option);
                 const isSelected = selected === option;

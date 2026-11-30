@@ -850,6 +850,22 @@ export function extractEvidenceHighlight(
   return null;
 }
 
+export function orderEltisOptions(item: EltisCoachItem, position: number, sessionId: string): string[] {
+  const block = `${sessionId}:${Math.floor(position / 4)}`;
+  const slots = [0, 1, 2, 3];
+  let hash = Array.from(block).reduce((value, char) => Math.imul(value, 31) + char.charCodeAt(0), 0) >>> 0;
+  for (let index = slots.length - 1; index > 0; index--) {
+    hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
+    const swap = (hash >>> 8) % (index + 1);
+    [slots[index], slots[swap]] = [slots[swap], slots[index]];
+  }
+  const distractors = item.options.filter((option) => option !== item.answer);
+  const shift = (position + hash) % distractors.length;
+  const options = [...distractors.slice(shift), ...distractors.slice(0, shift)];
+  options.splice(slots[position % 4], 0, item.answer);
+  return options;
+}
+
 export function selectExamBlueprint(items: EltisCoachItem[], mode: EltisExamMode): EltisCoachItem[] {
   const listening = items.filter((item) => item.section === "Listening");
   const reading = items.filter((item) => item.section === "Reading");

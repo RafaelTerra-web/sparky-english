@@ -18,3 +18,23 @@ export function orderVariants(sentence: string): string[] {
   return variants;
 }
 export const normalizeOrderAnswer = (value: string) => value.normalize("NFC").toLowerCase().replace(/[.,;:!?]/g, "").replace(/\s+/g, " ").trim();
+
+export function orderWordBankIndices(options: string[], answer: string, acceptedAnswers: string[], seed: string): number[] {
+  const indices = options.map((_, index) => index);
+  let hash = Array.from(seed).reduce((value, char) => Math.imul(value, 31) + char.charCodeAt(0), 0) >>> 0;
+  for (let index = indices.length - 1; index > 0; index--) {
+    hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
+    const swap = hash % (index + 1);
+    [indices[index], indices[swap]] = [indices[swap], indices[index]];
+  }
+  const accepted = new Set([answer, ...acceptedAnswers].map(normalizeOrderAnswer));
+  const isAssembled = () => accepted.has(normalizeOrderAnswer(indices.map((index) => options[index]).join(" ")));
+  if (isAssembled()) {
+    for (let index = 1; index < indices.length; index++) {
+      [indices[0], indices[index]] = [indices[index], indices[0]];
+      if (!isAssembled()) break;
+      [indices[0], indices[index]] = [indices[index], indices[0]];
+    }
+  }
+  return indices;
+}

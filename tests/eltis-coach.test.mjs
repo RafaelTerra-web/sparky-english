@@ -17,6 +17,7 @@ import {
   getStrategyNudgePt,
   levelForScore,
   normalizeEltisCoachState,
+  orderEltisOptions,
   recordDrillAnswer,
   selectExamBlueprint,
 } from "../src/lib/eltis-coach-state.ts";
@@ -25,6 +26,7 @@ import {
   ELTIS_LEVEL5_STRATEGIES,
   eltisCoachBank,
 } from "../src/lib/eltis-coach-bank.ts";
+import { ELTIS_STUDY_TOPICS } from "../src/lib/eltis-study-topics.ts";
 import {
   buildLocalEltisTutorResponse,
   cleanGeminiTtsPcm,
@@ -64,15 +66,15 @@ test("isEltisFocusEligible enables all signed-in accounts by default and respect
   );
 });
 
-test("eltisCoachBank contains 64 unique items with valid options, audio assets, and microSkills", () => {
-  assert.equal(eltisCoachBank.length, 64);
+test("eltisCoachBank contains 78 unique items with valid options, audio assets, and microSkills", () => {
+  assert.equal(eltisCoachBank.length, 78);
   const ids = new Set(eltisCoachBank.map((i) => i.id));
-  assert.equal(ids.size, 64);
+  assert.equal(ids.size, 78);
 
   const listening = eltisCoachBank.filter((i) => i.section === "Listening");
   const reading = eltisCoachBank.filter((i) => i.section === "Reading");
-  assert.equal(listening.length, 28);
-  assert.equal(reading.length, 36);
+  assert.equal(listening.length, 36);
+  assert.equal(reading.length, 42);
 
   const audioDir = join(process.cwd(), "public", "audio", "exams", "v2");
   for (const item of eltisCoachBank) {
@@ -93,6 +95,27 @@ test("eltisCoachBank contains 64 unique items with valid options, audio assets, 
   const lessonIds = new Set(lessons.map((l) => l.id));
   for (const link of ELTIS_CURATED_SPARKY_LESSONS) {
     assert.ok(lessonIds.has(link.lessonId), `Missing curated lesson ${link.lessonId}`);
+  }
+});
+
+test("ELTiS study topics lead to harder questions in the same track with balanced, stable choices", () => {
+  for (const topic of ELTIS_STUDY_TOPICS) {
+    const items = topic.questionIds.map((id) => eltisCoachBank.find((item) => item.id === id));
+    assert.equal(new Set(topic.questionIds).size, 4, topic.id);
+    assert.equal(items.filter((item) => item?.id.startsWith("ec-study-") && item.difficulty === 5).length, 2, topic.id);
+    if (topic.sparkyLessonId) assert.ok(lessons.some((lesson) => lesson.id === topic.sparkyLessonId));
+    const correctSlots = items.map((item, index) => {
+      assert.equal(item?.section, topic.track);
+      if (topic.track === "Listening") {
+        assert.ok(item.transcript, item.id);
+        if (item.id.startsWith("ec-study-")) assert.ok(item.transcript.includes(item.evidenceCue), item.id);
+      }
+      const options = orderEltisOptions(item, index, "study-session");
+      assert.deepEqual(options, orderEltisOptions(item, index, "study-session"));
+      assert.deepEqual([...options].sort(), [...item.options].sort());
+      return options.indexOf(item.answer);
+    });
+    assert.deepEqual(correctSlots.sort(), [0, 1, 2, 3]);
   }
 });
 

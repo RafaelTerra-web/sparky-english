@@ -744,6 +744,7 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
             saving={rewardBusy}
             learnerProfile={learnerProfile}
             notificationPending={Boolean(notificationDestination)}
+            fullScreen
             openerRef={lessonOpener}
             studyMode={studyMode}
             nextLesson={nextInTrail(progress.level, { ...progress.completed, [active.lesson.id]: "completed" })}
