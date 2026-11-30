@@ -4,6 +4,7 @@ import type {
   EltisDataTable,
   EltisExamAudioId,
 } from "./eltis-coach-types.ts";
+import { ELTIS_STUDY_QUESTIONS } from "./eltis-study-questions.ts";
 
 const STUDIO_TRANSCRIPTS: Record<EltisExamAudioId, string> = {
   "bell-work":
@@ -1379,6 +1380,8 @@ export const eltisCoachBank: EltisCoachItem[] = [
     evidenceCue: "\"without either Dr. Chen or Mr. Ortiz physically present in the room.\"",
   }),
 ];
+
+eltisCoachBank.push(...ELTIS_STUDY_QUESTIONS);
 
 export const ELTIS_CURATED_SPARKY_LESSONS: EltisCuratedLessonLink[] = [
   { lessonId: "b1-narrativas-02", axis: "grammar", focusPt: "Past Perfect: ordenar ações no passado antes de outro evento" },

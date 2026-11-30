@@ -6,7 +6,6 @@ import { getSupportLocale, localizeAttribute, supportT, t } from "@/lib/interfac
 import type { MascotId } from "@/lib/rewards-shared";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
-import { ELTIS_VIDEO_EPISODES } from "@/lib/eltis-video-episodes";
 import {
   bandForScore,
   computeMicroSkillHeatmap,
@@ -77,7 +76,6 @@ export function EltisDashboard({
   const currentBand = bandForScore(projected.projectedOverall);
   const baselineBand = bandForScore(state.baseline.overall);
   const upcomingAxes = projected.priorityAxes.slice(0, 2);
-  const watchedVideosCount = ELTIS_VIDEO_EPISODES.filter((ep) => state.watchedVideos.includes(ep.id)).length;
 
   let nextAction = {
     title: "Faça o treino de hoje",
@@ -178,12 +176,8 @@ export function EltisDashboard({
             <li>
               <button type="button" className="eltis-home-row" onClick={onGoToLessons}>
                 <span className="eltis-home-row-copy">
-                  <strong>{t("Aulas da Pinky")}</strong>
-                  <small>
-                    {watchedVideosCount === ELTIS_VIDEO_EPISODES.length
-                      ? t("Todas concluídas ✓")
-                      : `${watchedVideosCount}/${ELTIS_VIDEO_EPISODES.length} · ${t("Como resolver o ELTiS")}`}
-                  </small>
+                  <strong>{t("Aulas de inglês")}</strong>
+                  <small>Reading · Listening</small>
                 </span>
                 <ChevronRight size={18} aria-hidden="true" />
               </button>

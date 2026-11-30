@@ -726,7 +726,7 @@ export function EltisVideoPlayer({
       <header className={styles.lessonsHeader}>
         <div>
           <p className="eyebrow">{t("VIDEOAULAS COM A PROFESSORA PINKY")}</p>
-          <h1>{t("Como o ELTiS 2.0 cobra e como resolver")}</h1>
+          <h2>{t("Como o ELTiS 2.0 cobra e como resolver")}</h2>
         </div>
       </header>
 

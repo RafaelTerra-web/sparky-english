@@ -37,7 +37,7 @@ import type {
 } from "@/lib/eltis-coach-types";
 import type { EltisTutorDirector } from "@/lib/eltis-gemini-shared";
 import { EltisDashboard } from "./eltis-dashboard";
-import { EltisVideoPlayer } from "./eltis-video-player";
+import { EltisLessons, type EltisLessonsView } from "./eltis-lessons";
 import { EltisDrillStudio, type DrillPreset } from "./eltis-drill-studio";
 import { EltisExamCenter } from "./eltis-exam-center";
 import { EltisStrategyHub } from "./eltis-strategy-hub";
@@ -95,6 +95,7 @@ export function EltisModeShell({
   signingOut?: boolean;
 }) {
   const [tab, setTab] = useState<EltisTab>("dashboard");
+  const [lessonsView, setLessonsView] = useState<EltisLessonsView>("Reading");
   const [drillPreset, setDrillPreset] = useState<DrillPreset | null>(null);
   const [drillSessionSeq, setDrillSessionSeq] = useState(0);
   const [professorPhase, setProfessorPhase] = useState<ProfessorPhase>("idle");
@@ -440,7 +441,10 @@ export function EltisModeShell({
               )}
 
               {tab === "lessons" && (
-                <EltisVideoPlayer
+                <EltisLessons
+                  view={lessonsView}
+                  onChangeView={setLessonsView}
+                  onOpenSparkyLesson={onOpenSparkyLesson}
                   watchedVideoIds={state.watchedVideos}
                   onMarkWatched={(episodeId) => onMarkVideoWatched?.(episodeId)}
                   onLaunchDrill={launchDrill}
@@ -460,6 +464,10 @@ export function EltisModeShell({
                   onCurrentItemChange={setCurrentItem}
                   onAskProfessor={askProfessor}
                   onGoToExam={() => setTab("exam")}
+                  onReturnToLesson={() => {
+                    setDrillPreset(null);
+                    setTab("lessons");
+                  }}
                 />
               )}
 

@@ -13,3 +13,22 @@
 @media(prefers-reduced-motion:reduce){.combo,.reaction{animation:none}.options button{transition:none}}
 
 .wordBank button,.wordAnswer button{max-width:100%;overflow-wrap:anywhere}
+
+.dialog.fullScreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+@media (min-width: 601px) {
+  .fullScreen .header,
+  .fullScreen .body,
+  .fullScreen .footer {
+    padding-inline: max(28px, calc((100% - 1000px) / 2));
+  }
+}

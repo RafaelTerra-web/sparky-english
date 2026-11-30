@@ -31,9 +31,11 @@ import {
   extractEvidenceHighlight,
   getItemReasonTagPt,
   getStrategyNudgePt,
+  orderEltisOptions,
   type ProjectedEltisProfile,
 } from "@/lib/eltis-coach-state";
 import type { EltisCoachItem, EltisCoachState, EltisDiagnosticAxis } from "@/lib/eltis-coach-types";
+import { ELTIS_STUDY_TOPICS } from "@/lib/eltis-study-topics";
 import {
   playEltisStimulus,
   speakQuestionReadAloud,
@@ -46,6 +48,7 @@ export type DrillPreset =
   | { kind: "optimal" }
   | { kind: "axis"; axis: EltisDiagnosticAxis }
   | { kind: "skill"; microSkill: string; axis: EltisDiagnosticAxis }
+  | { kind: "topic"; topicId: string }
   | { kind: "mistakes" }
   | { kind: "mixed" };
 
@@ -77,9 +80,12 @@ function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoac
   if (preset.kind === "optimal") {
     return buildOptimalSession(state, eltisCoachBank, 8);
   }
-  if (preset.kind === "mistakes") {
+  if (preset.kind === "mistakes" || preset.kind === "topic") {
     const map = new Map(eltisCoachBank.map((item) => [item.id, item]));
-    return state.mistakeQueue.map((id) => map.get(id)).filter((item): item is EltisCoachItem => Boolean(item));
+    const ids = preset.kind === "mistakes"
+      ? state.mistakeQueue
+      : ELTIS_STUDY_TOPICS.find((topic) => topic.id === preset.topicId)?.questionIds ?? [];
+    return ids.map((id) => map.get(id)).filter((item): item is EltisCoachItem => Boolean(item));
   }
   if (preset.kind === "skill") {
     const matching = eltisCoachBank.filter((item) => item.microSkill === preset.microSkill);
@@ -131,6 +137,7 @@ function titleForPreset(preset: DrillPreset): string {
   if (preset.kind === "mistakes") return "Caderno de Erros";
   if (preset.kind === "mixed") return "Treino misto Nível 5";
   if (preset.kind === "skill") return `Tema específico · ${preset.microSkill}`;
+  if (preset.kind === "topic") return ELTIS_STUDY_TOPICS.find((topic) => topic.id === preset.topicId)?.title ?? "Aulas de inglês";
   return ELTIS_AXIS_META[preset.axis].labelPt;
 }
 
@@ -143,6 +150,7 @@ export function EltisDrillStudio({
   onCurrentItemChange,
   onAskProfessor,
   onGoToExam,
+  onReturnToLesson,
 }: {
   mascot: MascotId;
   state: EltisCoachState;
@@ -152,6 +160,7 @@ export function EltisDrillStudio({
   onCurrentItemChange: (item: EltisCoachItem | null) => void;
   onAskProfessor: (prompt: string) => void;
   onGoToExam: () => void;
+  onReturnToLesson: () => void;
 }) {
   const persona = getProfessorPersona(mascot);
   const [queue, setQueue] = useState<EltisCoachItem[] | null>(() =>
@@ -169,6 +178,7 @@ export function EltisDrillStudio({
   const [batchResults, setBatchResults] = useState<DrillBatchEntry[]>([]);
   const [finished, setFinished] = useState(false);
   const [questionSec, setQuestionSec] = useState(0);
+  const [optionSeed, setOptionSeed] = useState(() => crypto.randomUUID());
 
   const [audioStatus, setAudioStatus] = useState<EltisAudioStatus>("idle");
   const [audioRate, setAudioRate] = useState(1);
@@ -210,6 +220,7 @@ export function EltisDrillStudio({
 
   function startCustomQueue(items: EltisCoachItem[], title: string) {
     stopAllAudio();
+    setOptionSeed(crypto.randomUUID());
     setQueue(items);
     setActiveTitle(title);
     setIndex(0);
@@ -232,6 +243,7 @@ export function EltisDrillStudio({
     setQueue(null);
     setFinished(false);
     onCurrentItemChange(null);
+    if (initialPreset?.kind === "topic") onReturnToLesson();
   }
 
   function checkCurrent() {
@@ -283,7 +295,7 @@ export function EltisDrillStudio({
         const idxMap: Record<string, number> = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
         const pos = idxMap[event.key.toLowerCase()];
         if (pos !== undefined) {
-          const opt = activeItem.options[pos];
+          const opt = orderEltisOptions(activeItem, index, optionSeed)[pos];
           if (opt && !eliminated.includes(opt)) {
             event.preventDefault();
             setSelected(opt);
@@ -294,7 +306,7 @@ export function EltisDrillStudio({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeItem, checked, eliminated, selected, index, questionSec]);
+  }, [activeItem, checked, eliminated, selected, index, questionSec, optionSeed]);
 
   if (!queue) {
     return (
@@ -470,7 +482,7 @@ export function EltisDrillStudio({
             </button>
           )}
           <button type="button" className="secondary-button" onClick={exitDrill}>
-            <ArrowLeft size={16} aria-hidden="true" /> {t("Outras trilhas")}
+            <ArrowLeft size={16} aria-hidden="true" /> {t(initialPreset?.kind === "topic" ? "Voltar às aulas" : "Outras trilhas")}
           </button>
           <button
             type="button"
@@ -496,6 +508,7 @@ export function EltisDrillStudio({
   }
 
   const item = queue[index];
+  const options = orderEltisOptions(item, index, optionSeed);
   const isCorrect = selected === item.answer;
   const hasPassage = Boolean(item.passage || item.dataTable);
   const reasonTag = getItemReasonTagPt(item, state, projected);
@@ -539,14 +552,14 @@ export function EltisDrillStudio({
     }
     audioCtrl.current?.stop();
     setAudioStatus("idle");
-    stopReadAloud.current = speakQuestionReadAloud(item.prompt, item.options, setReadAloudPlaying);
+    stopReadAloud.current = speakQuestionReadAloud(item.prompt, options, setReadAloudPlaying);
   }
 
   return (
     <section className="eltis-drill-runner" aria-labelledby="drill-question-prompt">
       <header className="eltis-runner-header">
         <button type="button" className="text-button" onClick={exitDrill}>
-          <ArrowLeft size={16} aria-hidden="true" /> {t("Trilhas")}
+          <ArrowLeft size={16} aria-hidden="true" /> {t(initialPreset?.kind === "topic" ? "Voltar às aulas" : "Trilhas")}
         </button>
         <div className="eltis-runner-meta">
           <span className="eltis-part-badge">{item.partLabel}</span>
@@ -678,10 +691,18 @@ export function EltisDrillStudio({
                   </button>
                 )}
               </div>
-              {audioError && (
-                <p role="alert" className="eltis-inline-alert">
-                  {supportT(audioError)}
-                </p>
+              {audioStatus === "unavailable" && (
+                <>
+                  <p role="alert" className="eltis-inline-alert" lang={getSupportLocale()}>
+                    {supportT(audioError || "Áudio por voz não disponível neste navegador.")}
+                  </p>
+                  {item.transcript && !checked && (
+                    <details>
+                      <summary>{t("Ler transcrição")}</summary>
+                      <p lang="en">{targetText(item.transcript)}</p>
+                    </details>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -741,7 +762,7 @@ export function EltisDrillStudio({
           )}
 
           <div className="eltis-options-list" role="radiogroup" aria-labelledby="drill-question-prompt">
-            {item.options.map((option, oIdx) => {
+            {options.map((option, oIdx) => {
               const letter = String.fromCharCode(65 + oIdx);
               const isElim = eliminated.includes(option);
               const isSelected = selected === option;
