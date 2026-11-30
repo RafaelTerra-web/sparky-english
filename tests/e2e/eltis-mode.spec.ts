@@ -604,7 +604,7 @@ test("Professor follows a progressively revealed answer and uses the active dark
   await expect(dialog).toBeHidden();
 });
 
-test("Reading and Listening teach separate topics and launch practice in the ELTiS workspace", async ({ page }) => {
+test("Reading and Listening lessons teach separate topics and launch practice in the ELTiS workspace", async ({ page }) => {
   await setupBaseMocks(page, { eligible: true });
   await page.goto("/");
   await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
@@ -643,9 +643,21 @@ test("Reading and Listening teach separate topics and launch practice in the ELT
   const [choice, order] = lesson.exercises!;
   await page.route("**/api/study", async (route) => {
     const body = route.request().postDataJSON();
-    await route.fulfill({ json: body.action === "start"
-      ? { receipt: "test-receipt", sessionId: "eltis-test-01", startedAt: Date.now(), exerciseIds: lesson.exercises!.map((step) => `${lesson.id}:${step.id}`) }
-      : { receipt: "test-receipt", correct: body.answer === (body.stepId.endsWith(order.id) ? order.answer : choice.answer), evidence: { passed: body.stepId.endsWith(order.id) ? 3 : 1, failed: 0, assisted: 0 } } });
+    if (body.action === "start") {
+      await route.fulfill({ json: {
+        receipt: "test-receipt", sessionId: "eltis-test-01", startedAt: Date.now(),
+        exerciseIds: lesson.exercises!.map((step) => `${lesson.id}:${step.id}`),
+      } });
+    } else if (body.action === "activity") {
+      await route.fulfill({ json: { ok: true } });
+    } else {
+      const isOrder = body.stepId === `${lesson.id}:${order.id}`;
+      const correct = body.answer === (isOrder ? order.answer : choice.answer);
+      await route.fulfill({ json: {
+        receipt: "test-receipt", correct,
+        evidence: { passed: isOrder ? (correct ? 3 : 1) : Number(correct), failed: 0, assisted: 0 },
+      } });
+    }
   });
   await page.getByRole("button", { name: "Reading", exact: true }).click();
   await reading.getByRole("button", { name: "Praticar com frases" }).click();
@@ -656,6 +668,7 @@ test("Reading and Listening teach separate topics and launch practice in the ELT
   await dialog.getByRole("button", { name: "Verificar", exact: true }).click();
   await dialog.getByRole("button", { name: "Continuar", exact: true }).click();
   const bank = dialog.getByRole("group", { name: "Banco de palavras" });
+  await expect(bank).toBeVisible();
   const words = await bank.getByRole("button").allTextContents();
   expect([...words].sort()).toEqual([...order.options!].sort());
   expect([order.answer!, ...(order.acceptedAnswers ?? [])].map(normalizeOrderAnswer)).not.toContain(normalizeOrderAnswer(words.join(" ")));
