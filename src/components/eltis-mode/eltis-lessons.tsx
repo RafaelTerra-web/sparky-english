@@ -34,12 +34,12 @@ export function EltisLessons({ view, onChangeView, onOpenSparkyLesson, ...video 
     onChangeView(next);
   }
 
-  function playExample(example: string) {
+  function playExample(audioId: string, example: string) {
     controller.current?.stop();
     setAudioError("");
     if (playing === example) return;
 
-    controller.current = playEltisStimulus({ transcript: example }, {
+    controller.current = playEltisStimulus({ audioId, transcript: example }, {
       onStatus: (status) => {
         setPlaying(status === "playing" ? example : "");
         if (status === "unavailable") setAudioError(example);
@@ -74,22 +74,20 @@ export function EltisLessons({ view, onChangeView, onOpenSparkyLesson, ...video 
                 <article key={topic.id} className="eltis-card eltis-study-topic" data-study-topic={topic.id}>
                   <h2 lang={getSupportLocale()}>{supportT(topic.title)}</h2>
                   <div className="eltis-study-points">
-                    {topic.points.map(({ example, explanation }, index) => (
+                    {topic.points.map(({ audioId, example, explanation }, index) => (
                       <div key={example} className="eltis-study-point">
                         <div className="eltis-study-example">
                           <p lang="en">{example}</p>
-                          {view === "Listening" && (
-                            <button type="button" className="icon-button" onClick={() => playExample(example)}
-                              aria-label={`${t(playing === example ? "Parar exemplo" : "Ouvir exemplo").trim()} ${index + 1}`}>
-                              {playing === example ? <Square size={16} aria-hidden="true" /> : <Volume2 size={19} aria-hidden="true" />}
-                            </button>
-                          )}
+                          <button type="button" className="icon-button" onClick={() => playExample(audioId, example)}
+                            aria-label={`${t(playing === example ? "Parar exemplo" : "Ouvir exemplo").trim()} ${index + 1}`}>
+                            {playing === example ? <Square size={16} aria-hidden="true" /> : <Volume2 size={19} aria-hidden="true" />}
+                          </button>
                         </div>
                         <p lang={getSupportLocale()}>{supportT(explanation)}</p>
                       </div>
                     ))}
                     {audioError && topic.points.some(({ example }) => example === audioError) && (
-                      <p role="status" lang={getSupportLocale()}>{supportT("Áudio por voz não disponível neste navegador.")}</p>
+                      <p role="status" lang={getSupportLocale()}>{supportT("Áudio de estúdio temporariamente indisponível. Verifique sua conexão.")}</p>
                     )}
                   </div>
                   <div className="eltis-study-actions">

@@ -1,6 +1,7 @@
 "use client";
 
 import { claimAudioPlayback, claimAudioSession, releaseAudioPlayback, releaseAudioSession } from "./audio-playback";
+import eltisAudioManifest from "./eltis-audio-manifest.json";
 import type { EltisCoachItem } from "./eltis-coach-types";
 
 export type EltisAudioStatus = "idle" | "playing" | "paused" | "unavailable";
@@ -11,211 +12,229 @@ export type EltisAudioController = {
   resume: () => void;
 };
 
-function pickEnglishVoice(): SpeechSynthesisVoice | null {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-  const preferred = [
-    "Google US English",
-    "Microsoft Aria Online (Natural)",
-    "Microsoft Jenny Online (Natural)",
-    "Microsoft Guy Online (Natural)",
-    "Samantha",
-    "Alex",
-  ];
-  for (const name of preferred) {
-    const match = voices.find((voice) => voice.name.includes(name));
-    if (match) return match;
-  }
-  return (
-    voices.find((voice) => voice.lang.toLowerCase() === "en-us") ??
-    voices.find((voice) => voice.lang.toLowerCase().startsWith("en")) ??
-    voices[0]
-  );
+type ManifestAsset = {
+  id: string;
+  url: string;
+  fileSha256?: string;
+};
+
+const manifestAssets = (
+  (eltisAudioManifest as { assets?: Record<string, ManifestAsset> }).assets ?? {}
+) as Record<string, ManifestAsset>;
+
+const prefetchedUrls = new Set<string>();
+
+export function resolveEltisAudioUrl(audioId?: string, cacheBust?: string): string | null {
+  if (!audioId) return null;
+  const entry = manifestAssets[audioId];
+  if (!entry?.url) return null;
+  return cacheBust ? `${entry.url}?retry=${encodeURIComponent(cacheBust)}` : entry.url;
 }
 
+/**
+ * Controlled single-item metadata preload for the upcoming Listening question.
+ * Avoids downloading the full audio bank over mobile connections.
+ */
+export function prefetchEltisStimulus(audioId?: string): void {
+  if (typeof window === "undefined" || typeof Audio === "undefined") return;
+  const url = resolveEltisAudioUrl(audioId);
+  if (!url || prefetchedUrls.has(url)) return;
+  // Respect Data Saver when browser exposes Network Information API
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (connection?.saveData) return;
+  prefetchedUrls.add(url);
+  try {
+    const preloadAudio = new Audio();
+    preloadAudio.preload = "metadata";
+    preloadAudio.src = url;
+  } catch {
+    // Non-critical prefetch failure
+  }
+}
+
+/**
+ * Plays a pre-generated neural studio ELTiS Listening stimulus.
+ * Policy: NEVER silently falls back to browser SpeechSynthesisUtterance.
+ * Technical failures are surfaced explicitly so the exam pauses timing,
+ * does not consume a play attempt, and never scores a technical failure as a linguistic error.
+ */
 export function playEltisStimulus(
   item: Pick<EltisCoachItem, "audioId" | "transcript">,
   options: {
     mascot?: "sparky" | "pinky";
     rate?: number;
+    cacheBust?: string;
     onStatus: (status: EltisAudioStatus) => void;
+    onStarted?: () => void;
     onEnded?: () => void;
-    onError?: (message: string) => void;
+    onError?: (message: string, meta?: { technicalFailure: boolean }) => void;
   },
 ): EltisAudioController {
-  const { mascot = "sparky", rate = 1, onStatus, onEnded, onError } = options;
+  const { rate = 1, cacheBust, onStatus, onStarted, onEnded, onError } = options;
+  const url = resolveEltisAudioUrl(item.audioId, cacheBust);
 
-  if (item.audioId) {
-    const audio = new Audio(`/audio/exams/v2/${item.audioId}-${mascot}.mp3`);
-    audio.playbackRate = rate;
-    claimAudioPlayback(audio);
-
-    audio.onended = () => {
-      releaseAudioPlayback(audio);
-      onStatus("idle");
-      onEnded?.();
-    };
-    audio.onpause = () => {
-      if (!audio.ended && audio.currentTime > 0) onStatus("paused");
-    };
-    audio.onerror = () => {
-      releaseAudioPlayback(audio);
-      onStatus("unavailable");
-      onError?.("Não foi possível carregar o áudio de estúdio. Verifique sua conexão.");
-    };
-
-    void audio
-      .play()
-      .then(() => onStatus("playing"))
-      .catch(() => {
-        releaseAudioPlayback(audio);
-        onStatus("unavailable");
-        onError?.("O navegador bloqueou a reprodução automática. Toque em Ouvir novamente.");
-      });
-
-    return {
-      stop: () => {
-        audio.onended = null;
-        audio.onpause = null;
-        audio.onerror = null;
-        audio.pause();
-        audio.currentTime = 0;
-        releaseAudioPlayback(audio);
-        onStatus("idle");
-      },
-      pause: () => {
-        audio.pause();
-        releaseAudioPlayback(audio);
-        onStatus("paused");
-      },
-      resume: () => {
-        claimAudioPlayback(audio);
-        void audio
-          .play()
-          .then(() => onStatus("playing"))
-          .catch(() => {
-            releaseAudioPlayback(audio);
-            onError?.("Não foi possível retomar o áudio.");
-          });
-      },
-    };
-  }
-
-  if (typeof window === "undefined" || !("speechSynthesis" in window) || !item.transcript) {
+  if (!url || typeof Audio === "undefined") {
     onStatus("unavailable");
-    onError?.("Áudio por voz não disponível neste navegador.");
+    onError?.(
+      "Áudio de estúdio indisponível para esta questão. O tempo foi pausado e esta falha técnica não prejudica sua nota.",
+      { technicalFailure: true },
+    );
     return { stop: () => {}, pause: () => {}, resume: () => {} };
   }
 
-  const owner = {};
-  const synth = window.speechSynthesis;
-  let cancelled = false;
+  const audio = new Audio(url);
+  audio.preload = "auto";
+  audio.playbackRate = Math.max(0.75, Math.min(1.25, rate));
+  let startedNotified = false;
+  let stopped = false;
 
-  const stop = () => {
-    cancelled = true;
-    synth.cancel();
-    releaseAudioSession(owner);
-    onStatus("idle");
-  };
+  claimAudioPlayback(audio);
 
-  claimAudioSession(owner, stop);
-  synth.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(item.transcript);
-  utterance.lang = "en-US";
-  utterance.rate = Math.max(0.75, Math.min(1.25, rate));
-  const voice = pickEnglishVoice();
-  if (voice) utterance.voice = voice;
-
-  utterance.onstart = () => {
-    if (!cancelled) onStatus("playing");
-  };
-  utterance.onend = () => {
-    releaseAudioSession(owner);
-    if (!cancelled) {
+  audio.onended = () => {
+    releaseAudioPlayback(audio);
+    if (!stopped) {
       onStatus("idle");
       onEnded?.();
     }
   };
-  utterance.onerror = () => {
-    releaseAudioSession(owner);
-    if (!cancelled) {
+  audio.onpause = () => {
+    if (!stopped && !audio.ended && audio.currentTime > 0) {
+      onStatus("paused");
+    }
+  };
+  audio.onerror = () => {
+    releaseAudioPlayback(audio);
+    if (!stopped) {
       onStatus("unavailable");
-      onError?.("A síntese de voz não pôde reproduzir este trecho agora.");
+      onError?.(
+        "Não foi possível carregar ou decodificar o áudio de estúdio. Verifique sua conexão e tente novamente — nenhuma tentativa foi consumida.",
+        { technicalFailure: true },
+      );
     }
   };
 
-  try {
-    synth.speak(utterance);
-    onStatus("playing");
-  } catch {
-    releaseAudioSession(owner);
-    onStatus("unavailable");
-  }
+  void audio
+    .play()
+    .then(() => {
+      if (stopped) {
+        audio.pause();
+        releaseAudioPlayback(audio);
+        return;
+      }
+      if (!startedNotified) {
+        startedNotified = true;
+        onStarted?.();
+      }
+      onStatus("playing");
+    })
+    .catch((err) => {
+      releaseAudioPlayback(audio);
+      if (stopped) return;
+      const errName = (err as { name?: string })?.name;
+      onStatus("unavailable");
+      if (errName === "NotAllowedError") {
+        onError?.(
+          "O navegador bloqueou a reprodução automática. Toque em Ouvir novamente — nenhuma tentativa foi consumida.",
+          { technicalFailure: false },
+        );
+      } else {
+        onError?.(
+          "Falha técnica ao reproduzir o áudio de estúdio. O tempo foi pausado e nenhuma tentativa foi consumida.",
+          { technicalFailure: true },
+        );
+      }
+    });
 
   return {
-    stop,
+    stop: () => {
+      stopped = true;
+      audio.onended = null;
+      audio.onpause = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.currentTime = 0;
+      releaseAudioPlayback(audio);
+      onStatus("idle");
+    },
     pause: () => {
-      if (synth.speaking && !synth.paused) {
-        synth.pause();
-        onStatus("paused");
-      }
+      audio.pause();
+      releaseAudioPlayback(audio);
+      onStatus("paused");
     },
     resume: () => {
-      if (synth.paused) {
-        synth.resume();
-        onStatus("playing");
-      }
+      claimAudioPlayback(audio);
+      void audio
+        .play()
+        .then(() => onStatus("playing"))
+        .catch(() => {
+          releaseAudioPlayback(audio);
+          onStatus("unavailable");
+          onError?.("Não foi possível retomar o áudio. Tente novamente.", { technicalFailure: true });
+        });
     },
   };
 }
 
+/**
+ * Optional neural read-aloud for question prompt & choices (uses /api/eltis-tts Flash-Lite neural voice).
+ * Never uses robotic browser SpeechSynthesisUtterance.
+ */
 export function speakQuestionReadAloud(
   prompt: string,
   choices: string[],
   onStatus: (playing: boolean) => void,
 ): () => void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+  if (typeof window === "undefined" || typeof Audio === "undefined") {
     onStatus(false);
     return () => {};
   }
+
   const owner = {};
-  const synth = window.speechSynthesis;
+  const controller = new AbortController();
+  let audio: HTMLAudioElement | null = null;
   let cancelled = false;
+
   const stop = () => {
     cancelled = true;
-    synth.cancel();
+    controller.abort();
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio = null;
+    }
     releaseAudioSession(owner);
     onStatus(false);
   };
+
   claimAudioSession(owner, stop);
-  synth.cancel();
+  onStatus(true);
 
   const spokenChoices = choices
     .map((choice, idx) => `Option ${String.fromCharCode(65 + idx)}: ${choice}`)
     .join(". ");
-  const utterance = new SpeechSynthesisUtterance(`${prompt}. ${spokenChoices}`);
-  utterance.lang = "en-US";
-  utterance.rate = 0.98;
-  const voice = pickEnglishVoice();
-  if (voice) utterance.voice = voice;
+  const text = `${prompt}. ${spokenChoices}`;
 
-  utterance.onend = () => {
-    releaseAudioSession(owner);
-    if (!cancelled) onStatus(false);
-  };
-  utterance.onerror = () => {
-    releaseAudioSession(owner);
-    if (!cancelled) onStatus(false);
-  };
+  void fetch("/api/eltis-tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, lang: "en-US", mascot: "pinky", modelTier: "fast" }),
+    signal: controller.signal,
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then(async (data: { fallback?: boolean; audioBase64?: string; mimeType?: string } | null) => {
+      if (cancelled || !data || data.fallback || !data.audioBase64) {
+        if (!cancelled) stop();
+        return;
+      }
+      audio = new Audio(`data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`);
+      audio.onended = () => stop();
+      audio.onerror = () => stop();
+      await audio.play();
+    })
+    .catch(() => {
+      if (!cancelled) stop();
+    });
 
-  try {
-    synth.speak(utterance);
-    onStatus(true);
-  } catch {
-    releaseAudioSession(owner);
-    onStatus(false);
-  }
   return stop;
 }

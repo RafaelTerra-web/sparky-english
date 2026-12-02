@@ -1,4 +1,4 @@
-import type { EltisDiagnosticAxis, EltisTab } from "./eltis-coach-types.ts";
+import type { EltisCoachItem, EltisDiagnosticAxis, EltisTab } from "./eltis-coach-types.ts";
 import {
   sanitizePedagogicalHighlights,
   type PedagogicalHighlightCue,
@@ -17,21 +17,65 @@ export type EltisTutorDirector = {
   highlightRule?: string;
 };
 
+export type EltisExplanationMode =
+  | "quick"
+  | "full"
+  | "word_by_word"
+  | "grammar"
+  | "why_missed"
+  | "similar_question";
+
+export type EltisAskProfessorOverride = {
+  item?: EltisCoachItem;
+  selectedAnswer?: string;
+  wasCorrect?: boolean;
+  explanationMode?: EltisExplanationMode;
+  source?: "drill" | "exam-review" | "lesson";
+  activityLabel?: string;
+};
+
+export type EltisLiveDrillContext = {
+  item: EltisCoachItem;
+  selectedAnswer?: string;
+  wasCorrect?: boolean;
+  checked: boolean;
+  elapsedSec?: number;
+  activityLabel?: string;
+};
+
 export type EltisTutorContext = {
   projectedOverall?: number;
   baselineOverall?: number;
+  targetScore?: number;
+  daysUntilExam?: number | null;
   weakestAxes?: EltisDiagnosticAxis[];
+  recentWeakMicroSkills?: string[];
+  recentMistakeSkills?: string[];
+  unseenAccuracyPct?: number | null;
+  studyPlanMinutes?: number;
   currentTab?: EltisTab;
+  activityLabel?: string;
+  screenSummary?: string;
   examActive?: boolean;
+  explanationMode?: EltisExplanationMode;
   currentItem?: {
     id?: string;
     partLabel?: string;
     microSkill?: string;
     prompt?: string;
     answer?: string;
+    checked?: boolean;
+    selectedAnswer?: string;
+    wasCorrect?: boolean;
+    options?: string[];
     explanationPt?: string;
     trapPt?: string;
+    evidenceCue?: string;
+    distractorNotesPt?: Record<string, string>;
     passage?: string;
+    transcript?: string;
+    elapsedSec?: number;
+    targetSec?: number;
   };
 };
 
@@ -66,6 +110,56 @@ export function sanitizeEltisSpeechText(input: string): string {
     .replace(/[_`#]/g, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export function splitTextForTts(input: string, maxChunkChars = 1000, maxChunks = 4): string[] {
+  const clean = sanitizeEltisSpeechText(input);
+  if (!clean) return [];
+  if (clean.length <= maxChunkChars) return [clean];
+
+  const sentences = clean
+    .split(/(?<=[.!?…;])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const chunks: string[] = [];
+  let current = "";
+
+  const pushPiece = (piece: string) => {
+    if (!piece) return;
+    if (piece.length <= maxChunkChars) {
+      if (!current) {
+        current = piece;
+      } else if (current.length + 1 + piece.length <= maxChunkChars) {
+        current = `${current} ${piece}`;
+      } else {
+        chunks.push(current);
+        current = piece;
+      }
+      return;
+    }
+    // Split an oversized single sentence cleanly on word boundaries
+    const words = piece.split(/\s+/);
+    for (const word of words) {
+      if (!current) {
+        current = word.slice(0, maxChunkChars);
+      } else if (current.length + 1 + word.length <= maxChunkChars) {
+        current = `${current} ${word}`;
+      } else {
+        chunks.push(current);
+        current = word.slice(0, maxChunkChars);
+      }
+    }
+  };
+
+  for (const sentence of sentences) {
+    pushPiece(sentence);
+    if (chunks.length >= maxChunks) break;
+  }
+  if (current && chunks.length < maxChunks) {
+    chunks.push(current);
+  }
+  return chunks.slice(0, maxChunks);
 }
 
 const VALID_TABS = new Set<EltisTab>(["dashboard", "lessons", "drills", "exam", "strategy", "settings"]);
@@ -112,27 +206,267 @@ export function sanitizeEltisDirector(raw: unknown): EltisTutorDirector | undefi
   return Object.keys(out).length ? out : undefined;
 }
 
+function keepPresentHighlights(
+  answer: string,
+  candidates: PedagogicalHighlightCue[],
+): PedagogicalHighlightCue[] | undefined {
+  const valid = candidates.filter((c) => c.phrase && answer.includes(c.phrase));
+  return valid.length ? valid : undefined;
+}
+
+export function textContainsAnswerLeak(text: string | undefined, answer: string | undefined): boolean {
+  if (!text || !answer) return false;
+  const cleanAns = answer.trim();
+  if (cleanAns.length < 2) return false;
+  const escaped = cleanAns.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, "iu");
+  return pattern.test(text);
+}
+
+function buildUncheckedSocraticResponse(
+  question: string,
+  item: NonNullable<EltisTutorContext["currentItem"]>,
+): EltisTutorResponse {
+  const q = question.toLowerCase();
+  const safeSkill =
+    item.microSkill && !textContainsAnswerLeak(item.microSkill, item.answer)
+      ? item.microSkill
+      : item.partLabel && !textContainsAnswerLeak(item.partLabel, item.answer)
+        ? item.partLabel
+        : "esta questão";
+  const hasStimulus = Boolean(item.passage || item.transcript);
+  const safeTrap =
+    item.trapPt && !textContainsAnswerLeak(item.trapPt, item.answer)
+      ? item.trapPt
+      : "desconfie de alternativas que repetem palavras do enunciado mudando a lógica ou usando extremos.";
+  const safeCue =
+    item.evidenceCue && !textContainsAnswerLeak(item.evidenceCue, item.answer)
+      ? item.evidenceCue
+      : "";
+  const selectedPart =
+    item.selectedAnswer && !textContainsAnswerLeak(item.selectedAnswer, item.answer)
+      ? `Vejo que você está considerando "${item.selectedAnswer}". Antes de confirmar, faça um teste rápido: ela realmente fecha o sentido e a estrutura gramatical pedidos pelo enunciado? `
+      : item.selectedAnswer
+        ? "Vejo que você já marcou uma opção provisória. Antes de confirmar, faça um teste rápido: ela realmente fecha o sentido e a estrutura pedidos pelo enunciado? "
+        : "";
+  const retryTone =
+    q.includes("não entendi") || q.includes("nao entendi") || q.includes("de outro jeito")
+      ? "Vamos olhar por outro ângulo, sem dar spoiler da resposta! "
+      : "Como você ainda não verificou esta questão, não vou revelar a resposta certa — vamos achar a pista juntas! ";
+  const cuePart = safeCue
+    ? `Concentre-se na pista do texto ligada a "${safeCue}" e pergunte qual relação lógica ela exige. `
+    : hasStimulus
+      ? "Volte ao trecho principal do texto ou áudio e encontre a palavra de conexão que define tempo, contraste ou causa. "
+      : "Observe exatamente o que vem imediatamente antes e depois da lacuna no enunciado para identificar a estrutura pedida. ";
+  const optionsHint =
+    Array.isArray(item.options) && item.options.length >= 2
+      ? "Compare as opções eliminando primeiro as que quebram essa estrutura ou inventam informação. "
+      : "";
+
+  const answer =
+    `${retryTone}${selectedPart}O foco aqui é ${safeSkill}. ${cuePart}${optionsHint}Cuidado com a armadilha: ${safeTrap} Qual alternativa sobra quando você testa essa pista?`.replace(
+      /\s+/g,
+      " ",
+    ).trim();
+
+  return {
+    answer,
+    memoryRule: "Sem spoiler: ache a pista -> elimine a armadilha -> confirme",
+    highlights: keepPresentHighlights(answer, [
+      { phrase: "não vou revelar a resposta certa", tone: "focus" },
+      { phrase: "sem dar spoiler", tone: "focus" },
+      { phrase: safeSkill, tone: "rule" },
+      { phrase: "pista", tone: "rule" },
+      { phrase: "armadilha", tone: "trap" },
+    ]),
+    source: "tutor-socratic",
+  };
+}
+
 export function buildLocalEltisTutorResponse(
   question: string,
   context?: EltisTutorContext,
 ): EltisTutorResponse {
-  const q = question.toLowerCase();
-
-  if (
-    context?.currentItem?.prompt &&
-    (q.includes("essa") || q.includes("quest") || q.includes("por que") || q.includes("explica"))
-  ) {
-    const item = context.currentItem;
+  if (context?.examActive) {
     return {
-      answer: `${item.explanationPt || "Observe a estrutura central e elimine os extremos."} Atenção para não cair na pegadinha: ${item.trapPt || "opções erradas repetem palavras do texto mudando o sentido lógico."}`,
-      englishExample: item.answer ? `Resposta correta: "${item.answer}"` : undefined,
-      memoryRule: item.microSkill ? `${item.microSkill}: confira a evidência antes de marcar` : undefined,
+      answer:
+        "Durante o simulado em modo prova real eu fico em silêncio para não invalidar seu resultado. Assim que você concluir, analisamos juntos cada questão e montamos seu plano de ataque!",
+      source: "exam-lock",
+    };
+  }
+
+  const q = question.toLowerCase();
+  const mode = context?.explanationMode;
+  const item = context?.currentItem;
+
+  // Anti-spoiler guard: never reveal the correct answer while a drill item is still unchecked
+  if (item?.prompt && item.checked === false) {
+    return buildUncheckedSocraticResponse(question, item);
+  }
+
+  const selectedDistractorNote =
+    item?.selectedAnswer && item.distractorNotesPt?.[item.selectedAnswer]
+      ? item.distractorNotesPt[item.selectedAnswer]
+      : "";
+  const isAskingDifferently =
+    q.includes("não entendi") ||
+    q.includes("nao entendi") ||
+    q.includes("de outro jeito") ||
+    q.includes("mais simples") ||
+    q.includes("outra forma");
+
+  if (isAskingDifferently) {
+    if (item?.prompt) {
+      const pickedPart =
+        item.selectedAnswer && item.wasCorrect === false
+          ? `Você marcou "${item.selectedAnswer}", que costuma parecer certa porque ${selectedDistractorNote ? selectedDistractorNote.charAt(0).toLowerCase() + selectedDistractorNote.slice(1) : item.trapPt || "parece fazer sentido na tradução literal do português"}. `
+          : "";
+      const cueText = item.evidenceCue ? `Passo 1: foque só nesta pista exata: "${item.evidenceCue}". ` : "Passo 1: isole a palavra-chave que comanda a frase. ";
+      const step2 = item.explanationPt
+        ? `Passo 2: entenda a lógica por trás — ${item.explanationPt} `
+        : "Passo 2: pergunte qual relação lógica (tempo, contraste, condição ou consequência) liga as duas partes. ";
+      const step3 = item.answer
+        ? `Passo 3: por isso a alternativa correta é "${item.answer}". Qual palavra em inglês dessa frase ainda parece estranha para você?`
+        : "Passo 3: elimine opções extremas e me diga qual palavra em inglês ainda parece estranha!";
+      const answer = `Vamos mudar de abordagem e quebrar em 3 passos bem simples. ${pickedPart}${cueText}${step2}${step3}`.replace(/\s+/g, " ").trim();
+      return {
+        answer,
+        englishExample: item.evidenceCue
+          ? `Pista central: "${item.evidenceCue}"${item.answer ? ` -> Correta: "${item.answer}"` : ""}`
+          : item.answer
+            ? `Correta: "${item.answer}"`
+            : undefined,
+        memoryRule: item.microSkill
+          ? `${item.microSkill}: 1) Pista -> 2) Lógica -> 3) Eliminar distratores`
+          : "Quebre a frase: 1) Pista central -> 2) Relação lógica -> 3) Eliminar distratores",
+        highlights: keepPresentHighlights(answer, [
+          { phrase: "mudar de abordagem", tone: "focus" },
+          { phrase: "pista exata", tone: "rule" },
+          { phrase: "alternativa correta", tone: "rule" },
+          { phrase: "tradução literal", tone: "trap" },
+        ]),
+        source: "tutor",
+      };
+    }
+    return {
+      answer:
+        "Tudo bem, vamos tentar de outro jeito! Em vez de decorar a regra abstrata, pense numa frase curta do seu dia na escola e separe quem faz a ação (sujeito) do que acontece (verbo). Me diga qual palavra ou frase específica travou que eu desmonto palavra por palavra com você.",
+      memoryRule: "Sem decorar: ache quem faz a ação + qual pista muda o sentido",
       highlights: [
-        { phrase: "Atenção", tone: "trap" },
-        { phrase: "pegadinha", tone: "trap" },
+        { phrase: "de outro jeito", tone: "focus" },
+        { phrase: "palavra por palavra", tone: "rule" },
       ],
+      source: "tutor",
+    };
+  }
+
+  if (item?.prompt && mode === "word_by_word") {
+    const contrastPart =
+      item.selectedAnswer && item.wasCorrect === false
+        ? ` Quando comparamos sua escolha ("${item.selectedAnswer}") com "${item.answer || ""}", veja o detalhe que muda tudo: ${selectedDistractorNote || item.trapPt || "a opção escolhida altera o sentido lógico da pista"}.`
+        : "";
+    const answer = `Vamos desmontar a questão parte por parte. O enunciado pede: "${item.prompt}". A evidência-chave no estímulo é "${item.evidenceCue || item.answer || ""}". ${item.explanationPt || ""}${contrastPart} Observe como a alternativa correta ("${item.answer || ""}") respeita essa pista sem inventar informação fora do texto.`.replace(/\s+/g, " ").trim();
+    return {
+      answer,
+      englishExample: item.evidenceCue || item.answer,
+      memoryRule: "Leia pista -> traduza a função -> confira a paráfrase exata",
+      highlights: keepPresentHighlights(answer, [
+        { phrase: "parte por parte", tone: "focus" },
+        { phrase: "evidência-chave", tone: "rule" },
+        { phrase: "alternativa correta", tone: "rule" },
+      ]),
+      source: "tutor",
+    };
+  }
+
+  if (item?.prompt && mode === "why_missed") {
+    const picked = item.selectedAnswer
+      ? `Você marcou "${item.selectedAnswer}", mas a correta é "${item.answer || ""}". `
+      : "";
+    const whyDistractorFailed =
+      selectedDistractorNote ||
+      item.trapPt ||
+      "A alternativa marcada repete palavras conhecidas mas quebra a lógica exata do estímulo.";
+    const cuePart = item.evidenceCue
+      ? ` Olhe para a pista exata no estímulo: "${item.evidenceCue}". `
+      : " ";
+    const otherOptionsNote =
+      Array.isArray(item.options) && item.options.length > 0 && item.answer
+        ? `Entre as ${item.options.length} opções, só "${item.answer}" fecha exatamente com essa evidência.`
+        : "";
+    const answer = `${picked}${whyDistractorFailed}${cuePart}${item.explanationPt || "Compare a pista diretamente com o que o enunciado pergunta."} ${otherOptionsNote}`.replace(/\s+/g, " ").trim();
+    return {
+      answer,
+      englishExample: item.evidenceCue
+        ? `Pista: "${item.evidenceCue}" | Correta: "${item.answer || ""}"`
+        : item.answer
+          ? `Correta: "${item.answer}"`
+          : undefined,
+      memoryRule: item.microSkill
+        ? `${item.microSkill}: confira a pista exata antes de marcar`
+        : "Compare sua escolha com a evidência exata antes de confirmar",
+      highlights: keepPresentHighlights(answer, [
+        { phrase: "pista exata", tone: "rule" },
+        { phrase: "evidência", tone: "rule" },
+        { phrase: "correta", tone: "focus" },
+      ]),
+      source: "tutor",
+    };
+  }
+
+  if (item?.prompt && mode === "similar_question") {
+    return {
+      answer: `Para testar se você dominou "${item.microSkill || "este ponto"}" sem decorar, tente esta prática rápida: identifique a pista de evidência em uma frase nova do mesmo tema e elimine opções que inventam informação fora do texto. Clique abaixo para abrir uma questão equivalente!`,
+      memoryRule: "Transferência real = acertar o mesmo raciocínio em um contexto novo",
       director: {
         openTab: "drills",
+        startMicroSkill: item.microSkill,
+        actionLabel: "Praticar questão parecida agora",
+        highlightRule: item.microSkill || "Transferência",
+      },
+      source: "tutor",
+    };
+  }
+
+  if (
+    item?.prompt &&
+    (mode === "full" ||
+      mode === "grammar" ||
+      q.includes("essa") ||
+      q.includes("quest") ||
+      q.includes("por que") ||
+      q.includes("explica") ||
+      q.includes("errei") ||
+      q.includes("alternativa") ||
+      q.includes("opção") ||
+      q.includes("opcao") ||
+      q.includes("dúvida") ||
+      q.includes("duvida"))
+  ) {
+    const pickedPart =
+      item.selectedAnswer && item.wasCorrect === false
+        ? `Você marcou "${item.selectedAnswer}", que falha porque ${selectedDistractorNote ? selectedDistractorNote.charAt(0).toLowerCase() + selectedDistractorNote.slice(1) : item.trapPt || "parece plausível na tradução literal, mas contradiz a pista"}. `
+        : item.selectedAnswer && item.wasCorrect === true
+          ? `Você mandou bem marcando "${item.selectedAnswer}"! `
+          : "";
+    const cuePart = item.evidenceCue ? `A pista decisiva é "${item.evidenceCue}". ` : "";
+    const answer = `${pickedPart}${cuePart}${item.explanationPt || "Observe a estrutura central e elimine os extremos."} Atenção para não cair na pegadinha: ${item.trapPt || "opções erradas repetem palavras do texto mudando o sentido lógico."}`.replace(/\s+/g, " ").trim();
+    return {
+      answer,
+      englishExample: item.evidenceCue && item.answer
+        ? `Pista: "${item.evidenceCue}" -> "${item.answer}"`
+        : item.answer
+          ? `Resposta correta: "${item.answer}"`
+          : undefined,
+      memoryRule: item.microSkill ? `${item.microSkill}: confira a evidência antes de marcar` : undefined,
+      highlights: keepPresentHighlights(answer, [
+        { phrase: "pista decisiva", tone: "rule" },
+        { phrase: "Atenção", tone: "trap" },
+        { phrase: "pegadinha", tone: "trap" },
+      ]),
+      director: {
+        openTab: "drills",
+        startMicroSkill: item.microSkill,
         actionLabel: "Continuar praticando questões parecidas",
         highlightRule: item.partLabel?.slice(0, 42) || "Revisão da questão",
       },

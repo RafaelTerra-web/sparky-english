@@ -5,10 +5,13 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  BookOpenCheck,
   Bot,
   CheckCircle2,
   ClipboardList,
   Clock3,
+  Compass,
+  FileText,
   Headphones,
   Highlighter,
   Lightbulb,
@@ -36,6 +39,7 @@ import {
 } from "@/lib/eltis-coach-state";
 import type { EltisCoachItem, EltisCoachState, EltisDiagnosticAxis } from "@/lib/eltis-coach-types";
 import { ELTIS_STUDY_TOPICS } from "@/lib/eltis-study-topics";
+import { findTransferPartner } from "@/lib/eltis-study-plan";
 import {
   playEltisStimulus,
   speakQuestionReadAloud,
@@ -51,6 +55,24 @@ export type DrillPreset =
   | { kind: "topic"; topicId: string }
   | { kind: "mistakes" }
   | { kind: "mixed" };
+
+export type EltisAskProfessorContextOverride = {
+  item?: EltisCoachItem;
+  selectedAnswer?: string;
+  wasCorrect?: boolean;
+  explanationMode?: "quick" | "full" | "word_by_word" | "grammar" | "why_missed" | "similar_question";
+  source?: "drill" | "exam-review" | "lesson";
+  activityLabel?: string;
+};
+
+export type EltisLiveDrillContextPayload = {
+  item: EltisCoachItem;
+  selectedAnswer?: string;
+  wasCorrect?: boolean;
+  checked: boolean;
+  elapsedSec?: number;
+  activityLabel?: string;
+};
 
 type DrillBatchEntry = {
   item: EltisCoachItem;
@@ -72,6 +94,51 @@ function renderTextWithEvidence(text: string, cue: string, active: boolean, show
       <EnglishSignalText text={targetText(hit.before)} showSignals={showSignals} />
       <mark className="eltis-evidence-mark is-animated">{targetText(hit.match)}</mark>
       <EnglishSignalText text={targetText(hit.after)} showSignals={showSignals} />
+    </>
+  );
+}
+
+function buildWrongChoiceAnalysisPt(item: EltisCoachItem, selected: string): string {
+  const specific = item.distractorNotesPt?.[selected]?.trim();
+  if (specific) return specific;
+  return `A opção "${selected}" é um distrator típico de ${item.microSkill} e não se sustenta diante da pista "${item.evidenceCue}". Compare com "${item.answer}", que corresponde exatamente ao que a questão pede sem contrariar o texto ou a regra.`;
+}
+
+function renderPassageExcerpt(passage: string, cue: string, showSignals: boolean) {
+  const hit = cue ? extractEvidenceHighlight(passage, cue) : null;
+  if (!hit) {
+    const snippet = passage.length > 320 ? `${passage.slice(0, 320).replace(/\s+\S*$/, "")}…` : passage;
+    return <EnglishSignalText text={targetText(snippet)} showSignals={showSignals} />;
+  }
+  const rawBefore = hit.before;
+  const rawAfter = hit.after;
+  const trimBefore =
+    rawBefore.length > 170
+      ? `…${rawBefore.slice(rawBefore.length - 170).replace(/^\S*\s+/, "")}`
+      : rawBefore;
+  const trimAfter =
+    rawAfter.length > 170
+      ? `${rawAfter.slice(0, 170).replace(/\s+\S*$/, "")}…`
+      : rawAfter;
+  return (
+    <>
+      <EnglishSignalText text={targetText(trimBefore)} showSignals={showSignals} />
+      <mark className="eltis-evidence-mark is-animated">{targetText(hit.match)}</mark>
+      <EnglishSignalText text={targetText(trimAfter)} showSignals={showSignals} />
+    </>
+  );
+}
+
+function renderCompletedPromptSentence(prompt: string, answer: string) {
+  const match = /_{2,}/.exec(prompt);
+  if (!match) return null;
+  const before = prompt.slice(0, match.index);
+  const after = prompt.slice(match.index + match[0].length);
+  return (
+    <>
+      {targetText(before)}
+      <mark className="eltis-evidence-mark is-animated">{targetText(answer)}</mark>
+      {targetText(after)}
     </>
   );
 }
@@ -148,6 +215,7 @@ export function EltisDrillStudio({
   initialPreset,
   onAnswerItem,
   onCurrentItemChange,
+  onLiveContextChange,
   onAskProfessor,
   onGoToExam,
   onReturnToLesson,
@@ -158,11 +226,14 @@ export function EltisDrillStudio({
   initialPreset: DrillPreset | null;
   onAnswerItem: (item: EltisCoachItem, selected: string, elapsedSec: number) => void;
   onCurrentItemChange: (item: EltisCoachItem | null) => void;
-  onAskProfessor: (prompt: string) => void;
+  onLiveContextChange?: (ctx: EltisLiveDrillContextPayload | null) => void;
+  onAskProfessor: (prompt: string, contextOverride?: EltisAskProfessorContextOverride) => void;
   onGoToExam: () => void;
   onReturnToLesson: () => void;
 }) {
   const persona = getProfessorPersona(mascot);
+  const askPinkyLabel =
+    mascot === "pinky" ? "Perguntar à Pinky" : `Perguntar ${persona.toArticle} ${persona.name}`;
   const [queue, setQueue] = useState<EltisCoachItem[] | null>(() =>
     initialPreset ? buildDrillQueue(initialPreset, state) : null,
   );
@@ -187,6 +258,11 @@ export function EltisDrillStudio({
 
   const audioCtrl = useRef<EltisAudioController | null>(null);
   const stopReadAloud = useRef<(() => void) | null>(null);
+  const questionSecRef = useRef(0);
+
+  useEffect(() => {
+    questionSecRef.current = questionSec;
+  }, [questionSec]);
 
   useEffect(() => {
     if (!queue || finished || checked) return;
@@ -195,16 +271,34 @@ export function EltisDrillStudio({
   }, [queue, finished, checked]);
 
   const activeItem = queue && !finished ? queue[index] ?? null : null;
+  const drillActivityLabel = activeTitle ? `Treino guiado · ${activeTitle}` : "Treino guiado";
 
   useEffect(() => {
     onCurrentItemChange(checked ? activeItem : null);
   }, [checked, activeItem, onCurrentItemChange]);
 
   useEffect(() => {
+    if (!onLiveContextChange) return;
+    if (!activeItem || finished) {
+      onLiveContextChange(null);
+      return;
+    }
+    onLiveContextChange({
+      item: activeItem,
+      selectedAnswer: selected || undefined,
+      wasCorrect: checked ? selected === activeItem.answer : undefined,
+      checked,
+      elapsedSec: questionSecRef.current,
+      activityLabel: drillActivityLabel,
+    });
+  }, [activeItem, selected, checked, finished, drillActivityLabel, onLiveContextChange]);
+
+  useEffect(() => {
     return () => {
       audioCtrl.current?.stop();
       stopReadAloud.current?.();
       onCurrentItemChange(null);
+      onLiveContextChange?.(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -243,6 +337,7 @@ export function EltisDrillStudio({
     setQueue(null);
     setFinished(false);
     onCurrentItemChange(null);
+    onLiveContextChange?.(null);
     if (initialPreset?.kind === "topic") onReturnToLesson();
   }
 
@@ -279,9 +374,11 @@ export function EltisDrillStudio({
   useEffect(() => {
     if (!activeItem) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      const tag = (event.target as HTMLElement | null)?.tagName;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (event.key === "Enter") {
+        if (target?.closest("button, summary, a")) return;
         if (!checked && selected) {
           event.preventDefault();
           checkCurrent();
@@ -459,6 +556,14 @@ export function EltisDrillStudio({
                     onClick={() =>
                       onAskProfessor(
                         `No bloco "${activeTitle}" eu errei "${entry.item.prompt}" (${entry.item.microSkill}). Marquei "${entry.selected}" e a certa era "${entry.item.answer}". Como evito cair nessa armadilha?`,
+                        {
+                          item: entry.item,
+                          selectedAnswer: entry.selected,
+                          wasCorrect: false,
+                          explanationMode: "why_missed",
+                          source: "drill",
+                          activityLabel: drillActivityLabel,
+                        },
                       )
                     }
                   >
@@ -862,56 +967,250 @@ export function EltisDrillStudio({
                 </span>
               </div>
 
-              <div className="eltis-feedback-block">
-                <span>{t("Por que esta é a correta")}</span>
-                <p lang={getSupportLocale()}>
+              {isCorrect && (
+                <p className="eltis-feedback-quick-summary" lang={getSupportLocale()}>
                   <PedagogicalText
                     text={supportT(item.explanationPt)}
                     animated
-                    baseDelayMs={120}
-                    stepDelayMs={145}
+                    baseDelayMs={100}
+                    stepDelayMs={135}
                   />
                 </p>
-              </div>
-
-              <div className="eltis-feedback-block is-trap">
-                <span>
-                  <AlertTriangle size={14} aria-hidden="true" /> {t("Pegadinha da prova")}
-                </span>
-                <p lang={getSupportLocale()}>
-                  <PedagogicalText
-                    text={supportT(item.trapPt)}
-                    animated
-                    baseDelayMs={360}
-                    stepDelayMs={145}
-                    defaultTone="trap"
-                  />
-                </p>
-              </div>
-
-              <div className="eltis-feedback-evidence">
-                <span>{t("Pista-chave:")}</span>
-                <code lang="en" className="eltis-evidence-code">{targetText(item.evidenceCue)}</code>
-              </div>
-
-              {item.transcript && (
-                <details className="eltis-transcript-box" open={!isCorrect}>
-                  <summary>{t("Ver transcrição completa do áudio")}</summary>
-                  <p lang="en">{renderTextWithEvidence(item.transcript, item.evidenceCue, true, showPassageSignals)}</p>
-                </details>
               )}
 
+              <details
+                key={`more-info-${item.id}`}
+                className={isCorrect ? "eltis-more-info is-correct" : "eltis-more-info is-wrong"}
+                open={!isCorrect}
+              >
+                <summary className="eltis-more-info-summary">
+                  <span className="eltis-more-info-summary-main">
+                    <BookOpenCheck size={16} aria-hidden="true" />
+                    <span>{t("Mais informações")}</span>
+                  </span>
+                  <span className="eltis-more-info-summary-hint">
+                    {t(isCorrect ? "Passo a passo, regra e contexto" : "Explicação completa do erro")}
+                  </span>
+                </summary>
+
+                <div className="eltis-more-info-grid">
+                  {!isCorrect && (
+                    <section className="eltis-more-info-card is-wrong-analysis" aria-label={localizeAttribute("Por que sua resposta não funciona")}>
+                      <h3 className="eltis-more-info-heading">
+                        <AlertTriangle size={15} aria-hidden="true" />
+                        <span>{t("Por que sua resposta não funciona")}</span>
+                      </h3>
+                      <div className="eltis-choice-compare">
+                        <div className="eltis-choice-pill is-picked">
+                          <span>{t("Você marcou")}</span>
+                          <strong lang="en">{targetText(selected)}</strong>
+                        </div>
+                        <div className="eltis-choice-pill is-answer">
+                          <span>{t("Resposta certa")}</span>
+                          <strong lang="en">{targetText(item.answer)}</strong>
+                        </div>
+                      </div>
+                      <p lang={getSupportLocale()}>
+                        <PedagogicalText
+                          text={supportT(buildWrongChoiceAnalysisPt(item, selected))}
+                          animated
+                          baseDelayMs={100}
+                          stepDelayMs={130}
+                          defaultTone="trap"
+                        />
+                      </p>
+                      <div className="eltis-more-info-trap-callout" lang={getSupportLocale()}>
+                        <strong>{t("Armadilha frequente no ELTiS:")}</strong>{" "}
+                        <PedagogicalText
+                          text={supportT(item.trapPt)}
+                          animated={false}
+                          defaultTone="trap"
+                        />
+                      </div>
+                    </section>
+                  )}
+
+                  <section className="eltis-more-info-card is-solution" aria-label={localizeAttribute("Passo a passo da resolução")}>
+                    <h3 className="eltis-more-info-heading">
+                      <Compass size={15} aria-hidden="true" />
+                      <span>{t("Passo a passo da resolução")}</span>
+                    </h3>
+                    <p lang={getSupportLocale()}>
+                      <PedagogicalText
+                        text={supportT(item.explanationPt)}
+                        animated={!isCorrect}
+                        baseDelayMs={200}
+                        stepDelayMs={135}
+                      />
+                    </p>
+                    <div className="eltis-feedback-evidence">
+                      <span>{t("Pista-chave:")}</span>
+                      <code lang="en" className="eltis-evidence-code">{targetText(item.evidenceCue)}</code>
+                    </div>
+                    <div className="eltis-more-info-strategy" lang={getSupportLocale()}>
+                      <strong>
+                        <Lightbulb size={14} aria-hidden="true" /> {t(strategyNudge.title)}
+                      </strong>
+                      <ol className="eltis-step-list">
+                        <li>
+                          <PedagogicalText text={supportT(strategyNudge.steps[0])} animated={false} maxHighlights={5} />
+                        </li>
+                        <li>
+                          <PedagogicalText text={supportT(strategyNudge.steps[1])} animated={false} maxHighlights={5} />
+                        </li>
+                      </ol>
+                    </div>
+                    {isCorrect && (
+                      <div className="eltis-more-info-trap-callout" lang={getSupportLocale()}>
+                        <strong>{t("Pegadinha que você evitou:")}</strong>{" "}
+                        <PedagogicalText text={supportT(item.trapPt)} animated={false} defaultTone="trap" />
+                      </div>
+                    )}
+                    {(() => {
+                      const otherNotes = item.distractorNotesPt
+                        ? Object.entries(item.distractorNotesPt).filter(
+                            ([opt, note]) => opt !== item.answer && opt !== selected && Boolean(note?.trim()),
+                          )
+                        : [];
+                      if (otherNotes.length === 0) return null;
+                      return (
+                        <div className="eltis-other-distractors" lang={getSupportLocale()}>
+                          <strong>{t("Por que as outras alternativas também não servem:")}</strong>
+                          <ul>
+                            {otherNotes.map(([opt, note]) => (
+                              <li key={opt}>
+                                <strong lang="en">{targetText(opt)}:</strong> {supportT(note)}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })()}
+                  </section>
+
+                  <section className="eltis-more-info-card is-context" aria-label={localizeAttribute("Contexto completo")}>
+                    <div className="eltis-more-info-context-head">
+                      <h3 className="eltis-more-info-heading">
+                        {item.transcript ? (
+                          <Headphones size={15} aria-hidden="true" />
+                        ) : (
+                          <FileText size={15} aria-hidden="true" />
+                        )}
+                        <span>
+                          {item.transcript
+                            ? t("Contexto completo · Transcrição do áudio")
+                            : item.passage
+                              ? t("Contexto completo · Evidência no texto")
+                              : t("Contexto completo · Frase correta")}
+                        </span>
+                      </h3>
+                      {item.section === "Listening" && (
+                        <button
+                          type="button"
+                          className="secondary-button eltis-inline-replay-btn"
+                          onClick={handlePlayAudio}
+                        >
+                          {audioStatus === "playing" ? (
+                            <>
+                              <Pause size={14} aria-hidden="true" /> {t("Pausar áudio")}
+                            </>
+                          ) : (
+                            <>
+                              <Play size={14} aria-hidden="true" /> {t("Ouvir novamente")}
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                    {item.transcript ? (
+                      <p className="eltis-context-excerpt" lang="en">
+                        {renderTextWithEvidence(item.transcript, item.evidenceCue, true, showPassageSignals)}
+                      </p>
+                    ) : item.passage ? (
+                      <p className="eltis-context-excerpt" lang="en">
+                        {renderPassageExcerpt(item.passage, item.evidenceCue, showPassageSignals)}
+                      </p>
+                    ) : (
+                      <p className="eltis-context-excerpt" lang="en">
+                        {renderCompletedPromptSentence(item.prompt, item.answer) ?? (
+                          <>
+                            {targetText(item.prompt)}{" "}
+                            <mark className="eltis-evidence-mark is-animated">{targetText(item.answer)}</mark>
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </section>
+
+                  <div className="eltis-more-info-ask">
+                    <div className="eltis-more-info-ask-copy" lang={getSupportLocale()}>
+                      <strong>{t("Ainda ficou alguma dúvida?")}</strong>
+                      <small>
+                        {supportT(
+                          isCorrect
+                            ? `Peça para ${persona.article} ${persona.name} reforçar a regra ou criar outra questão parecida.`
+                            : `Peça para ${persona.article} ${persona.name} explicar de outro jeito com exemplos extras.`,
+                        )}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="eltis-pinky-cta"
+                      onClick={() =>
+                        onAskProfessor(
+                          isCorrect
+                            ? `Acertei esta questão (${item.microSkill}): "${item.prompt}" com a resposta "${selected}". Pode reforçar a regra e dar outro exemplo parecido do ELTiS?`
+                            : `Eu errei esta questão (${item.microSkill}): "${item.prompt}". Marquei "${selected}" e a correta era "${item.answer}". Não entendi bem por que minha resposta não funciona — pode me explicar passo a passo?`,
+                          {
+                            item,
+                            selectedAnswer: selected,
+                            wasCorrect: isCorrect,
+                            explanationMode: isCorrect ? "full" : "why_missed",
+                            source: "drill",
+                            activityLabel: drillActivityLabel,
+                          },
+                        )
+                      }
+                    >
+                      <Bot size={17} aria-hidden="true" />
+                      <span>{t(askPinkyLabel)}</span>
+                    </button>
+                  </div>
+                </div>
+              </details>
+
               <div className="eltis-feedback-next">
+                {(() => {
+                  const partner = findTransferPartner(item.id, state, eltisCoachBank);
+                  if (!partner) return null;
+                  return (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => startCustomQueue([partner], `Transferência · ${partner.microSkill}`)}
+                    >
+                      <Sparkles size={15} aria-hidden="true" /> {t("Praticar questão equivalente")}
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   className="secondary-button"
                   onClick={() =>
                     onAskProfessor(
                       `Explica melhor essa questão (${item.microSkill}): "${item.prompt}" — eu marquei "${selected}" e a correta é "${item.answer}".`,
+                      {
+                        item,
+                        selectedAnswer: selected,
+                        wasCorrect: isCorrect,
+                        explanationMode: isCorrect ? "full" : "why_missed",
+                        source: "drill",
+                        activityLabel: drillActivityLabel,
+                      },
                     )
                   }
                 >
-                  <Bot size={16} aria-hidden="true" /> {t(`Explicar com ${persona.article} ${persona.name}`)}
+                  <Bot size={16} aria-hidden="true" /> {t(askPinkyLabel)}
                 </button>
                 <button type="button" className="primary-button" onClick={advanceCurrent}>
                   {index + 1 >= queue.length ? t("Ver resumo do bloco") : t("Próxima questão")}

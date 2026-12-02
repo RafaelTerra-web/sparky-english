@@ -6,7 +6,6 @@ import {
   BookOpen,
   Bot,
   Check,
-  KeyRound,
   RotateCcw,
   Sparkles,
   Target,
@@ -18,7 +17,7 @@ import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { ThemePreferenceControl } from "@/components/theme-preference";
 import { lessons } from "@/lib/curriculum";
 import {
-  ANA_OFFICIAL_BASELINE,
+  DEFAULT_ELTIS_BASELINE,
   ELTIS_AXES,
   ELTIS_AXIS_META,
 } from "@/lib/eltis-coach-state";
@@ -104,9 +103,11 @@ export function EltisSettingsView({
               <span className="eltis-priority-chip">
                 <Check size={13} aria-hidden="true" /> {t("ATIVO AGORA")}
               </span>
-              <h3>{t("Intensivo ELTiS 2.0 (Nível 5)")}</h3>
+              <h3>{t(`Intensivo ELTiS 2.0 (Nível ${state.baseline.targetLevel})`)}</h3>
               <p lang={getSupportLocale()}>
-                {supportT(`Treino direto (652 → 704+), simulados e ${persona.name} por voz.`)}
+                {supportT(
+                  `Treino adaptativo para a meta ${state.baseline.targetScore}+, simulados realistas e ${persona.name} por voz.`,
+                )}
               </p>
             </div>
           </div>
@@ -211,27 +212,6 @@ export function EltisSettingsView({
             />
             <span className="settings-switch-track" aria-hidden="true" />
           </label>
-
-          <details className="eltis-advanced-details">
-            <summary>{t("Opções avançadas de conexão")}</summary>
-            <label className="eltis-key-field">
-              <span>
-                <KeyRound size={15} aria-hidden="true" /> {t("Chave personalizada (opcional)")}
-              </span>
-              <input
-                type="password"
-                value={state.professorPrefs.customGeminiKey}
-                onChange={(e) => onUpdateProfessorPrefs({ customGeminiKey: e.target.value })}
-                placeholder={localizeAttribute("Deixe em branco para usar a configuração padrão")}
-                autoComplete="off"
-              />
-              <small lang={getSupportLocale()}>
-                {supportT(
-                  "A conexão padrão do servidor já funciona automaticamente. Preencha apenas se precisar usar outra chave.",
-                )}
-              </small>
-            </label>
-          </details>
         </div>
       </section>
 
@@ -245,7 +225,7 @@ export function EltisSettingsView({
         <div className="eltis-card-header">
           <div>
             <p className="eyebrow">{t("META & BOLETIM OFICIAL")}</p>
-            <h2 id="eltis-baseline-settings-title">{t("Meta diária e notas de referência")}</h2>
+            <h2 id="eltis-baseline-settings-title">{t("Meta diária, data da prova e boletim oficial")}</h2>
           </div>
           {savedMsg && <span className="eltis-done-pill">{t(savedMsg)}</span>}
         </div>
@@ -268,13 +248,54 @@ export function EltisSettingsView({
 
         <div className="eltis-baseline-grid">
           <label>
-            <span>Overall (500–800)</span>
+            <span>{t("Nome do(a) estudante")}</span>
+            <input
+              type="text"
+              maxLength={80}
+              value={draft.studentName}
+              onChange={(e) => setDraft({ ...draft, studentName: e.target.value })}
+              placeholder={localizeAttribute("Seu nome")}
+            />
+          </label>
+          <label>
+            <span>{t("Data da próxima prova ELTiS")}</span>
+            <input
+              type="date"
+              value={draft.nextExamDate ?? ""}
+              onChange={(e) => setDraft({ ...draft, nextExamDate: e.target.value })}
+            />
+          </label>
+          <label>
+            <span>{t("Meta de nível")}</span>
+            <select
+              value={draft.targetLevel}
+              onChange={(e) => {
+                const lvl = Number(e.target.value) === 4 ? 4 : 5;
+                setDraft({ ...draft, targetLevel: lvl, targetScore: lvl === 4 ? 670 : 704 });
+              }}
+            >
+              <option value={4}>Nível 4 (670+)</option>
+              <option value={5}>Nível 5 (704+)</option>
+            </select>
+          </label>
+          <label>
+            <span>{t("Data do último boletim oficial")}</span>
+            <input
+              type="date"
+              value={draft.testDate}
+              onChange={(e) =>
+                setDraft({ ...draft, testDate: e.target.value, hasOfficialReport: Boolean(e.target.value) || draft.hasOfficialReport })
+              }
+            />
+          </label>
+          <label>
+            <span>Overall oficial (500–800)</span>
             <input
               type="number"
               min={500}
               max={800}
               value={draft.overall}
-              onChange={(e) => setDraft({ ...draft, overall: Number(e.target.value) })}
+              onChange={(e) => setDraft({ ...draft, overall: Number(e.target.value), hasOfficialReport: true })}
             />
           </label>
           {ELTIS_AXES.map((axis) => (
@@ -288,6 +309,7 @@ export function EltisSettingsView({
                 onChange={(e) =>
                   setDraft({
                     ...draft,
+                    hasOfficialReport: true,
                     skills: { ...draft.skills, [axis]: Number(e.target.value) },
                   })
                 }
@@ -301,16 +323,16 @@ export function EltisSettingsView({
             type="button"
             className="text-button"
             onClick={() => {
-              setDraft(ANA_OFFICIAL_BASELINE);
-              onUpdateBaseline(ANA_OFFICIAL_BASELINE);
-              setSavedMsg("Boletim restaurado!");
+              setDraft(DEFAULT_ELTIS_BASELINE);
+              onUpdateBaseline(DEFAULT_ELTIS_BASELINE);
+              setSavedMsg("Perfil redefinido!");
             }}
           >
             <RotateCcw size={15} aria-hidden="true" />
-            {t("Restaurar boletim de 27/11/2026")}
+            {t("Redefinir perfil padrão")}
           </button>
           <button type="button" className="primary-button" onClick={saveBaseline}>
-            {t("Salvar boletim")}
+            {t("Salvar boletim e meta")}
           </button>
         </div>
       </section>

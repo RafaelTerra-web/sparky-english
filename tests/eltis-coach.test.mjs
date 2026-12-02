@@ -7,10 +7,12 @@ import { lessons } from "../src/lib/curriculum.ts";
 import {
   ANA_OFFICIAL_BASELINE,
   blankEltisCoachState,
+  buildExamReport,
   buildOptimalSession,
   computeMicroSkillHeatmap,
   computeProjectedProfile,
   countDueReviews,
+  DEFAULT_ELTIS_BASELINE,
   estimateScaledScore,
   extractEvidenceHighlight,
   getItemReasonTagPt,
@@ -66,31 +68,56 @@ test("isEltisFocusEligible enables all signed-in accounts by default and respect
   );
 });
 
-test("eltisCoachBank contains 78 unique items with valid options, audio assets, and microSkills", () => {
-  assert.equal(eltisCoachBank.length, 78);
+test("eltisCoachBank contains 120 unique items with valid options, audio assets, and microSkills", () => {
+  assert.equal(eltisCoachBank.length, 120);
   const ids = new Set(eltisCoachBank.map((i) => i.id));
-  assert.equal(ids.size, 78);
+  assert.equal(ids.size, 120);
 
   const listening = eltisCoachBank.filter((i) => i.section === "Listening");
   const reading = eltisCoachBank.filter((i) => i.section === "Reading");
-  assert.equal(listening.length, 36);
-  assert.equal(reading.length, 42);
+  assert.equal(listening.length, 44);
+  assert.equal(reading.length, 76);
 
-  const audioDir = join(process.cwd(), "public", "audio", "exams", "v2");
+  const manifest = JSON.parse(
+    readFileSync(join(process.cwd(), "src", "lib", "eltis-audio-manifest.json"), "utf8"),
+  );
+  let distractorNoteItemCount = 0;
   for (const item of eltisCoachBank) {
     assert.equal(item.options.length, 4);
     assert.equal(new Set(item.options).size, 4, item.id);
     assert.ok(item.options.includes(item.answer), item.id);
-    assert.ok(item.explanationPt.length > 15, item.id);
-    assert.ok(item.trapPt.length > 10, item.id);
-    assert.ok(item.evidenceCue.length > 3, item.id);
-    assert.ok(item.microSkill.length > 3, item.id);
+    assert.ok(
+      item.explanationPt.trim().length >= 90,
+      `Terse explanationPt (${item.explanationPt.length} chars) on ${item.id}`,
+    );
+    assert.ok(
+      item.trapPt.trim().length >= 40,
+      `Terse trapPt (${item.trapPt.length} chars) on ${item.id}`,
+    );
+    assert.ok(item.evidenceCue.trim().length > 3, item.id);
+    assert.ok(item.microSkill.trim().length > 3, item.id);
     assert.ok(item.targetSec >= 30 && item.targetSec <= 90, item.id);
-    if (item.audioId) {
-      assert.ok(existsSync(join(audioDir, `${item.audioId}-sparky.mp3`)), item.audioId);
-      assert.ok(existsSync(join(audioDir, `${item.audioId}-pinky.mp3`)), item.audioId);
+    if (item.distractorNotesPt) {
+      distractorNoteItemCount += 1;
+      for (const [opt, note] of Object.entries(item.distractorNotesPt)) {
+        assert.ok(item.options.includes(opt), `Invalid distractor key "${opt}" on ${item.id}`);
+        assert.notEqual(opt, item.answer, `distractorNotesPt should not label correct answer on ${item.id}`);
+        assert.ok(typeof note === "string" && note.trim().length >= 15, `Short distractor note on ${item.id}:${opt}`);
+      }
+    }
+    if (item.section === "Listening") {
+      assert.ok(item.audioId, `Missing audioId on Listening item ${item.id}`);
+      const asset = manifest.assets?.[item.audioId];
+      assert.ok(asset, `Missing manifest entry for ${item.audioId}`);
+      assert.ok(existsSync(join(process.cwd(), asset.file)), `Missing file ${asset.file}`);
     }
   }
+  assert.ok(distractorNoteItemCount >= 80, `Expected >=80 items with distractorNotesPt, got ${distractorNoteItemCount}`);
+
+  assert.ok(
+    ELTIS_LEVEL5_STRATEGIES.some((book) => book.id === "grammar-core"),
+    "ELTIS_LEVEL5_STRATEGIES must expose grammar-core playbook",
+  );
 
   const lessonIds = new Set(lessons.map((l) => l.id));
   for (const link of ELTIS_CURATED_SPARKY_LESSONS) {
@@ -119,16 +146,66 @@ test("ELTiS study topics lead to harder questions in the same track with balance
   }
 });
 
-test("exam blueprints produce exact 50q and 24q ELTiS distributions", () => {
-  const full50 = selectExamBlueprint(eltisCoachBank, "full-50");
+test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS forms", () => {
+  const full50 = selectExamBlueprint(eltisCoachBank, "full-50", { seed: "seed-a" });
   assert.equal(full50.length, 50);
   assert.equal(full50.filter((i) => i.section === "Listening").length, 24);
   assert.equal(full50.filter((i) => i.section === "Reading").length, 26);
 
-  const sprint24 = selectExamBlueprint(eltisCoachBank, "sprint-24");
-  assert.equal(sprint24.length, 24);
-  assert.equal(sprint24.filter((i) => i.section === "Listening").length, 12);
-  assert.equal(sprint24.filter((i) => i.section === "Reading").length, 12);
+  const sprintA = selectExamBlueprint(eltisCoachBank, "sprint-24", { seed: "seed-1" });
+  const sprintB = selectExamBlueprint(eltisCoachBank, "sprint-24", {
+    seed: "seed-2",
+    recentExamItemIds: sprintA.map((i) => i.id),
+  });
+  assert.equal(sprintA.length, 24);
+  assert.equal(sprintB.length, 24);
+  assert.equal(sprintA.filter((i) => i.section === "Listening").length, 12);
+  assert.equal(sprintA.filter((i) => i.section === "Reading").length, 12);
+  assert.notDeepEqual(
+    sprintA.map((i) => i.id),
+    sprintB.map((i) => i.id),
+    "Different seeds / exposure history must produce varied exam forms",
+  );
+
+  // Verify shared audio stimuli remain contiguous
+  const seenAudio = new Set();
+  let prevAudio = null;
+  for (const item of sprintA) {
+    if (item.section === "Listening" && item.audioId) {
+      if (item.audioId !== prevAudio) {
+        assert.ok(!seenAudio.has(item.audioId), `Non-contiguous audio stimulus ${item.audioId}`);
+        seenAudio.add(item.audioId);
+        prevAudio = item.audioId;
+      }
+    }
+  }
+});
+
+test("buildExamReport excludes technical failures and marks unevaluated axes as insufficient_data", () => {
+  const items = eltisCoachBank.filter((i) => i.id === "ec-l01" || i.id === "ec-r11");
+  const active = {
+    id: "exam-tech-test",
+    mode: "sprint-24",
+    seed: "s1",
+    itemIds: items.map((i) => i.id),
+    index: 1,
+    answers: { "ec-r11": items.find((i) => i.id === "ec-r11").answer },
+    eliminated: {},
+    playCounts: {},
+    technicalFailures: ["ec-l01"],
+    startedAt: Date.now() - 60_000,
+    elapsedSec: 60,
+  };
+  const report = buildExamReport(eltisCoachBank, active, 60);
+  assert.equal(report.total, 2);
+  assert.equal(report.evaluatedTotal, 1);
+  assert.deepEqual(report.technicalFailures, ["ec-l01"]);
+  assert.equal(report.correct, 1);
+  assert.equal(report.percent, 100);
+  assert.equal(report.axisBreakdown.listening.status, "insufficient_data");
+  assert.equal(report.axisBreakdown.listening.percent, null);
+  assert.equal(report.axisBreakdown.grammar.status, "evaluated");
+  assert.equal(report.axisBreakdown.grammar.percent, 100);
 });
 
 test("SM-2 intervals, optimal ROI session, heatmap, and score scaling work consistently", () => {
@@ -138,7 +215,26 @@ test("SM-2 intervals, optimal ROI session, heatmap, and score scaling work consi
   assert.ok(estimateScaledScore(45, 50, 4.5) >= 704);
   assert.ok(estimateScaledScore(10, 50, 4) < 600);
 
-  let state = blankEltisCoachState("2026-11-27");
+  // Neutral default baseline (no hardcoded personal PII or scores)
+  const neutral = blankEltisCoachState("2026-11-27");
+  assert.equal(neutral.baseline.studentName, "");
+  assert.equal(neutral.baseline.overall, DEFAULT_ELTIS_BASELINE.overall);
+  assert.equal(neutral.baseline.hasOfficialReport, false);
+  assert.equal(neutral.professorPrefs.ttsTier, "fast");
+  assert.equal("customGeminiKey" in neutral.professorPrefs, false);
+
+  // Legacy customGeminiKey is stripped cleanly on normalize
+  const scrubbed = normalizeEltisCoachState({
+    version: 1,
+    professorPrefs: { autoSpeak: true, voiceRate: 1.0, ttsTier: "fast", customGeminiKey: "AIzaSecret" },
+  });
+  assert.equal("customGeminiKey" in scrubbed.professorPrefs, false);
+
+  // Test adaptive priority with a configured official baseline
+  let state = {
+    ...blankEltisCoachState("2026-11-27"),
+    baseline: { ...ANA_OFFICIAL_BASELINE, skills: { ...ANA_OFFICIAL_BASELINE.skills } },
+  };
   assert.equal(state.baseline.overall, ANA_OFFICIAL_BASELINE.overall);
   const initialProj = computeProjectedProfile(state, eltisCoachBank);
   assert.equal(initialProj.projectedOverall, 652);
@@ -159,11 +255,58 @@ test("SM-2 intervals, optimal ROI session, heatmap, and score scaling work consi
   assert.equal(optimal.length, 8);
   assert.equal(optimal[0].id, "ec-r11");
 
-  // Answering correctly clears mistakeQueue and schedules 24h SM-2 review
+  // Answering correctly clears mistakeQueue and schedules bounded SM-2 reviews (24 -> 72 -> 168 -> 336 -> 336, reset to 0 on miss)
   state = recordDrillAnswer(state, grammarItem, grammarItem.answer, 28, t0);
   assert.ok(!state.mistakeQueue.includes("ec-r11"));
   assert.equal(state.drillMastery["ec-r11"].intervalHours, 24);
   assert.equal(countDueReviews(state, new Date("2026-11-28T13:00:00.000Z")), 1);
+
+  let sm2State = state;
+  for (const expectedHours of [72, 168, 336, 336]) {
+    sm2State = recordDrillAnswer(sm2State, grammarItem, grammarItem.answer, 25, t0);
+    assert.equal(sm2State.drillMastery["ec-r11"].intervalHours, expectedHours);
+  }
+  sm2State = recordDrillAnswer(sm2State, grammarItem, wrongOpt, 40, t0);
+  assert.equal(sm2State.drillMastery["ec-r11"].intervalHours, 0);
+  assert.equal(sm2State.drillMastery["ec-r11"].streak, 0);
+
+  // Unseen transfer partner of an active mistake is surfaced by buildOptimalSession
+  const transferSource = eltisCoachBank.find((i) => i.id === "ec-x15");
+  const transferWrong = transferSource.options.find((o) => o !== transferSource.answer);
+  const transferState = recordDrillAnswer(
+    blankEltisCoachState("2026-11-27"),
+    transferSource,
+    transferWrong,
+    40,
+    t0,
+  );
+  const transferSession = buildOptimalSession(transferState, eltisCoachBank, 8, t0);
+  assert.ok(
+    transferSession.some((i) => i.id === "ec-x16"),
+    "Expected unseen transfer partner ec-x16 to be prioritized when ec-x15 is in mistakeQueue",
+  );
+
+  // normalizeEltisCoachState clamps invalid correct > attempts
+  const clamped = normalizeEltisCoachState({
+    version: 1,
+    drillMastery: {
+      "ec-r11": {
+        attempts: 2,
+        correct: 9,
+        streak: 1,
+        lastAnswer: grammarItem.answer,
+        lastCorrect: true,
+      },
+    },
+  });
+  assert.equal(clamped.drillMastery["ec-r11"].correct, 2);
+
+  // extractEvidenceHighlight handles curly quotes and em-dashes with exact slicing
+  const smartText = "The teacher’s note—unlike the poster—says “bring safety goggles before noon.”";
+  const smartHit = extractEvidenceHighlight(smartText, "teacher's note-unlike the poster");
+  assert.ok(smartHit);
+  assert.equal(smartHit.before + smartHit.match + smartHit.after, smartText);
+  assert.equal(smartHit.match, "teacher’s note—unlike the poster");
 
   const heatmap = computeMicroSkillHeatmap(state, eltisCoachBank);
   assert.ok(heatmap.some((h) => h.microSkill === grammarItem.microSkill && h.attempted === 1 && h.primaryAxis === "grammar"));

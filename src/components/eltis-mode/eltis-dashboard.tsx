@@ -14,6 +14,13 @@ import {
   ELTIS_LEVEL_BANDS,
   type ProjectedEltisProfile,
 } from "@/lib/eltis-coach-state";
+import {
+  buildDailyStudyPlan,
+  computeRealPerformanceSummary,
+  FEATURED_STUDY_PLAN_DURATIONS,
+  formatStudyDurationPt,
+  type StudyPlanDuration,
+} from "@/lib/eltis-study-plan";
 import type { EltisCoachState, EltisDiagnosticAxis } from "@/lib/eltis-coach-types";
 import { EltisSheet } from "./eltis-sheet";
 
@@ -28,8 +35,8 @@ function scorePercent(score: number): number {
   return Math.max(0, Math.min(100, ((score - 500) / 300) * 100));
 }
 
-function scoreLabel(score: number) {
-  return t(score >= 704 ? "Nível 5 ✓" : `Faltam +${704 - score} p/ N5`);
+function scoreLabel(score: number, targetScore: number, targetLevel: 4 | 5) {
+  return t(score >= targetScore ? `Nível ${targetLevel} ✓` : `Faltam +${targetScore - score} p/ N${targetLevel}`);
 }
 
 export function EltisDashboard({
@@ -61,8 +68,11 @@ export function EltisDashboard({
   const [sheet, setSheet] = useState<"score" | EltisDiagnosticAxis | null>(null);
   const sheetTrigger = useRef<HTMLButtonElement>(null);
   const [skillView, setSkillView] = useState<SkillView>("priority");
+  const [planDuration, setPlanDuration] = useState<StudyPlanDuration>(150);
   const skillsId = useId();
   const persona = getProfessorPersona(mascot);
+  const dailyPlan = buildDailyStudyPlan(state, eltisCoachBank, planDuration);
+  const realPerf = computeRealPerformanceSummary(state, eltisCoachBank);
   const dueReviews = countDueReviews(state);
   const mistakes = state.mistakeQueue.length;
   const goalMet = state.dailyAnswered >= state.dailyGoalQuestions;
@@ -76,6 +86,43 @@ export function EltisDashboard({
   const currentBand = bandForScore(projected.projectedOverall);
   const baselineBand = bandForScore(state.baseline.overall);
   const upcomingAxes = projected.priorityAxes.slice(0, 2);
+  const gapToTarget = Math.max(0, state.baseline.targetScore - projected.projectedOverall);
+  const scoreBasisLabel =
+    projected.totalObservations === 0 && !state.baseline.hasOfficialReport
+      ? "base inicial"
+      : "estimativa interna";
+
+  const donutRadius = 74;
+  const donutCircumference = 2 * Math.PI * donutRadius;
+  const donutGap = 2.5;
+  const donutSegments = dailyPlan.blocks.reduce<
+    Array<{
+      id: string;
+      titlePt: string;
+      minutes: number;
+      colorToken: string;
+      dashLength: number;
+      offset: number;
+    }>
+  >((acc, block) => {
+    const prevEnd = acc.length > 0 ? acc[acc.length - 1].offset + acc[acc.length - 1].dashLength + donutGap : 0;
+    const rawLen = (block.minutes / dailyPlan.durationMinutes) * donutCircumference;
+    const dashLength = Math.max(2, rawLen - donutGap);
+    acc.push({
+      id: block.id,
+      titlePt: block.titlePt,
+      minutes: block.minutes,
+      colorToken: block.colorToken,
+      dashLength,
+      offset: prevEnd,
+    });
+    return acc;
+  }, []);
+  const donutAriaLabel = localizeAttribute(
+    `Distribuição do plano de ${dailyPlan.durationLabelPt} (${dailyPlan.durationMinutes} min): ${dailyPlan.blocks
+      .map((b) => `${b.titlePt} ${b.minutes} min`)
+      .join(", ")}.`,
+  );
 
   let nextAction = {
     title: "Faça o treino de hoje",
@@ -142,10 +189,129 @@ export function EltisDashboard({
         </div>
         <button type="button" className="eltis-hero-score" aria-haspopup="dialog" onClick={(event) => openSheet("score", event.currentTarget)}>
           <span>
-            <strong>{projected.projectedOverall}</strong> {t("nota estimada")} · {t("meta")} 704
+            <strong>{projected.projectedOverall}</strong> {t(scoreBasisLabel)} · {t("meta")} {state.baseline.targetScore}
           </span>
           <ChevronRight size={16} aria-hidden="true" />
         </button>
+      </section>
+
+      <section className="eltis-home-section eltis-today-plan" aria-labelledby="eltis-daily-plan-title">
+        <div className="eltis-home-section-heading">
+          <h2 id="eltis-daily-plan-title">
+            {t(`Plano intensivo diário · ${dailyPlan.durationLabelPt} (${dailyPlan.durationMinutes} min)`)}
+          </h2>
+          <div className="eltis-filter-pills" role="group" aria-label={localizeAttribute("Duração do plano diário")}>
+            {FEATURED_STUDY_PLAN_DURATIONS.map((dur) => (
+              <button
+                key={dur}
+                type="button"
+                aria-pressed={planDuration === dur}
+                onClick={() => setPlanDuration(dur)}
+              >
+                {dur === 30 ? "30m" : formatStudyDurationPt(dur)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="eltis-muted-note" lang={getSupportLocale()}>
+          {supportT(dailyPlan.focusSummaryPt)}
+          {dailyPlan.daysUntilExam !== null ? ` · ${dailyPlan.daysUntilExam} ${t("dia(s) até a prova")}` : ""}
+        </p>
+        <div className="eltis-exam-facts" aria-label={localizeAttribute("Indicadores reais de desempenho")}>
+          <span>
+            <strong>{realPerf.unseenAccuracyPct !== null ? `${realPerf.unseenAccuracyPct}%` : "—"}</strong>{" "}
+            {t("em questões inéditas")}
+          </span>
+          <span>
+            <strong>{realPerf.retentionRatePct !== null ? `${realPerf.retentionRatePct}%` : "—"}</strong>{" "}
+            {t("retenção")}
+          </span>
+          <span>
+            <strong>{realPerf.dueReviewsCount}</strong> {t("revisões pendentes")}
+          </span>
+          <span>
+            <strong>{realPerf.mistakesCount}</strong> {t("erros ativos")}
+          </span>
+        </div>
+        <div className="eltis-plan-2h30">
+          <div className="eltis-plan-donut-wrap">
+            <svg
+              className="eltis-plan-donut"
+              viewBox="0 0 200 200"
+              role="img"
+              aria-label={donutAriaLabel}
+            >
+              <title>{donutAriaLabel}</title>
+              <circle
+                cx="100"
+                cy="100"
+                r={donutRadius}
+                fill="none"
+                stroke="var(--line)"
+                strokeWidth="26"
+                opacity="0.28"
+              />
+              {donutSegments.map((seg) => (
+                <circle
+                  key={seg.id}
+                  cx="100"
+                  cy="100"
+                  r={donutRadius}
+                  fill="none"
+                  stroke={seg.colorToken}
+                  strokeWidth="26"
+                  strokeDasharray={`${seg.dashLength} ${donutCircumference}`}
+                  strokeDashoffset={-seg.offset}
+                  transform="rotate(-90 100 100)"
+                >
+                  <title>{`${seg.titlePt}: ${seg.minutes} min`}</title>
+                </circle>
+              ))}
+              <text x="100" y="95" textAnchor="middle" className="eltis-plan-donut-value">
+                {dailyPlan.durationLabelPt}
+              </text>
+              <text x="100" y="116" textAnchor="middle" className="eltis-plan-donut-sub">
+                {`${dailyPlan.durationMinutes} min · ~${dailyPlan.totalRecommendedQuestions} q`}
+              </text>
+            </svg>
+          </div>
+          <ol className="eltis-home-list eltis-plan-blocks" role="list">
+            {dailyPlan.blocks.map((block) => (
+              <li key={block.id}>
+                <button
+                  type="button"
+                  className="eltis-home-row"
+                  onClick={() => {
+                    if (block.actionKind === "mistakes") onStartMistakes();
+                    else if (block.actionKind === "axis" && block.actionAxis) onStartDrill(block.actionAxis);
+                    else onStartOptimal();
+                  }}
+                >
+                  <span
+                    className="eltis-plan-swatch"
+                    style={{ backgroundColor: block.colorToken }}
+                    aria-hidden="true"
+                  />
+                  <span className="eltis-home-row-copy">
+                    <strong>
+                      {t(block.titlePt)} · {block.minutes} min
+                    </strong>
+                    <span className="eltis-plan-block-meta">
+                      {supportT(block.cycleLabelPt)} · ~{block.recommendedQuestions} {t("questões")}
+                    </span>
+                    <small>{supportT(block.descriptionPt)}</small>
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+                {block.breakAfterPt && (
+                  <p className="eltis-plan-break-cue" lang={getSupportLocale()}>
+                    {supportT(block.breakAfterPt)}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
       <section className="eltis-home-section eltis-today-plan" aria-labelledby="eltis-today-plan-title">
@@ -164,7 +330,11 @@ export function EltisDashboard({
                   <span className="eltis-home-row-copy">
                     <strong>{t(`Treinar ${ELTIS_AXIS_META[axis].shortPt}`)}</strong>
                     <small>
-                      {done ? t("Feito") : score < 704 ? `${score} pts · ${t(`faltam +${704 - score}`).trim()}` : t("Nível 5 ✓")}
+                      {done
+                        ? t("Feito")
+                        : score < state.baseline.targetScore
+                          ? `${score} pts · ${t(`faltam +${state.baseline.targetScore - score}`).trim()}`
+                          : t(`Nível ${state.baseline.targetLevel} ✓`)}
                     </small>
                   </span>
                   {done ? <Check size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
@@ -231,7 +401,7 @@ export function EltisDashboard({
                   <button type="button" className="eltis-home-row eltis-home-axis" aria-haspopup="dialog" onClick={(event) => openSheet(axis, event.currentTarget)}>
                     <span className="eltis-home-row-copy">
                       <strong>{t(ELTIS_AXIS_META[axis].labelPt)}</strong>
-                      <small>{scoreLabel(score)}</small>
+                      <small>{scoreLabel(score, state.baseline.targetScore, state.baseline.targetLevel)}</small>
                       <span className="eltis-axis-bar-track" aria-hidden="true">
                         <span className="eltis-axis-bar-fill" style={{ width: `${scorePercent(score)}%` }} />
                       </span>
@@ -269,15 +439,20 @@ export function EltisDashboard({
             </div>
             <div className="eltis-scale-card">
               <div className="eltis-scale-labels">
-                <span>{t("Último resultado:")} <strong>{state.baseline.overall} (N{baselineBand.level})</strong></span>
-                <span>{projected.gapToLevel5 > 0
-                  ? t(`Faltam ${projected.gapToLevel5} pts para o Nível 5 (704)`)
-                  : t("Você atingiu a faixa do Nível 5!")}</span>
+                <span>
+                  {t(state.baseline.hasOfficialReport ? "Último resultado:" : "Base inicial:")}{" "}
+                  <strong>{state.baseline.overall} (N{baselineBand.level})</strong>
+                </span>
+                <span>
+                  {gapToTarget > 0
+                    ? t(`Faltam ${gapToTarget} pts para o Nível ${state.baseline.targetLevel} (${state.baseline.targetScore})`)
+                    : t(`Você atingiu a faixa do Nível ${state.baseline.targetLevel}!`)}
+                </span>
               </div>
               <div
                 className="eltis-scale-track"
                 role="img"
-                aria-label={localizeAttribute(`Escala ELTiS de 500 a 800. Atual ${projected.projectedOverall}, meta 704.`)}
+                aria-label={localizeAttribute(`Escala ELTiS de 500 a 800. Atual ${projected.projectedOverall}, meta ${state.baseline.targetScore}.`)}
               >
                 <div className="eltis-scale-fill" style={{ width: `${scorePercent(projected.projectedOverall)}%` }} />
                 <span className="eltis-scale-marker is-baseline" style={{ left: `${scorePercent(state.baseline.overall)}%` }} />
@@ -288,8 +463,8 @@ export function EltisDashboard({
                 <span>500 · N1</span>
                 <span>570 · N2</span>
                 <span>606 · N3</span>
-                <span>670 · N4</span>
-                <span className="is-target">704–800 · N5</span>
+                <span className={state.baseline.targetLevel === 4 ? "is-target" : undefined}>670 · N4</span>
+                <span className={state.baseline.targetLevel === 5 ? "is-target" : undefined}>704–800 · N5</span>
               </div>
             </div>
             <p lang={getSupportLocale()} className="eltis-sheet-note">{supportT(currentBand.summaryPt)}</p>

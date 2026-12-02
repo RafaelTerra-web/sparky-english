@@ -20,6 +20,8 @@
     "offline:pack": "node scripts/build-offline-pack.mjs",
     "voice:generate": "node scripts/generate-voices.mjs",
     "voice:generate-tips": "node scripts/generate-tip-audio.mjs",
+    "voice:generate-eltis": "node --env-file=.env.local scripts/generate-eltis-listening-audio.mjs",
+    "audit:eltis-audio": "node scripts/audit-eltis-audio.mjs",
     "audit:coverage": "node scripts/audit-course-coverage.mjs",
     "prebuild": "node scripts/verify-music-release.mjs && node scripts/audit-musify-timeline.mjs && node scripts/audit-course-coverage.mjs && node scripts/build-offline-pack.mjs",
     "audit:engagement": "node --env-file=.env.local scripts/audit-engagement.mjs",

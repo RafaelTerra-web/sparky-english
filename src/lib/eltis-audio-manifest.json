@@ -1,0 +1,2177 @@
+{
+  "version": 3,
+  "model": "gemini-3.8-flash-tts",
+  "stylePromptVersion": "v3-2026-12-01",
+  "assets": {
+    "bell-work": {
+      "id": "bell-work",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/bell-work-8b9595ee.mp3",
+      "url": "/audio/exams/v3/bell-work-8b9595ee.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "8b9595eedc2f96964ad49af13e4aa2318f555e59829f5600f411c5972c092493",
+      "fileSha256": "a62ca811571abe120148f653ae97ea222d3bad3115023846202c4a04418ae9ca",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 17.71,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.2,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:42:03.757Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "lab-safety": {
+      "id": "lab-safety",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/lab-safety-7bdaa5a0.mp3",
+      "url": "/audio/exams/v3/lab-safety-7bdaa5a0.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "ScienceTeacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "7bdaa5a0c83b1836defea00ccdb9198f4ffb747615ef138d62e6f46d37c98fb6",
+      "fileSha256": "d28d359b991682b267e4da5e269faa4452361b7091aa1fe9a8bca08f964d0be4",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 14.83,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.2,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:42:15.076Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l03-bio-report": {
+      "id": "ec-l03-bio-report",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l03-bio-report-c305a36e.mp3",
+      "url": "/audio/exams/v3/ec-l03-bio-report-c305a36e.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "BiologyTeacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "c305a36e27a9e98cd9a074abcd00e0d5c4534e96260132253c93d6465130fc25",
+      "fileSha256": "2d97eb804166bd0ccb637e93c56e34a21deb99c04f9a3bd51d305d2de073098a",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 17.38,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16.6,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:42:28.536Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l04-library-cart": {
+      "id": "ec-l04-library-cart",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l04-library-cart-68c497a8.mp3",
+      "url": "/audio/exams/v3/ec-l04-library-cart-68c497a8.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Librarian",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "68c497a87e6744932e8a7be80feb2f69c166e66c434776ad6cb0af2652034a73",
+      "fileSha256": "6bb424d107378195504e124595ef9bb1dc5d22c9b162fcc9264a5efd449f9aa8",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 17.21,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.6,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:42:42.274Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.953,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l05-sub-english": {
+      "id": "ec-l05-sub-english",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l05-sub-english-d4e89b61.mp3",
+      "url": "/audio/exams/v3/ec-l05-sub-english-d4e89b61.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "SubstituteTeacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "d4e89b618908d8db558e7baade40f5056d68de21bdac44945ec9d33331b1f478",
+      "fileSha256": "6d3e9323c33512a9fd19d135d98925ea85398be12307668d1c5ffb0aefb5ef06",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 15.46,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:42:54.405Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l06-titration-lab": {
+      "id": "ec-l06-titration-lab",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l06-titration-lab-eb713781.mp3",
+      "url": "/audio/exams/v3/ec-l06-titration-lab-eb713781.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "ChemistryTeacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "eb713781437f3ee6e6eda7c1f6ac6f05ed0a1da04c48cc382a19a236c1df30f1",
+      "fileSha256": "5eb9f128d465db6653214747cc5c50f78619a2ab8778b100d527e17904437c00",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 19.37,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.1,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:43:06.645Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-study-l01-sensor-backup": {
+      "id": "ec-study-l01-sensor-backup",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-study-l01-sensor-backup-49b42054.mp3",
+      "url": "/audio/exams/v3/ec-study-l01-sensor-backup-49b42054.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "49b420543a8ecd6cfdab012361944ef8863a42a2841a6019fa35ecd5765c2a69",
+      "fileSha256": "4e8fd38f88ff2f9fc016c77902f0973fbeda2ff504146e2bfdcd5c774e6e88a9",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 20.42,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.2,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:43:23.121Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-study-l02-permission-slip": {
+      "id": "ec-study-l02-permission-slip",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-study-l02-permission-slip-a314d8db.mp3",
+      "url": "/audio/exams/v3/ec-study-l02-permission-slip-a314d8db.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Coordinator",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "a314d8db8b396d19aaebbb0a8b6567372a952e8f07963ab6b89942e55ac464cd",
+      "fileSha256": "fbb1f1fde9ec18d30b49e0ab0e31ff2b68028541e2a208f98164a5fb700d0694",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 18.31,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16.7,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:43:36.087Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "math-ratio": {
+      "id": "math-ratio",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/math-ratio-d94847c8.mp3",
+      "url": "/audio/exams/v3/math-ratio-d94847c8.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "MathTeacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "d94847c8fc9d44c9343a29a9ebd890f91ba51aaa18c3781ea4b3433f0de222f8",
+      "fileSha256": "24bb6625dfe0b027b54b3a0f05cbec597032cb4cc38ab8868782719794f03b16",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 17.09,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17,
+      "maxVolumeDb": -1.7,
+      "generatedAt": "2026-12-02T02:43:48.927Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.892,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l08-bookstore-discount": {
+      "id": "ec-l08-bookstore-discount",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l08-bookstore-discount-ba3d2c25.mp3",
+      "url": "/audio/exams/v3/ec-l08-bookstore-discount-ba3d2c25.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "AlgebraTeacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "ba3d2c25a684c5841dbf61a1112272f7495c9a7504b2965bcdcb7121e2badc1f",
+      "fileSha256": "0460582365c03733954b9e1b250e42c3aee1b6ac9b18ba7a607f49fb11dd775b",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 24.19,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.7,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:44:16.794Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.911,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l09-garden-perimeter": {
+      "id": "ec-l09-garden-perimeter",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l09-garden-perimeter-17a260f1.mp3",
+      "url": "/audio/exams/v3/ec-l09-garden-perimeter-17a260f1.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "GeometryTeacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "17a260f15ec57252d01c7a4d64970be20ccf7001d4008c99a65838e7bfb04c70",
+      "fileSha256": "292202edc65a1010c8bc24103c7828496c9d49cbf0212700fb1baec807c8df4e",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 13.3,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.1,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:44:28.272Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.964,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l10-weighted-average": {
+      "id": "ec-l10-weighted-average",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l10-weighted-average-810e90e1.mp3",
+      "url": "/audio/exams/v3/ec-l10-weighted-average-810e90e1.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "StatsTeacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "810e90e102c4d08b89ef8ecfb037065a39d65f2b11b02f07e902bf2e95a065b9",
+      "fileSha256": "9aad2c099849c847aec90740d7c2f2dda38806f96fee701984dd2e0fb171d040",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 16.03,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16.8,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:44:52.593Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l11-robotics-rental": {
+      "id": "ec-l11-robotics-rental",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l11-robotics-rental-3ad3a5c2.mp3",
+      "url": "/audio/exams/v3/ec-l11-robotics-rental-3ad3a5c2.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "AlgebraTeacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "3ad3a5c2b8b2ec0c1f5d459131a39b0f6d98b6901dc6f2f0da508ab49f9d769c",
+      "fileSha256": "3ac8a3b8ddd5928be103f09faea9b8010c5f480b5be5236aefce8ca1aefe3da7",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 19.22,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.1,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:45:18.433Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l12-saline-ratio": {
+      "id": "ec-l12-saline-ratio",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l12-saline-ratio-5efbac57.mp3",
+      "url": "/audio/exams/v3/ec-l12-saline-ratio-5efbac57.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "ChemistryTeacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "5efbac5790e00d258f8ddbf4a5bb5075e848f36ac22f0466e5fe71664e2447f9",
+      "fileSha256": "f8193a470a95fe7b2dbe11d924a888a9f2dddedfafbbf3f98f843ee734893b30",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 16.85,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16.8,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:45:30.907Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.85,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "audio cuts off mid-word at the end"
+      }
+    },
+    "ec-study-l03-museum-voucher": {
+      "id": "ec-study-l03-museum-voucher",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-study-l03-museum-voucher-e478b220.mp3",
+      "url": "/audio/exams/v3/ec-study-l03-museum-voucher-e478b220.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "MathTeacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "e478b22042340b9a33c5dd50841e9834854e882f5b04bb2942983a10fe439fe9",
+      "fileSha256": "3acd31e0aab2b8c2711cc6ec189d5d840040534305b9ddb699525e26386371af",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 23.35,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -18.6,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:45:56.873Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-study-l04-seedlings-fraction": {
+      "id": "ec-study-l04-seedlings-fraction",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-study-l04-seedlings-fraction-a1f4a8e9.mp3",
+      "url": "/audio/exams/v3/ec-study-l04-seedlings-fraction-a1f4a8e9.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "MathTeacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "a1f4a8e9c6903a1c747e2a7adc00b68352ad42c2bb38020386d765c17cab7de1",
+      "fileSha256": "e5622cb5bcd576f93a010c09eb5e9de80d5ff4b470e930272c0d351e6ecab44c",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 23.76,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.3,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:46:10.388Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.909,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "history-project": {
+      "id": "history-project",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/history-project-059bc2f1.mp3",
+      "url": "/audio/exams/v3/history-project-059bc2f1.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "Student",
+          "role": "student_male",
+          "voiceName": "Puck"
+        },
+        {
+          "speaker": "MsRivera",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "059bc2f1edce5a6c1259b89cda72539fd9e7a39383784d87971b458d3df56666",
+      "fileSha256": "ec3364ea64c76c6fe084fedfd3acbcd0417eefc85099dd4222108d6fca485767",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 18.67,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16.5,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:46:24.248Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.957,
+        "speakerCount": 2,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "counselor-schedule": {
+      "id": "counselor-schedule",
+      "part": "dialogue",
+      "mode": "single",
+      "file": "public/audio/exams/v3/counselor-schedule-e44f9fdb.mp3",
+      "url": "/audio/exams/v3/counselor-schedule-e44f9fdb.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Counselor",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "e44f9fdb5e7333e5e234428f7475dd521a93af10d45b5287d66357e7f1eff96f",
+      "fileSha256": "3727242a966c2c80eaaf6f2ee90f14041abf381b17499274a80619381ed3bd82",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 16.34,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:46:35.990Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.978,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l15-pendulum-lab": {
+      "id": "ec-l15-pendulum-lab",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/ec-l15-pendulum-lab-30010289.mp3",
+      "url": "/audio/exams/v3/ec-l15-pendulum-lab-30010289.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "Maya",
+          "role": "student_female",
+          "voiceName": "Leda"
+        },
+        {
+          "speaker": "Liam",
+          "role": "student_male",
+          "voiceName": "Puck"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "3001028923b29db31c60a57faad0fb2750bb3ce14cb9fc605e77de0588d4618d",
+      "fileSha256": "21d7909dde2eef2e68f41d5de42c8319f5b58e29ea62dfbcd95b2707494a12fb",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 22.22,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.9,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:46:50.676Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.984,
+        "speakerCount": 2,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l16-thesis-draft": {
+      "id": "ec-l16-thesis-draft",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/ec-l16-thesis-draft-fc105db5.mp3",
+      "url": "/audio/exams/v3/ec-l16-thesis-draft-fc105db5.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "Sofia",
+          "role": "student_female",
+          "voiceName": "Leda"
+        },
+        {
+          "speaker": "MrHayes",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "fc105db54325545b839f23b7b49809c01af2d40ec854d608fc7620a72e28c02d",
+      "fileSha256": "28e0dfe965f5b7c257f5d92329e9abbf373229abd811e98bd2c1891ddc0f3032",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 25.06,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.6,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:47:05.335Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.984,
+        "speakerCount": 2,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l17-debate-schedule": {
+      "id": "ec-l17-debate-schedule",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/ec-l17-debate-schedule-f2bd47bf.mp3",
+      "url": "/audio/exams/v3/ec-l17-debate-schedule-f2bd47bf.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "Marcus",
+          "role": "student_male",
+          "voiceName": "Puck"
+        },
+        {
+          "speaker": "Elena",
+          "role": "student_female",
+          "voiceName": "Leda"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "f2bd47bf199c65e1588ec22a5c16cb0de7a5ea49875b53a029e90634ca40c6b0",
+      "fileSha256": "190ce0d519402a0b81bec313325e76fd52552778350de6c17a87910707e7469a",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 19.99,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.8,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:47:25.474Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.945,
+        "speakerCount": 3,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l18-primary-source": {
+      "id": "ec-l18-primary-source",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/ec-l18-primary-source-015cd375.mp3",
+      "url": "/audio/exams/v3/ec-l18-primary-source-015cd375.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "Student",
+          "role": "student_male",
+          "voiceName": "Puck"
+        },
+        {
+          "speaker": "MsKim",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "015cd3751540691bf32dcae11dff150d924e245446d696a6eb1a2206c800249f",
+      "fileSha256": "a668603110778771e8bb88534795d8ccf164714eac989efbb8c9f48bdff29a95",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 26.66,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.5,
+      "maxVolumeDb": -1.8,
+      "generatedAt": "2026-12-02T02:47:42.730Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 2,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l19-quadratic-sign": {
+      "id": "ec-l19-quadratic-sign",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/ec-l19-quadratic-sign-1e6d14df.mp3",
+      "url": "/audio/exams/v3/ec-l19-quadratic-sign-1e6d14df.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "Student",
+          "role": "student_female",
+          "voiceName": "Leda"
+        },
+        {
+          "speaker": "Tutor",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "1e6d14dfbe399b5a2ce90d9940dd8910beba53721deb089db57861ff73601101",
+      "fileSha256": "ec41ec6a170dfcdbbe51fbcb719269f92cdc2e0e7977e4617f240a1390fc955e",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 25.49,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17,
+      "maxVolumeDb": -2.1,
+      "generatedAt": "2026-12-02T02:47:57.867Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.899,
+        "speakerCount": 2,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l20-lighting-crew": {
+      "id": "ec-l20-lighting-crew",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/ec-l20-lighting-crew-ee1c3057.mp3",
+      "url": "/audio/exams/v3/ec-l20-lighting-crew-ee1c3057.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "StageManager",
+          "role": "student_male",
+          "voiceName": "Puck"
+        },
+        {
+          "speaker": "Teacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "ee1c305758602c5d526a54d4deb96220b9a6ab57b837dfd761f0cfab98d05b11",
+      "fileSha256": "9b1b25f1d245d3ebd6d559f648e148fc27f794c76352b425b142e893a188128b",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 18.05,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:48:18.921Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.943,
+        "speakerCount": 2,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-study-l05-rehearsal-swap": {
+      "id": "ec-study-l05-rehearsal-swap",
+      "part": "dialogue",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-study-l05-rehearsal-swap-bad1b6b0.mp3",
+      "url": "/audio/exams/v3/ec-study-l05-rehearsal-swap-bad1b6b0.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Classmate",
+          "role": "student_male",
+          "voiceName": "Puck"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "bad1b6b0f3a71467b715421410d56dfda980bb961f43801769cc4eb82fa21f7d",
+      "fileSha256": "ac6f45d0e53336d84eb9e30b3db281b80d04554444f9a0139236d017838edbfe",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 15.17,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.5,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:48:29.340Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.979,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-study-l06-outline-feedback": {
+      "id": "ec-study-l06-outline-feedback",
+      "part": "dialogue",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-study-l06-outline-feedback-1e9474cd.mp3",
+      "url": "/audio/exams/v3/ec-study-l06-outline-feedback-1e9474cd.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "1e9474cd468699ee8056cad0adaa7d844b83e3692ffc02d2fc162d42619cce84",
+      "fileSha256": "f7966f8ed281e4dfad9b60ea2c1e678d4f9e9261fddfdb7ac3a6eb6d32791cd0",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 15.96,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16.2,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:48:40.264Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.98,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "biology-lecture": {
+      "id": "biology-lecture",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/biology-lecture-029d4bd6.mp3",
+      "url": "/audio/exams/v3/biology-lecture-029d4bd6.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_female",
+          "voiceName": "Sulafat"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "029d4bd631f9b80f798be01034fa3db0cbc03a1df0c1fa6dce5796294d3d6a7f",
+      "fileSha256": "43036d88520f93afa2a331bfbae81125ee3bf69d852e33455587aedcec741eef",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 16.54,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16.7,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:48:53.917Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "exchange-orientation": {
+      "id": "exchange-orientation",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/exchange-orientation-7951bdd8.mp3",
+      "url": "/audio/exams/v3/exchange-orientation-7951bdd8.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Advisor",
+          "role": "lecturer_male",
+          "voiceName": "Charon"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "7951bdd87cbfc6e1b4bb216148347dc0c8adacbafa092b83eaf4dff78d393c81",
+      "fileSha256": "9730c81e5a3d564eb4162adfa37748c1a9fd32e801e7fbfd18ab067370efc388",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 18.55,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.2,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:49:06.563Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "Audio ends abruptly mid-sentence"
+      }
+    },
+    "ec-l24-urban-heat": {
+      "id": "ec-l24-urban-heat",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l24-urban-heat-135bda83.mp3",
+      "url": "/audio/exams/v3/ec-l24-urban-heat-135bda83.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_female",
+          "voiceName": "Sulafat"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "135bda83668259696b7b7365046c7fab252593f4fbcc9cfb0b1fa7075200f473",
+      "fileSha256": "ed859359e3bf2f927e57c9aa3cda1d2b1a27f26da41dc79fef1346472a6d8101",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 30.65,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.7,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:49:22.641Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l26-printing-press": {
+      "id": "ec-l26-printing-press",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l26-printing-press-a028001c.mp3",
+      "url": "/audio/exams/v3/ec-l26-printing-press-a028001c.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_male",
+          "voiceName": "Charon"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "a028001c5d34ed692d3e5b34297edd925febe37b5e1993153b577d6b849bd87c",
+      "fileSha256": "78c86d3999dcd616a64846893ecbdbe27b2e60ae9b838568f63ee39933b76f71",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 29.69,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.2,
+      "maxVolumeDb": -1.8,
+      "generatedAt": "2026-12-02T02:49:37.956Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.984,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-l27-unreliable-narrator": {
+      "id": "ec-l27-unreliable-narrator",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-l27-unreliable-narrator-96ebdc23.mp3",
+      "url": "/audio/exams/v3/ec-l27-unreliable-narrator-96ebdc23.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_female",
+          "voiceName": "Sulafat"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "96ebdc2348fe3db9fc615daaaad72181771f3bdf3ad9b1a043c9013f81a572f0",
+      "fileSha256": "04fd6ca8632dabea405e817fe9c24637c852ee0b5a00bf99151f80e5f7845776",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 27.58,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.1,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:49:55.084Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-study-l07-seedling-control": {
+      "id": "ec-study-l07-seedling-control",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-study-l07-seedling-control-0b7f2b88.mp3",
+      "url": "/audio/exams/v3/ec-study-l07-seedling-control-0b7f2b88.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_male",
+          "voiceName": "Charon"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "0b7f2b884525bab8eecb2d929451ee819a063d7c1ef8b8f9be267dfd74493f6d",
+      "fileSha256": "db2b2f06a84c1f6a6f6e60e42a7cbb489d9e2e2408956981e5a71856962d41d3",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 18.24,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.7,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:50:10.530Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-study-l08-bike-path": {
+      "id": "ec-study-l08-bike-path",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-study-l08-bike-path-1813cd21.mp3",
+      "url": "/audio/exams/v3/ec-study-l08-bike-path-1813cd21.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_female",
+          "voiceName": "Sulafat"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "1813cd216651254570d98c872ab8dc72bd4f18b28825511ec63373aac1d41f6f",
+      "fileSha256": "625de787e3bb85c72d2bcfb4c80716941b112ac58554d7a418ce10c8a0918fec",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 20.78,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.7,
+      "maxVolumeDb": -2.6,
+      "generatedAt": "2026-12-02T02:50:23.796Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-x-deadline-ext": {
+      "id": "ec-x-deadline-ext",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/ec-x-deadline-ext-3130a1cf.mp3",
+      "url": "/audio/exams/v3/ec-x-deadline-ext-3130a1cf.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "Student",
+          "role": "student_female",
+          "voiceName": "Leda"
+        },
+        {
+          "speaker": "MrAlvarez",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "3130a1cf1a7c63c8b34e657a2ebc8edb86d364c4f1736937c823afd9bafe0dfd",
+      "fileSha256": "b585e1fc311e7b515cd243f7caee07d9ac9850f33c70a012006ab09ca08ebadc",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 23.59,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.5,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:58:47.497Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.987,
+        "speakerCount": 2,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "audio cuts off abruptly at the end"
+      }
+    },
+    "ec-x-library-renewal": {
+      "id": "ec-x-library-renewal",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/ec-x-library-renewal-ef878e5f.mp3",
+      "url": "/audio/exams/v3/ec-x-library-renewal-ef878e5f.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "Student",
+          "role": "student_male",
+          "voiceName": "Puck"
+        },
+        {
+          "speaker": "MsBrooks",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "ef878e5fc9c96fbf6055a47485f1627fb2c35527b83f5fad4c4e5f30542cf74f",
+      "fileSha256": "27ed7e460102417aeac591e28b1ae9d593e360e4f9b1e8e1f0d4f1e103e8f825",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 22.37,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16.3,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:59:00.591Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 2,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-x-science-slides": {
+      "id": "ec-x-science-slides",
+      "part": "dialogue",
+      "mode": "dialogue",
+      "file": "public/audio/exams/v3/ec-x-science-slides-3de40c24.mp3",
+      "url": "/audio/exams/v3/ec-x-science-slides-3de40c24.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "multi-speaker",
+      "speakers": [
+        {
+          "speaker": "Noah",
+          "role": "student_male",
+          "voiceName": "Puck"
+        },
+        {
+          "speaker": "Chloe",
+          "role": "student_female",
+          "voiceName": "Leda"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "3de40c2459af0f96ce2378c6606c118863dac8d0278b59302438fc25e757615e",
+      "fileSha256": "49dfe7f0fac7398e3b6a377401fe4dc1fce699461cfecdd303a4f862157d4b4d",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 24.41,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -16.8,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:59:15.823Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 2,
+        "expectedSpeakers": 2,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-x-bus-rate": {
+      "id": "ec-x-bus-rate",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-x-bus-rate-cdef6301.mp3",
+      "url": "/audio/exams/v3/ec-x-bus-rate-cdef6301.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "MathTeacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "cdef6301f08a4c49f625bb184c75302b3297e0e214a506e89d0b0dc25ecc8e6f",
+      "fileSha256": "7f35d0e111794fbb740a64c2e26c6776fcd1013b78a263023296282058140f76",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 18.07,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -18,
+      "maxVolumeDb": -2.2,
+      "generatedAt": "2026-12-02T02:59:26.861Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-x-plate-tectonics": {
+      "id": "ec-x-plate-tectonics",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-x-plate-tectonics-f17490d9.mp3",
+      "url": "/audio/exams/v3/ec-x-plate-tectonics-f17490d9.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_male",
+          "voiceName": "Charon"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "f17490d9b8ddfac49d59ce8d7c0697839a3b14a8b9191da532dee580a8b647dc",
+      "fileSha256": "04688db9a7a482f0ffb1a8badebe4d6207b3a45ca30fe72be2a0cdf2a9e3d023",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 29.28,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.8,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T02:59:40.098Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "ec-x-budget-council": {
+      "id": "ec-x-budget-council",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/ec-x-budget-council-cf982f71.mp3",
+      "url": "/audio/exams/v3/ec-x-budget-council-cf982f71.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_female",
+          "voiceName": "Sulafat"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "cf982f7178868b6b958ba473f599e3bdaf05425a2be45c1b15771f29cb812690",
+      "fileSha256": "8c54342583e5d69baf077bf5909c947cde68f69065a41e31b86639b01898eba4",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 26.74,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.5,
+      "maxVolumeDb": -2.2,
+      "generatedAt": "2026-12-02T02:59:53.265Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-01": {
+      "id": "topic-ex-01",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-01-ab18153a.mp3",
+      "url": "/audio/exams/v3/topic-ex-01-ab18153a.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "ab18153aa284168c38d068b5ac328009bd9d5460c67b3dae71c1f513e03b6d7f",
+      "fileSha256": "b904aef759be55515648568fdf227bc46bbd1c05996dd90f13aee0093978b5e3",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 4.03,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -16.8,
+      "maxVolumeDb": -2.9,
+      "generatedAt": "2026-12-02T02:59:59.846Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-02": {
+      "id": "topic-ex-02",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-02-132fa85d.mp3",
+      "url": "/audio/exams/v3/topic-ex-02-132fa85d.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "132fa85d2435899318d8ab5a57ed62bcd13eeefcf5d3a7f45e7d8b516d9f503d",
+      "fileSha256": "e377a46acb68fd9b5ba007368fa024f9042adb8109b3a4ae2df3b3798218e903",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 3.31,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -17.2,
+      "maxVolumeDb": -2.2,
+      "generatedAt": "2026-12-02T03:00:06.132Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-03": {
+      "id": "topic-ex-03",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-03-bb0cd13c.mp3",
+      "url": "/audio/exams/v3/topic-ex-03-bb0cd13c.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "bb0cd13c281fc40acb1030f0d4e08388fbde2b774095724cfd94abd2e76dac91",
+      "fileSha256": "cf605ed2918e732fbf2a074ed9b206ad95c07a8430392eec303c89be2cccf81f",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 4.25,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -17.1,
+      "maxVolumeDb": -3.4,
+      "generatedAt": "2026-12-02T03:00:12.522Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-04": {
+      "id": "topic-ex-04",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-04-117b2a02.mp3",
+      "url": "/audio/exams/v3/topic-ex-04-117b2a02.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "117b2a02f97d74d669cf3278f24a3066436af86eafbe8951b7747253e9151684",
+      "fileSha256": "3e53988a29765b55c93cc358a7b7debfcb1d34e7f60606583cfdf748aa3140a9",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 3.82,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -16.7,
+      "maxVolumeDb": -2.8,
+      "generatedAt": "2026-12-02T03:00:18.742Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-05": {
+      "id": "topic-ex-05",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-05-134454d2.mp3",
+      "url": "/audio/exams/v3/topic-ex-05-134454d2.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "134454d2001ef1abb1c9f2ad372e86847b264283efb9d822509b79992c3f22db",
+      "fileSha256": "76a83a18d81c644c839d5bb831cff79a9727d0917016fe057eb1f264139e06ed",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 5.47,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -16.8,
+      "maxVolumeDb": -2.6,
+      "generatedAt": "2026-12-02T03:00:25.784Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-06": {
+      "id": "topic-ex-06",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-06-eb60638e.mp3",
+      "url": "/audio/exams/v3/topic-ex-06-eb60638e.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "eb60638e64111c9e56faa938a49b10e20a90419726b9e59db77180cf8e1c6947",
+      "fileSha256": "bc32a061a0e517607374ebce25efb665b5346873ebe729c9c686cde30181d7ca",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 5.38,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -17.2,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T03:00:33.282Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-07": {
+      "id": "topic-ex-07",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-07-1f8fba65.mp3",
+      "url": "/audio/exams/v3/topic-ex-07-1f8fba65.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "1f8fba6522eb0ce2d4fecadd012e68fca607a088856552f716480c66cdc2482e",
+      "fileSha256": "5a076125b30d4a23b4ca6d5e575227f26d1d45747de553a20a4e525f8214fc96",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 5.52,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -17.3,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T03:00:40.665Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-08": {
+      "id": "topic-ex-08",
+      "part": "directions",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-08-5cd5bbc7.mp3",
+      "url": "/audio/exams/v3/topic-ex-08-5cd5bbc7.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "5cd5bbc7ff1468672b1f6fb618a54f77fc3eddf622c713fe6814ccd01cc04b74",
+      "fileSha256": "ae8388fa35de5124436f4619f3ff023d5bf49816f656d8d7d87030343910d61b",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 4.46,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -16.8,
+      "maxVolumeDb": -2.4,
+      "generatedAt": "2026-12-02T03:00:48.139Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-09": {
+      "id": "topic-ex-09",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-09-cd77998f.mp3",
+      "url": "/audio/exams/v3/topic-ex-09-cd77998f.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_female",
+          "voiceName": "Kore"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "cd77998fe83d5b1a2cfeafde49c3543fdad3e799001f432de0e65a815c9ba78f",
+      "fileSha256": "279dacdf5aa20199d741997ed852a1c2468dcba1178a277fb3c9662881e7ec7f",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 7.32,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T03:00:56.599Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-10": {
+      "id": "topic-ex-10",
+      "part": "math",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-10-8b40a126.mp3",
+      "url": "/audio/exams/v3/topic-ex-10-8b40a126.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Teacher",
+          "role": "teacher_male",
+          "voiceName": "Orus"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "8b40a126e8b5f6b085423cfc65e3d052c94e451b9f00c24a594a81f626807bbd",
+      "fileSha256": "100b217ecdf922da4d09c6c8747a4f7dc8bd2c0f18b0466e7cd1c65763b5fd45",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 7.99,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 128,
+      "meanVolumeDb": -17.4,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T03:01:04.833Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-11": {
+      "id": "topic-ex-11",
+      "part": "dialogue",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-11-0b8574d3.mp3",
+      "url": "/audio/exams/v3/topic-ex-11-0b8574d3.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Student",
+          "role": "student_female",
+          "voiceName": "Leda"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "0b8574d327ff54bf59c67451136b55807be94fa31e451661cc35e2b7f51bb099",
+      "fileSha256": "6e312a77fe03bc9e1c6090d3ed2da91991292a45a3f670135cb478bd9b9da633",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 3.65,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -17,
+      "maxVolumeDb": -3.9,
+      "generatedAt": "2026-12-02T03:01:12.159Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "slightly_synthetic",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-12": {
+      "id": "topic-ex-12",
+      "part": "dialogue",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-12-e494e402.mp3",
+      "url": "/audio/exams/v3/topic-ex-12-e494e402.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Student",
+          "role": "student_male",
+          "voiceName": "Puck"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "e494e4022909b994f35298c6cc0fcff3cdd68cd14ec89563125a77a691e8edf1",
+      "fileSha256": "96dd966d31c934f49b429db33f1f8a95312aeeccfc1ab2ac7c6be162c1e71deb",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 2.33,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -17.5,
+      "maxVolumeDb": -2,
+      "generatedAt": "2026-12-02T03:01:18.606Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 0.889,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-13": {
+      "id": "topic-ex-13",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-13-6470672f.mp3",
+      "url": "/audio/exams/v3/topic-ex-13-6470672f.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_female",
+          "voiceName": "Sulafat"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "6470672fd2e63dad7387c9e8cba23d7d3a28440ad047dbeefe58edb5788573dd",
+      "fileSha256": "8862de44def95065ceb2ab425b0ab3e32a83eadc6fc295689795bb992a62baae",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 6.6,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -17.1,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T03:01:25.711Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    },
+    "topic-ex-14": {
+      "id": "topic-ex-14",
+      "part": "lecture",
+      "mode": "single",
+      "file": "public/audio/exams/v3/topic-ex-14-0d175173.mp3",
+      "url": "/audio/exams/v3/topic-ex-14-0d175173.mp3",
+      "model": "gemini-3.8-flash-tts",
+      "generationMethod": "single-speaker",
+      "speakers": [
+        {
+          "speaker": "Lecturer",
+          "role": "lecturer_male",
+          "voiceName": "Charon"
+        }
+      ],
+      "language": "en-US",
+      "scriptSha256": "0d175173c9a30f452887728c0bb906d9680dffbfe584878c758f6488d23b83f1",
+      "fileSha256": "414015d67c2895864040758e4f703f0b52f7ddded7981477324a233e6b190071",
+      "version": 3,
+      "stylePromptVersion": "v3-2026-12-01",
+      "durationSec": 5.23,
+      "sampleRate": 24000,
+      "channels": 1,
+      "codec": "mp3",
+      "bitrateKbps": 129,
+      "meanVolumeDb": -17.7,
+      "maxVolumeDb": -1.9,
+      "generatedAt": "2026-12-02T03:01:32.485Z",
+      "validationStatus": "verified",
+      "transcriptVerification": {
+        "ok": true,
+        "wordOverlap": 1,
+        "speakerCount": 1,
+        "expectedSpeakers": 1,
+        "voiceNaturalness": "natural",
+        "voicesEqualQuality": true,
+        "spokenLabelsOrInstructions": false,
+        "omissionsOrArtifacts": "none"
+      }
+    }
+  }
+}

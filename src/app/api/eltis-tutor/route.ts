@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { readSession, sameOrigin, SESSION_COOKIE } from "@/lib/auth-session";
-import { ANA_OFFICIAL_BASELINE, ELTIS_AXIS_META } from "@/lib/eltis-coach-state";
+import { DEFAULT_ELTIS_BASELINE, ELTIS_AXIS_META } from "@/lib/eltis-coach-state";
 import {
   buildLocalEltisTutorResponse,
   redactGeminiSecrets,
@@ -9,9 +9,12 @@ import {
   sanitizeEltisDirector,
   sanitizePedagogicalHighlights,
   sanitizeTutorAnswer,
+  textContainsAnswerLeak,
   type EltisTutorContext,
   type EltisTutorResponse,
 } from "@/lib/eltis-gemini-shared";
+import { checkEltisRateLimit } from "@/lib/eltis-rate-limit";
+import { ELTIS_TUTOR_TEXT_MODELS } from "@/lib/eltis-voice-policy";
 
 const headers = { "Cache-Control": "private, no-store" };
 
@@ -24,13 +27,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Faça login novamente." }, { status: 401, headers });
   }
 
+  const limit = checkEltisRateLimit(user.id, "eltis-tutor", {
+    maxRequests: 20,
+    windowMs: 60_000,
+    maxConcurrent: 2,
+  });
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Muitas perguntas seguidas. Aguarde alguns segundos antes de tentar novamente." },
+      { status: 429, headers: { ...headers, "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   try {
-    const body = (await readBoundedJson(request, 24000)) as {
+    const body = (await readBoundedJson(request, 36000)) as {
       question?: string;
       history?: Array<{ role?: string; text?: string }>;
       context?: EltisTutorContext;
       mascot?: "sparky" | "pinky";
-      customApiKey?: string;
     };
 
     const isPinky = body.mascot === "pinky";
@@ -54,47 +68,176 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const apiKey =
-      typeof body.customApiKey === "string" && body.customApiKey.trim()
-        ? body.customApiKey.trim()
-        : (process.env.GEMINI_API_KEY ?? "").trim();
+    // Security policy: NEVER accept client-supplied API keys.
+    const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
 
     if (apiKey) {
       const ctx = body.context ?? {};
+      const studentFirstName =
+        typeof user.name === "string" && user.name.trim()
+          ? user.name.trim().split(/\s+/)[0].slice(0, 32)
+          : "estudante";
       const studyAxes = Array.isArray(ctx.weakestAxes)
         ? ctx.weakestAxes.map((axis) => ELTIS_AXIS_META[axis]?.labelPt).filter(Boolean).join(", ")
         : "";
-      const asksAboutProgress = /(?:^|[^\p{L}])(?:notas?|pontuaç(?:ão|ões)|pontos?|níve(?:l|is)|progresso|plano)(?=$|[^\p{L}])/iu.test(question);
+      const asksAboutProgress = /(?:^|[^\p{L}])(?:notas?|pontuaç(?:ão|ões)|pontos?|níve(?:l|is)|progresso|plano|desempenho)(?=$|[^\p{L}])/iu.test(question);
       const progressContext = asksAboutProgress
-        ? `\nDados para responder se a pergunta precisar deles: nota estimada ${ctx.projectedOverall ?? ANA_OFFICIAL_BASELINE.overall}. Meta de estudo: nível ${ANA_OFFICIAL_BASELINE.targetLevel} (${ANA_OFFICIAL_BASELINE.targetScore} pontos).`
+        ? `\nDados para responder se a pergunta precisar deles: desempenho estimado interno ${ctx.projectedOverall ?? DEFAULT_ELTIS_BASELINE.overall}${typeof ctx.unseenAccuracyPct === "number" ? `, acurácia real em questões inéditas ${ctx.unseenAccuracyPct}%` : ""}${typeof ctx.studyPlanMinutes === "number" ? `, plano diário atual de ${ctx.studyPlanMinutes} minutos` : ""}.`
         : "";
       const recentHistory = Array.isArray(body.history)
         ? body.history
             .slice(-6)
             .filter((h) => h && typeof h.text === "string")
-            .map((h) => `${h.role === "user" ? "Ana" : "Professor"}: ${String(h.text).slice(0, 300)}`)
+            .map((h) => `${h.role === "user" ? "Estudante" : "Professor"}: ${String(h.text).slice(0, 360)}`)
             .join("\n")
         : "";
 
-      const itemContext = ctx.currentItem?.prompt
-        ? `\nQuestão atual que a Ana está analisando (${ctx.currentItem.partLabel ?? "ELTiS"}${ctx.currentItem.microSkill ? ` · ${ctx.currentItem.microSkill}` : ""}):\nPrompt: ${ctx.currentItem.prompt}\nResposta correta: ${ctx.currentItem.answer ?? ""}\nExplicação base: ${ctx.currentItem.explanationPt ?? ""}\nArmadilha: ${ctx.currentItem.trapPt ?? ""}`
+      const item = ctx.currentItem;
+      const isUncheckedItem = Boolean(item?.prompt && item.checked === false);
+      const isCheckedMissed = Boolean(
+        item?.prompt && !isUncheckedItem && item.selectedAnswer && item.wasCorrect === false,
+      );
+      const isCheckedAnswered = Boolean(item?.prompt && !isUncheckedItem && item.selectedAnswer);
+      const asksDifferentAngle =
+        /(?:não entendi|nao entendi|de outro jeito|outra forma|mais simples|ainda.*confus|explica.*melhor)/iu.test(
+          question,
+        );
+
+      const activityInfo = ctx.activityLabel
+        ? `\nAtividade atual na tela: ${String(ctx.activityLabel).slice(0, 120)}.`
+        : "";
+      const screenSummaryInfo = ctx.screenSummary
+        ? `\nEstado factual da tela: ${String(ctx.screenSummary).slice(0, 160)}.`
+        : "";
+      const studyPlanInfo =
+        typeof ctx.studyPlanMinutes === "number" && ctx.studyPlanMinutes > 0
+          ? `\nPlano de estudo ativo: ${ctx.studyPlanMinutes} min/dia.`
+          : "";
+      const mistakeSkillsList = Array.from(
+        new Set(
+          [
+            ...(Array.isArray(ctx.recentMistakeSkills) ? ctx.recentMistakeSkills : []),
+            ...(Array.isArray(ctx.recentWeakMicroSkills) ? ctx.recentWeakMicroSkills : []),
+          ]
+            .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+            .map((s) => s.trim().slice(0, 80)),
+        ),
+      ).slice(0, 4);
+      const weakSkillsInfo =
+        mistakeSkillsList.length > 0
+          ? `\nMicro-habilidades prioritárias na fila de erros: ${mistakeSkillsList.join(", ")}.`
+          : "";
+
+      let itemContext = "";
+      if (item?.prompt) {
+        const safeMicroSkill =
+          isUncheckedItem && textContainsAnswerLeak(item.microSkill, item.answer)
+            ? ""
+            : item.microSkill ?? "";
+        const header = `Questão atual na tela (${item.partLabel ?? "ELTiS"}${safeMicroSkill ? ` · ${safeMicroSkill}` : ""})`;
+        const statusLine = isUncheckedItem
+          ? "Status: QUESTÃO EM ANDAMENTO — AINDA NÃO VERIFICADA (BLOQUEIO ANTI-SPOILER ATIVO)."
+          : item.wasCorrect === false
+            ? "Status: QUESTÃO JÁ RESPONDIDA INCORRETAMENTE (em análise/revisão)."
+            : item.wasCorrect === true
+              ? "Status: QUESTÃO JÁ RESPONDIDA CORRETAMENTE (em análise/revisão)."
+              : "Status: QUESTÃO EM REVISÃO.";
+        const optionsText =
+          Array.isArray(item.options) && item.options.length > 0
+            ? `\nAlternativas:\n${item.options
+                .slice(0, 4)
+                .map((opt, idx) => `${String.fromCharCode(65 + idx)}) ${String(opt).slice(0, 220)}`)
+                .join("\n")}`
+            : "";
+        const stimulusText = item.passage
+          ? `\nTexto (passage):\n${String(item.passage).slice(0, 1400)}`
+          : item.transcript
+            ? `\nTranscrição do áudio (transcript):\n${String(item.transcript).slice(0, 1400)}`
+            : "";
+        const pacingLine =
+          typeof item.elapsedSec === "number" && typeof item.targetSec === "number" && item.targetSec > 0
+            ? `\nTempo gasto nesta questão: ${item.elapsedSec}s (alvo: ${item.targetSec}s).`
+            : "";
+
+        if (isUncheckedItem) {
+          // NEVER send item.answer or answer-leaking explanation/cue to the LLM while checked === false
+          const safeTrap =
+            item.trapPt && !textContainsAnswerLeak(item.trapPt, item.answer)
+              ? `\nArmadilha geral a evitar (sem dar resposta): ${item.trapPt.slice(0, 320)}`
+              : "";
+          const selectedLine = item.selectedAnswer
+            ? `\nAlternativa que a estudante marcou provisoriamente (ainda não confirmou): ${item.selectedAnswer}`
+            : "";
+          itemContext = `\n${header}\n${statusLine}\nEnunciado: ${item.prompt.slice(0, 500)}${optionsText}${stimulusText}${selectedLine}${pacingLine}${safeTrap}`;
+        } else {
+          const selectedLine = item.selectedAnswer
+            ? `\nAlternativa escolhida pela estudante: ${item.selectedAnswer} (${item.wasCorrect === false ? "ERROU" : item.wasCorrect === true ? "ACERTOU" : "EM REVISÃO"})`
+            : "";
+          const selectedNote =
+            item.selectedAnswer && item.distractorNotesPt?.[item.selectedAnswer]
+              ? `\nDiagnóstico do distrator escolhido ("${item.selectedAnswer}"): ${item.distractorNotesPt[item.selectedAnswer].slice(0, 360)}`
+              : "";
+          const otherDistractors =
+            item.distractorNotesPt && typeof item.distractorNotesPt === "object"
+              ? Object.entries(item.distractorNotesPt)
+                  .filter(([opt]) => opt !== item.selectedAnswer)
+                  .slice(0, 3)
+                  .map(([opt, note]) => `- "${opt}": ${String(note).slice(0, 200)}`)
+                  .join("\n")
+              : "";
+          itemContext = `\n${header}\n${statusLine}\nEnunciado: ${item.prompt.slice(0, 500)}${optionsText}${stimulusText}${selectedLine}${selectedNote}\nResposta correta: ${item.answer ?? ""}\nPista exata de evidência: ${item.evidenceCue ?? ""}\nExplicação pedagógica base: ${item.explanationPt ?? ""}\nArmadilha clássica: ${item.trapPt ?? ""}${otherDistractors ? `\nNotas sobre outros distratores:\n${otherDistractors}` : ""}${pacingLine}`;
+        }
+      }
+
+      const modeInstructions: Record<string, string> = {
+        quick: "Modo RÁPIDO: responda em 2 a 4 frases diretas e claras.",
+        full: "Modo COMPLETO: dê uma explicação pedagógica aprofundada (5 a 8 frases em prosa natural falada), mostrando o raciocínio passo a passo, exemplo contrastivo em inglês e como evitar o erro em questões inéditas.",
+        word_by_word: "Modo PALAVRA POR PALAVRA: decomponha a frase ou pista em inglês expressão por expressão, explicando o papel de cada palavra-chave e conectivo em português.",
+        grammar: "Modo GRAMÁTICA: explique a estrutura gramatical envolvida, contraste com uma estrutura parecida que brasileiros costumam confundir e dê um exemplo novo em inglês.",
+        why_missed: "Modo POR QUE ERREI: diagnostique especificamente por que a alternativa escolhida pela estudante não se sustenta diante da evidência e contraste com a correta.",
+        similar_question: "Modo QUESTÃO PARECIDA: crie 1 mini-exercício inédito curto (com 2 ou 3 opções em inglês) testando exatamente a mesma habilidade em outro contexto escolar, sem revelar a resposta imediatamente (convide a estudante a responder!).",
+      };
+      const modeGuide = isUncheckedItem
+        ? "BLOQUEIO ANTI-SPOILER ATIVO (questão ainda não verificada): NUNCA revele, cite ou insinue qual alternativa é a correta! Dê APENAS uma pista socrática curta (2 a 4 frases) que guie a estudante a encontrar a evidência ou estrutura gramatical por conta própria e termine com uma pergunta orientadora."
+        : modeInstructions[ctx.explanationMode ?? "quick"] ?? modeInstructions.quick;
+
+      const eliteMissedGuide = isCheckedMissed
+        ? `\nPROTOCOLO DE ENSINO ELITE PARA QUESTÃO ERRADA (siga obrigatoriamente os 3 passos em prosa fluida e natural):
+1. Reconheça especificamente o que ${studentFirstName} marcou ("${item?.selectedAnswer}") e explique POR QUE esse distrator parece tentador (incluindo interferência do português brasileiro ou tradução literal, se aplicável).
+2. Aponte para a pista EXATA de evidência ("${item?.evidenceCue || "trecho-chave do estímulo"}") dentro do texto ou transcrição e explique passo a passo a ligação gramatical ou lógica em português do Brasil claro.
+3. Feche com uma regra memorável em "memoryRule" e um exemplo contrastivo em inglês em "englishExample" para ela acertar questões inéditas do ELTiS na próxima vez.`
+        : isCheckedAnswered
+          ? `\nA estudante já verificou a questão (marcou "${item?.selectedAnswer}"). Conecte a explicação diretamente à pista exata ("${item?.evidenceCue || "evidência do estímulo"}"), valide o raciocínio certo e dê uma regra transferível em "memoryRule" + exemplo em inglês em "englishExample".`
+          : "";
+
+      const differentAngleGuide = asksDifferentAngle
+        ? "\nATENÇÃO MÁXIMA — PEDIDO DE NOVA ABORDAGEM: a estudante disse que NÃO ENTENDEU ou pediu para explicar de outro jeito. PROIBIDO repetir ou parafrasear a explicação anterior do histórico! Mude radicalmente o ângulo: use uma analogia concreta do cotidiano escolar, compare o português brasileiro com o inglês e quebre a frase em bloquinhos curtos fáceis de visualizar."
         : "";
 
-      const prompt = `Você é ${isPinky ? "a" : "o"} ${professorTitle}, ${professorRole} da estudante Ana Beatriz no Sparky English.
-Contexto interno (use só para escolher exemplos e o treino; não cite na resposta):
-Habilidades a praticar: ${studyAxes || "Gramática e leitura nas entrelinhas"}. Aba atual: ${ctx.currentTab ?? "dashboard"}.${progressContext}${itemContext}
+      const examCountdownInfo =
+        typeof ctx.daysUntilExam === "number" && ctx.daysUntilExam >= 0
+          ? `\nDias restantes até a próxima prova ELTiS: ${ctx.daysUntilExam}.`
+          : "";
+
+      const prompt = `Você é ${isPinky ? "a" : "o"} ${professorTitle}, ${professorRole} de ${studentFirstName} no Sparky English.
+Você tem consciência completa do que ${studentFirstName} está vendo e fazendo agora no aplicativo.
+Contexto interno (use para ensinar com precisão cirúrgica; não recite metadados técnicos nem notas sem ser perguntada):
+Habilidades prioritárias: ${studyAxes || "Gramática e leitura nas entrelinhas"}. Aba atual: ${ctx.currentTab ?? "dashboard"}.${activityInfo}${screenSummaryInfo}${studyPlanInfo}${progressContext}${examCountdownInfo}${weakSkillsInfo}${itemContext}
 ${recentHistory ? `\nHistórico recente:\n${recentHistory}\n` : ""}
+Modo pedagógico solicitado: ${modeGuide}${eliteMissedGuide}${differentAngleGuide}
 Regras de comunicação e didática:
-- Fale como ${professorTone} em português do Brasil (2 a 4 frases, sem listas ou markdown para soar natural quando lido em voz alta).
+- Fale como ${professorTone} em português do Brasil, em prosa fluida sem markdown ou listas com asteriscos (para soar natural quando lido em voz alta).
+- Se a estudante disser "não entendi" ou demonstrar confusão repetida, NUNCA repita a mesma explicação com palavras parecidas: mude a estratégia usando analogia simples, decomposição da frase, contraste com interferência do português brasileiro ou pergunta socrática curta.
+- Se a questão ainda NÃO foi verificada (checked=false), JAMAIS revele a alternativa correta nem diga qual opção marcar: guie com pista socrática.
 - Responda direto à dúvida, sem se reapresentar nem repetir informações.
-- Só mencione nota, pontos, 652, 704, Nível 5, potencial de ganho ou maior ganho se a estudante perguntar explicitamente sobre nota, nível, progresso ou plano.
+- Só mencione nota, pontos, Nível 4/5 ou metas numéricas se a estudante perguntar explicitamente sobre nota, nível, progresso ou plano.
 - Use texto falado, sem rótulos de tom, instruções de narração ou direções de cena.
 - NUNCA mencione modelos de inteligência artificial, APIs, vozes neurais, código, JSON ou bastidores do sistema.
 - Explique sempre o PORQUÊ da regra com clareza e alerte quando houver armadilha de tradução literal do português.
 - Sempre que fizer sentido encaminhar o aluno para praticar no app, preencha o campo "director" com o destino exato e um "actionLabel" claro com verbo de ação (ex: "Treinar Gramática agora", "Iniciar simulado rápido", "Abrir lição de Past Perfect").
 
 Destinos válidos para "director":
-- "openTab": "dashboard" | "lessons" | "drills" | "exam" | "strategy" | "settings" ("lessons" abre as videoaulas do ELTiS com a Pinky)
+- "openTab": "dashboard" | "lessons" | "drills" | "exam" | "strategy" | "settings" ("lessons" abre as aulas e vídeos do ELTiS)
 - "startAxis": "grammar" | "inferential" | "reading" | "vocabulary" | "listening" | "literal"
 - "startMicroSkill": nome curto do tema se aplicável (ex: "Despite vs Although", "Past Perfect (sequência)", "Concordância (neither...nor)")
 - "openMistakes": true (para abrir o Caderno de Erros)
@@ -106,7 +249,7 @@ Destinos válidos para "director":
 Responda EXCLUSIVAMENTE em JSON válido neste formato exato:
 {
   "answer": "Explicação clara, acolhedora e didática em português do Brasil (texto puro, sem markdown ou asteriscos).",
-  "englishExample": "Opcional: 1 frase curta em inglês exemplificando a regra",
+  "englishExample": "Opcional: 1 frase curta em inglês exemplificando a regra (OMITA se checked=false para não dar spoiler)",
   "memoryRule": "Opcional: regra de bolso em 1 linha curta para memorizar (máx 72 chars)",
   "highlights": [
     { "phrase": "trecho exato que aparece em answer para marcar com cor", "tone": "rule | trap | focus" }
@@ -128,7 +271,7 @@ Em "highlights", selecione de 3 a 6 palavras ou expressões-chave EXATAS que apa
 
 Pergunta do aluno: ${question}`;
 
-      for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]) {
+      for (const model of ELTIS_TUTOR_TEXT_MODELS) {
         const providers =
           resolveGeminiEndpoint(model, apiKey).isVertex ? (["vertex", "studio"] as const) : (["studio"] as const);
         let fatalAuth = false;
@@ -171,13 +314,30 @@ Pergunta do aluno: ${question}`;
                     const memoryRule = typeof parsed.memoryRule === "string"
                       ? sanitizeTutorAnswer(parsed.memoryRule).slice(0, 96)
                       : "";
+                    const englishExample =
+                      typeof parsed.englishExample === "string" && parsed.englishExample.trim()
+                        ? parsed.englishExample.trim()
+                        : undefined;
+
+                    // Defensive anti-spoiler check: if unchecked item and LLM somehow mentioned the answer or explicit spoiler phrasing, use spoiler-free Socratic fallback
+                    if (isUncheckedItem && item?.answer) {
+                      const combined = `${answer} ${englishExample ?? ""} ${memoryRule}`;
+                      const leakedExactAnswer =
+                        item.answer !== item.selectedAnswer &&
+                        textContainsAnswerLeak(combined, item.answer);
+                      const leakedSpoilerPhrase =
+                        /(?:resposta correta é|alternativa correta é|marque a letra|opção correta é|você acertou|está cert[ao]|está corret[ao]|é a cert[ao]|essa é a resposta|opção certa)/iu.test(
+                          combined,
+                        );
+                      if (leakedExactAnswer || leakedSpoilerPhrase) {
+                        return NextResponse.json(buildLocalEltisTutorResponse(question, body.context), { headers });
+                      }
+                    }
+
                     return NextResponse.json(
                       {
                         answer,
-                        englishExample:
-                          typeof parsed.englishExample === "string" && parsed.englishExample.trim()
-                            ? parsed.englishExample.trim()
-                            : undefined,
+                        englishExample: isUncheckedItem ? undefined : englishExample,
                         memoryRule: memoryRule || undefined,
                         highlights: sanitizePedagogicalHighlights(parsed.highlights)?.filter(
                           ({ phrase, tone }) => tone !== "english" && answer.includes(phrase),
@@ -217,5 +377,7 @@ Pergunta do aluno: ${question}`;
     return NextResponse.json(buildLocalEltisTutorResponse(question, body.context), { headers });
   } catch {
     return NextResponse.json(buildLocalEltisTutorResponse("plano nivel 5"), { headers });
+  } finally {
+    limit.release();
   }
 }

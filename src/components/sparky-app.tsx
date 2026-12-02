@@ -64,6 +64,7 @@ import type {
   EltisOfficialBaseline,
   EltisProfessorPrefs,
 } from "@/lib/eltis-coach-types";
+import type { EltisAskProfessorOverride } from "@/lib/eltis-gemini-shared";
 import PushNotifications, { disablePushForCurrentDevice } from "./push-notifications";
 import { useNotificationCenter, NotificationBell, NotificationPanel, NotificationSettings, NotificationDestinationPrompt } from './notification-center';
 import type { NotificationDestination } from '@/lib/notifications-shared';
@@ -179,6 +180,11 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
   const [urlModePreview, setUrlModePreview] = useState(false);
   const [appMode, setAppMode] = useState<"launcher" | "traditional" | "eltis">("traditional");
   const [eltisCoachState, setEltisCoachState] = useState<EltisCoachState>(() => blankEltisCoachState());
+  const [lessonPinkyRequest, setLessonPinkyRequest] = useState<{
+    seq: number;
+    prompt: string;
+    override?: EltisAskProfessorOverride;
+  } | null>(null);
   const interfaceLanguage = useInterfaceLanguage(user?.id);
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState(false);
@@ -730,6 +736,8 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
                 : { ...current, watchedVideos: [...current.watchedVideos, episodeId] },
             )
           }
+          externalAskProfessor={lessonPinkyRequest}
+          onConsumeExternalAsk={() => setLessonPinkyRequest(null)}
           onLogout={logout}
           signingOut={signingOut}
         />
@@ -748,6 +756,17 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
             openerRef={lessonOpener}
             studyMode={studyMode}
             nextLesson={nextInTrail(progress.level, { ...progress.completed, [active.lesson.id]: "completed" })}
+            onAskPinky={(prompt: string) =>
+              setLessonPinkyRequest({
+                seq: Date.now(),
+                prompt,
+                override: {
+                  source: "lesson",
+                  activityLabel: `Lição tradicional · ${active.lesson.title}`,
+                  explanationMode: "full",
+                },
+              })
+            }
             onClose={() => setActive(null)}
             onFinish={finish}
           />

@@ -17,14 +17,7 @@ export type EltisCoachPart =
 
 export type EltisTab = "dashboard" | "lessons" | "drills" | "exam" | "strategy" | "settings";
 
-export type EltisExamAudioId =
-  | "bell-work"
-  | "lab-safety"
-  | "history-project"
-  | "math-ratio"
-  | "exchange-orientation"
-  | "biology-lecture"
-  | "counselor-schedule";
+export type EltisExamAudioId = string;
 
 export type EltisDataTable = {
   caption: string;
@@ -52,15 +45,25 @@ export type EltisCoachItem = {
   speakerLabel?: string;
   maxPlays?: 1 | 2;
   passageTitle?: string;
-  passageSubject?: "Science" | "History" | "Literature" | "School Policy";
+  passageSubject?: "Science" | "History" | "Literature" | "School Policy" | "Geography" | "Technology";
   passage?: string;
   dataTable?: EltisDataTable;
+  pool?: "training" | "diagnostic" | "exam" | "transfer";
+  transferPairId?: string;
+  distractorNotesPt?: Record<string, string>;
+  grammarTags?: string[];
+  vocabTags?: string[];
+  prerequisites?: string[];
+  reviewed?: boolean;
+  listeningStage?: 1 | 2 | 3 | 4 | 5;
 };
 
 export type EltisOfficialBaseline = {
   studentName: string;
   organization: string;
   testDate: string;
+  nextExamDate?: string;
+  hasOfficialReport?: boolean;
   targetLevel: 4 | 5;
   targetScore: number;
   overall: number;
@@ -97,28 +100,44 @@ export type EltisExamAnswerRecord = {
   elapsedSec?: number;
 };
 
+export type EltisAxisEvaluation = {
+  correct: number;
+  total: number;
+  percent: number | null;
+  status: "evaluated" | "insufficient_data";
+};
+
 export type EltisExamRecord = {
   id: string;
   mode: EltisExamMode;
+  seed?: string;
+  bankVersion?: string;
   completedAt: string;
   durationSec: number;
   total: number;
+  evaluatedTotal?: number;
+  technicalFailures?: string[];
   correct: number;
   percent: number;
+  confidence?: "low" | "medium" | "high";
   estimatedScore: number;
   estimatedLevel: 1 | 2 | 3 | 4 | 5;
   axisScores: Record<EltisDiagnosticAxis, number>;
+  axisBreakdown?: Record<EltisDiagnosticAxis, EltisAxisEvaluation>;
   answers: EltisExamAnswerRecord[];
 };
 
 export type EltisActiveExam = {
   id: string;
   mode: EltisExamMode;
+  seed?: string;
+  bankVersion?: string;
   itemIds: string[];
   index: number;
   answers: Record<string, string>;
   eliminated: Record<string, string[]>;
   playCounts: Record<string, number>;
+  technicalFailures?: string[];
   startedAt: number;
   elapsedSec: number;
 };
@@ -127,7 +146,6 @@ export type EltisProfessorPrefs = {
   autoSpeak: boolean;
   voiceRate: number;
   ttsTier: "expressive" | "fast";
-  customGeminiKey: string;
 };
 
 export type EltisCoachState = {

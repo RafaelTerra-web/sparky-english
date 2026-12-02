@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
   BookOpenCheck,
@@ -21,7 +21,16 @@ import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import { MascotFigure } from "@/components/mascot-studio";
 import { ThemeQuickToggle } from "@/components/theme-preference";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
-import { computeProjectedProfile, selectExamBlueprint } from "@/lib/eltis-coach-state";
+import {
+  computeProjectedProfile,
+  ELTIS_AXIS_META,
+  ELTIS_BANK_VERSION,
+  selectExamBlueprint,
+} from "@/lib/eltis-coach-state";
+import {
+  computeDaysUntilExam,
+  computeRealPerformanceSummary,
+} from "@/lib/eltis-study-plan";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { useEltisProfessorVoice } from "@/lib/eltis-professor-voice";
 import { useScrollLock } from "@/lib/use-scroll-lock";
@@ -35,7 +44,12 @@ import type {
   EltisProfessorPrefs,
   EltisTab,
 } from "@/lib/eltis-coach-types";
-import type { EltisTutorDirector } from "@/lib/eltis-gemini-shared";
+import type {
+  EltisAskProfessorOverride,
+  EltisLiveDrillContext,
+  EltisTutorContext,
+  EltisTutorDirector,
+} from "@/lib/eltis-gemini-shared";
 import { EltisDashboard } from "./eltis-dashboard";
 import { EltisLessons, type EltisLessonsView } from "./eltis-lessons";
 import { EltisDrillStudio, type DrillPreset } from "./eltis-drill-studio";
@@ -48,6 +62,8 @@ import { EltisOnboarding } from "./eltis-onboarding";
 type ProfessorPhase = "idle" | "opening" | "open" | "closing" | "minimized";
 const CHAT_CLOSE_FALLBACK_MS = 340;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+const bankItemById = new Map(eltisCoachBank.map((item) => [item.id, item]));
 
 export function EltisModeShell({
   userId,
@@ -69,6 +85,8 @@ export function EltisModeShell({
   onSwitchToTraditional,
   onOpenLauncherPreview,
   onMarkVideoWatched,
+  externalAskProfessor,
+  onConsumeExternalAsk,
   onLogout,
   signingOut = false,
 }: {
@@ -91,6 +109,12 @@ export function EltisModeShell({
   onSwitchToTraditional: () => void;
   onOpenLauncherPreview: () => void;
   onMarkVideoWatched?: (episodeId: string) => void;
+  externalAskProfessor?: {
+    seq: number;
+    prompt: string;
+    override?: EltisAskProfessorOverride;
+  } | null;
+  onConsumeExternalAsk?: () => void;
   onLogout: () => void;
   signingOut?: boolean;
 }) {
@@ -101,15 +125,177 @@ export function EltisModeShell({
   const [professorPhase, setProfessorPhase] = useState<ProfessorPhase>("idle");
   const [examActive, setExamActive] = useState(Boolean(state.activeExam));
   const [currentItem, setCurrentItem] = useState<EltisCoachItem | null>(null);
-  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const [liveDrillContext, setLiveDrillContext] = useState<EltisLiveDrillContext | null>(null);
+  const [pendingAsk, setPendingAsk] = useState<{
+    prompt: string;
+    override?: EltisAskProfessorOverride;
+  } | null>(null);
   const professorDialogRef = useRef<HTMLDialogElement>(null);
   const professorLauncherRef = useRef<HTMLButtonElement>(null);
   const afterMinimizeRef = useRef<(() => void) | null>(null);
+  const handledExternalSeqRef = useRef(0);
 
   const professorVisible = professorPhase !== "idle" && professorPhase !== "minimized";
   const voice = useEltisProfessorVoice();
   const persona = getProfessorPersona(mascot);
   const projected = computeProjectedProfile(state, eltisCoachBank);
+  const daysUntilExam = computeDaysUntilExam(state.baseline.nextExamDate);
+  const realPerformance = useMemo(
+    () => computeRealPerformanceSummary(state, eltisCoachBank),
+    [state],
+  );
+  const recentMistakeSkills = useMemo(() => {
+    const skills: string[] = [];
+    for (const id of state.mistakeQueue) {
+      const skill = bankItemById.get(id)?.microSkill;
+      if (skill && !skills.includes(skill)) {
+        skills.push(skill);
+        if (skills.length >= 4) break;
+      }
+    }
+    return skills;
+  }, [state.mistakeQueue]);
+
+  const effectiveDrillContext = tab === "drills" ? liveDrillContext : null;
+  const effectiveCurrentItem = tab === "drills" ? effectiveDrillContext?.item ?? currentItem : null;
+
+  const liveContext = useMemo<EltisTutorContext>(() => {
+    const studyPlanMinutes = 150;
+    const latestExam = state.examHistory[state.examHistory.length - 1];
+    let activityLabel: string;
+    let screenSummary: string;
+    let contextItem: EltisTutorContext["currentItem"] | undefined;
+
+    if (tab === "drills" && effectiveDrillContext) {
+      const axisMeta = ELTIS_AXIS_META[effectiveDrillContext.item.axes[0]];
+      activityLabel =
+        effectiveDrillContext.activityLabel ||
+        `Treino guiado · ${axisMeta?.shortPt ?? effectiveDrillContext.item.partLabel}`;
+      screenSummary = !effectiveDrillContext.checked
+        ? "Questão em andamento (não revelar resposta)"
+        : effectiveDrillContext.wasCorrect
+          ? "Questão respondida corretamente"
+          : "Questão respondida incorretamente";
+      contextItem = {
+        id: effectiveDrillContext.item.id,
+        partLabel: effectiveDrillContext.item.partLabel,
+        microSkill: effectiveDrillContext.item.microSkill,
+        prompt: effectiveDrillContext.item.prompt,
+        answer: effectiveDrillContext.item.answer,
+        checked: effectiveDrillContext.checked,
+        selectedAnswer: effectiveDrillContext.selectedAnswer,
+        wasCorrect: effectiveDrillContext.wasCorrect,
+        options: [...effectiveDrillContext.item.options],
+        explanationPt: effectiveDrillContext.item.explanationPt,
+        trapPt: effectiveDrillContext.item.trapPt,
+        evidenceCue: effectiveDrillContext.item.evidenceCue,
+        distractorNotesPt: effectiveDrillContext.item.distractorNotesPt,
+        passage: effectiveDrillContext.item.passage,
+        transcript: effectiveDrillContext.item.transcript,
+        elapsedSec: effectiveDrillContext.elapsedSec,
+        targetSec: effectiveDrillContext.item.targetSec,
+      };
+    } else if (tab === "drills" && currentItem) {
+      const axisMeta = ELTIS_AXIS_META[currentItem.axes[0]];
+      activityLabel = `Treino guiado · ${axisMeta?.shortPt ?? currentItem.partLabel}`;
+      screenSummary = "Questão em andamento (não revelar resposta)";
+      contextItem = {
+        id: currentItem.id,
+        partLabel: currentItem.partLabel,
+        microSkill: currentItem.microSkill,
+        prompt: currentItem.prompt,
+        answer: currentItem.answer,
+        checked: false,
+        options: [...currentItem.options],
+        explanationPt: currentItem.explanationPt,
+        trapPt: currentItem.trapPt,
+        evidenceCue: currentItem.evidenceCue,
+        distractorNotesPt: currentItem.distractorNotesPt,
+        passage: currentItem.passage,
+        transcript: currentItem.transcript,
+        targetSec: currentItem.targetSec,
+      };
+    } else if (tab === "exam") {
+      if (examActive) {
+        activityLabel = "Simulado em andamento";
+        screenSummary = "Modo Prova Real ativo (ajuda bloqueada)";
+      } else if (latestExam) {
+        activityLabel = `Revisão do Simulado (${latestExam.total}q)`;
+        screenSummary = `Analisando boletim com ${latestExam.correct}/${latestExam.total} acertos`;
+      } else {
+        activityLabel = "Central de Simulados";
+        screenSummary = "Escolhendo simulado cronometrado ELTiS";
+      }
+    } else if (tab === "lessons") {
+      activityLabel =
+        lessonsView === "videos"
+          ? "Aulas · Vídeos de apoio"
+          : `Aulas de inglês · ${lessonsView}`;
+      screenSummary = "Estudando explicações e exemplos guiados";
+    } else if (tab === "strategy") {
+      activityLabel = "Guia Nível 5 · Estratégias";
+      screenSummary =
+        state.mistakeQueue.length > 0
+          ? `Consultando estratégias com ${state.mistakeQueue.length} item(ns) no Caderno de Erros`
+          : "Consultando estratégias de prova";
+    } else if (tab === "settings") {
+      activityLabel = "Configurações do Intensivo";
+      screenSummary = "Ajustando voz, metas e perfil ELTiS";
+    } else {
+      activityLabel = "Painel · Plano 2h30";
+      screenSummary =
+        state.mistakeQueue.length > 0
+          ? `Painel com ${state.mistakeQueue.length} item(ns) pendentes no Caderno de Erros`
+          : "Acompanhando plano diário 2h30 e evolução";
+    }
+
+    return {
+      projectedOverall: projected.projectedOverall,
+      baselineOverall: state.baseline.overall,
+      targetScore: state.baseline.targetScore,
+      daysUntilExam,
+      weakestAxes: projected.priorityAxes.slice(0, 2),
+      recentMistakeSkills,
+      recentWeakMicroSkills: recentMistakeSkills,
+      unseenAccuracyPct: realPerformance.unseenAccuracyPct,
+      studyPlanMinutes,
+      currentTab: tab,
+      activityLabel,
+      screenSummary,
+      examActive,
+      currentItem: contextItem,
+    };
+  }, [
+    currentItem,
+    daysUntilExam,
+    effectiveDrillContext,
+    examActive,
+    lessonsView,
+    projected.priorityAxes,
+    projected.projectedOverall,
+    realPerformance.unseenAccuracyPct,
+    recentMistakeSkills,
+    state.baseline.overall,
+    state.baseline.targetScore,
+    state.examHistory,
+    state.mistakeQueue.length,
+    tab,
+  ]);
+
+  useEffect(() => {
+    if (!externalAskProfessor || externalAskProfessor.seq === handledExternalSeqRef.current) return;
+    handledExternalSeqRef.current = externalAskProfessor.seq;
+    const { prompt, override } = externalAskProfessor;
+    const timer = window.setTimeout(() => {
+      onConsumeExternalAsk?.();
+      setPendingAsk({ prompt, override });
+      setProfessorPhase((phase) =>
+        phase === "idle" || phase === "minimized" ? "opening" : phase,
+      );
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [externalAskProfessor, onConsumeExternalAsk]);
+
   useScrollLock(professorVisible);
 
   const navItems: { id: EltisTab; label: string; icon: typeof BarChart3; badge?: number }[] = [
@@ -210,8 +396,8 @@ export function EltisModeShell({
     setProfessorPhase("closing");
   }
 
-  function askProfessor(prompt: string) {
-    setPendingPrompt(prompt);
+  function askProfessor(prompt: string, contextOverride?: EltisAskProfessorOverride) {
+    setPendingAsk({ prompt, override: contextOverride });
     openProfessor();
   }
 
@@ -229,15 +415,24 @@ export function EltisModeShell({
     }
     if (cmd.startExamMode) {
       if (!state.activeExam) {
-        const items = selectExamBlueprint(eltisCoachBank, cmd.startExamMode);
+        const seed = `exam-${Date.now()}-${state.examHistory.length + 1}`;
+        const recentIds = state.examHistory.slice(-2).flatMap((rec) => rec.answers.map((a) => a.itemId));
+        const items = selectExamBlueprint(eltisCoachBank, cmd.startExamMode, {
+          seed,
+          seenItemIds: Object.keys(state.drillMastery),
+          recentExamItemIds: recentIds,
+        });
         onSaveActiveExam({
           id: `exam-${Date.now()}`,
           mode: cmd.startExamMode,
+          seed,
+          bankVersion: ELTIS_BANK_VERSION,
           itemIds: items.map((item) => item.id),
           index: 0,
           answers: {},
           eliminated: {},
           playCounts: {},
+          technicalFailures: [],
           startedAt: Date.now(),
           elapsedSec: 0,
         });
@@ -462,6 +657,7 @@ export function EltisModeShell({
                   initialPreset={drillPreset}
                   onAnswerItem={onAnswerDrill}
                   onCurrentItemChange={setCurrentItem}
+                  onLiveContextChange={setLiveDrillContext}
                   onAskProfessor={askProfessor}
                   onGoToExam={() => setTab("exam")}
                   onReturnToLesson={() => {
@@ -559,9 +755,14 @@ export function EltisModeShell({
           projected={projected}
           currentTab={tab}
           examActive={examActive}
-          currentItem={currentItem}
-          pendingPrompt={pendingPrompt}
-          onConsumePendingPrompt={() => setPendingPrompt(null)}
+          currentItem={effectiveCurrentItem}
+          liveContext={liveContext}
+          baseline={state.baseline}
+          recentMistakeSkills={recentMistakeSkills}
+          daysUntilExam={daysUntilExam}
+          pendingPrompt={pendingAsk?.prompt ?? null}
+          pendingOverride={pendingAsk?.override ?? null}
+          onConsumePendingPrompt={() => setPendingAsk(null)}
           professorPrefs={state.professorPrefs}
           onToggleAutoSpeak={() =>
             onUpdateProfessorPrefs({ autoSpeak: !state.professorPrefs.autoSpeak })

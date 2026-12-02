@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight, BookOpenCheck, Check, CheckCircle2, ClipboardList, GraduationCap, Sparkles, XCircle } from "lucide-react";
-import { t, supportT, getSupportLocale } from "@/lib/interface-language";
+import { t, supportT, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
 import type { Lesson } from "@/lib/curriculum";
 import { lessonById } from "@/lib/course-guide";
 import {
@@ -92,14 +92,14 @@ export function EltisStrategyHub({
       <section className="eltis-card" aria-labelledby="eltis-playbooks-title">
         <div className="eltis-card-header">
           <div>
-            <p className="eyebrow">{t("PLAYBOOKS NÍVEL 5 (704+)")}</p>
+            <p className="eyebrow">{t("PLAYBOOKS RUMO AO NÍVEL 5")}</p>
             <h2 id="eltis-playbooks-title">{t("Regras de ouro para cada seção")}</h2>
           </div>
           <Sparkles size={20} className="eltis-accent-icon" aria-hidden="true" />
         </div>
         <div className="eltis-playbook-grid">
           {ELTIS_LEVEL5_STRATEGIES.map((book) => (
-            <details key={book.id} className="eltis-playbook-item" open={book.id === "grammar-621"}>
+            <details key={book.id} className="eltis-playbook-item" open={book.id === "grammar-core"}>
               <summary>
                 <span>{t(book.axisLabel)}</span>
                 <strong>{t(book.title)}</strong>
@@ -170,7 +170,7 @@ export function EltisStrategyHub({
             <span>
               {t("Concluídas:")} <strong>{curatedDoneCount}/{ELTIS_CURATED_SPARKY_LESSONS.length}</strong>
             </span>
-            <div className="eltis-filter-pills" role="group" aria-label="Filtrar lições por eixo">
+            <div className="eltis-filter-pills" role="group" aria-label={localizeAttribute("Filtrar lições por eixo")}>
               {(
                 [
                   ["all", "Todas"],
@@ -193,7 +193,7 @@ export function EltisStrategyHub({
           <progress
             value={curatedDoneCount}
             max={ELTIS_CURATED_SPARKY_LESSONS.length}
-            aria-label="Progresso nas lições cirúrgicas"
+            aria-label={localizeAttribute("Progresso nas lições cirúrgicas")}
           />
         </div>
 

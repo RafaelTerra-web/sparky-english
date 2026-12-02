@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import dynamic from "next/dynamic";
-import { X, Check, ArrowRight, RotateCcw, Clock3 } from "lucide-react";
+import { X, Check, ArrowRight, RotateCcw, Clock3, AlertTriangle, BookOpenCheck, Bot, Compass, Lightbulb } from "lucide-react";
 import type { Lesson } from "@/lib/curriculum";
 import type { PublicRewardState } from "@/lib/rewards-shared";
 import type { LearnerProfile } from "@/lib/onboarding-shared";
@@ -15,6 +15,7 @@ import { t, supportT, getSupportLocale, useSupportLanguage, useCurrentInterfaceL
 import { primeInterfaceSound, playInterfaceSound } from "@/lib/interface-sound";
 import { lessonMetadata } from "@/lib/course-guide";
 import { orderWordBankIndices } from "@/lib/content/order-variants";
+import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import MascotMoment from "./mascot-moment";
 import styles from "./quick-player.module.css";
 const LessonSupport = dynamic(() => import("./lesson-support"), { loading: () => <p role="status">{t("Carregando…")}</p> });
@@ -25,12 +26,15 @@ type Props = {
   studyMode?: "guided" | "practice"; nextLesson?: Lesson;
   notificationPending?: boolean;
   fullScreen?: boolean;
+  onAskPinky?: (prompt: string) => void;
   onClose: () => void; onFinish: (receipt: string, result?: PracticeResult) => Promise<boolean>;
 };
 type Evidence = { passed: number; failed: number; assisted: number };
-export default function LessonPlayer({ userId, lesson, review, mascot, saving, openerRef, learnerProfile, notificationPending, fullScreen, onClose, onFinish }: Props) {
+export default function LessonPlayer({ userId, lesson, review, mascot, saving, openerRef, learnerProfile, notificationPending, fullScreen, onAskPinky, onClose, onFinish }: Props) {
   const supportLanguage = useSupportLanguage();
   useCurrentInterfaceLanguage();
+  const persona = getProfessorPersona(mascot);
+  const askPinkyLabel = mascot === "pinky" ? "Perguntar à Pinky" : `Perguntar ${persona.toArticle} ${persona.name}`;
   const [initial] = useState(() => migrateLessonCheckpoint(readWorkspace(userId).checkpoints[checkpointKey(lesson.id, review)], lesson));
   const [personalBest] = useState(() => readPersonalRecord(userId, lesson.id));
   const [upgrade] = useState(() => readWorkspace(userId).restartNotice === true);
@@ -311,15 +315,71 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
           {!correct && <p><span>{t("Resposta:")}</span> <strong lang="en">{step.answer}</strong></p>}
         </div>}
         {expired && <div className={styles.retry} role="status"><strong>{t("O tempo terminou.")}</strong><p>{t("Continue no seu ritmo. Suas respostas continuam salvas.")}</p></div>}
-        <details className={styles.support} open={supportOpen}><summary onClick={event => {
+        <details className={`${styles.support} eltis-more-info${checked && !correct ? " is-wrong" : ""}`} open={supportOpen}><summary className="eltis-more-info-summary" onClick={event => {
           event.preventDefault();
           syncClock(activeClockNow());
           const open = !supportOpen;
           responding.current = !open && !checked && !busy && !saving && !expired;
           setSupportOpen(open);
           if (open && !helped && !checked) { setHelped(true); tracking.current("help"); }
-        }}>{t("Entender melhor")}</summary>
-          {supportOpen && <LessonSupport lesson={lesson} mascot={mascot} userId={userId} textOnly={learnerProfile?.namePronunciationStatus === "text-only"}/>}
+        }}><span className="eltis-more-info-summary-main"><BookOpenCheck size={16} aria-hidden="true"/><span>{t("Mais informações")}</span></span><span className="eltis-more-info-summary-hint">{t(checked && !correct ? "Explicação completa do erro e regra" : "Regra, exemplos e ajuda")}</span></summary>
+          {supportOpen && <>
+            <div className="eltis-more-info-grid eltis-lesson-more-info">
+              {checked && !correct && <section className="eltis-more-info-card is-wrong-analysis" aria-label={localizeAttribute("Por que sua resposta não funciona")}>
+                <h3 className="eltis-more-info-heading"><AlertTriangle size={15} aria-hidden="true"/><span>{t("Por que sua resposta não funciona")}</span></h3>
+                <div className="eltis-choice-compare">
+                  <div className="eltis-choice-pill is-picked">
+                    <span>{t("Você respondeu")}</span>
+                    <strong lang="en">{selected || "—"}</strong>
+                  </div>
+                  <div className="eltis-choice-pill is-answer">
+                    <span>{t("Resposta correta")}</span>
+                    <strong lang="en">{step.answer}</strong>
+                  </div>
+                </div>
+                {step.explanation && <p lang={getSupportLocale()}>{supportLanguage === "en" ? step.explanationEnglish ?? supportT(step.explanation) : step.explanation}</p>}
+                <p lang={getSupportLocale()} className="eltis-more-info-trap-callout">
+                  <strong>{t("Como corrigir antes de tentar de novo:")}</strong>{" "}
+                  {supportT("Compare palavra por palavra a estrutura da resposta correta com a sua escolha, observe a ordem e o tempo verbal e aplique o mesmo padrão na nova tentativa.")}
+                </p>
+              </section>}
+
+              <section className="eltis-more-info-card is-solution" aria-label={localizeAttribute("Padrão em inglês e explicação")}>
+                <h3 className="eltis-more-info-heading"><Compass size={15} aria-hidden="true"/><span>{t(checked ? "Explicação passo a passo e padrão" : "Dica de foco (sem revelar a resposta)")}</span></h3>
+                {checked && correct && step.explanation && <p lang={getSupportLocale()}>{supportLanguage === "en" ? step.explanationEnglish ?? supportT(step.explanation) : step.explanation}</p>}
+                {!checked && <p lang={getSupportLocale()}>{supportT("Observe o padrão da frase em inglês abaixo e consulte a regra da lição logo em seguida para deduzir a estrutura certa.")}</p>}
+                {step.english && <div className="eltis-feedback-evidence">
+                  <span>{t("Padrão em inglês:")}</span>
+                  <code lang="en" className="eltis-evidence-code">
+                    {checked && step.answer && /_{2,}/.test(step.english) ? step.english.replace(/_{2,}/, step.answer) : step.english}
+                  </code>
+                </div>}
+                {step.contextHint && <p lang={supportLanguage} className="eltis-more-info-note">
+                  <Lightbulb size={14} aria-hidden="true"/>{" "}
+                  <span>{supportLanguage === "en" ? step.contextHint.english : step.contextHint.portuguese}</span>
+                </p>}
+              </section>
+
+              <div className="eltis-more-info-ask">
+                <div className="eltis-more-info-ask-copy" lang={getSupportLocale()}>
+                  <strong>{t("Ainda ficou com dúvida nesta questão?")}</strong>
+                  <small>{onAskPinky
+                    ? supportT(`Peça para ${persona.article} ${persona.name} explicar de outro jeito e mostrar mais exemplos.`)
+                    : supportT("Veja a regra principal e os contrastes da lição abaixo — ou abra o Modo ELTiS para conversar com a Professora Pinky.")}</small>
+                </div>
+                {onAskPinky ? <button type="button" className="eltis-pinky-cta" onClick={() => {
+                  const baseContext = `Na lição "${lesson.title}" (${lesson.level}), questão: "${step.body}"${step.english ? ` — frase: "${step.english}"` : ""}.`;
+                  const prompt = checked && !correct
+                    ? `${baseContext} Eu respondi "${selected}" e a resposta correta era "${step.answer}". Pode me explicar passo a passo por que minha resposta não funciona e qual é a regra?`
+                    : checked && correct
+                      ? `${baseContext} Eu acertei com "${selected}". Pode reforçar esse padrão em inglês e me dar outro exemplo prático?`
+                      : `${baseContext} Ainda não respondi — pode me dar uma dica didática sem revelar a resposta?`;
+                  onAskPinky(prompt);
+                }}><Bot size={17} aria-hidden="true"/><span>{t(askPinkyLabel)}</span></button> : <a href="#lesson-support-guide" className="secondary-button eltis-pinky-fallback-link"><BookOpenCheck size={15} aria-hidden="true"/><span>{t("Ver guia da lição abaixo")}</span></a>}
+              </div>
+            </div>
+            <LessonSupport lesson={lesson} mascot={mascot} userId={userId} textOnly={learnerProfile?.namePronunciationStatus === "text-only"} preferErrorAnalysis={checked && !correct}/>
+          </>}
         </details>
       </>}
     </div>

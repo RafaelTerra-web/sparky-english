@@ -9,6 +9,7 @@ import {
   MessageCircleMore,
   Mic,
   MicOff,
+  RefreshCw,
   Send,
   Sparkles,
   Volume2,
@@ -18,11 +19,22 @@ import {
 import { t, supportT, targetText, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
 import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import { MascotFigure } from "@/components/mascot-studio";
-import type { PreparedProfessorSpeech, ProfessorVoiceState } from "@/lib/eltis-professor-voice";
+import type { ProfessorVoiceState } from "@/lib/eltis-professor-voice";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import type { ProjectedEltisProfile } from "@/lib/eltis-coach-state";
-import type { EltisCoachItem, EltisProfessorPrefs, EltisTab } from "@/lib/eltis-coach-types";
-import type { EltisTutorDirector, EltisTutorResponse } from "@/lib/eltis-gemini-shared";
+import type {
+  EltisCoachItem,
+  EltisOfficialBaseline,
+  EltisProfessorPrefs,
+  EltisTab,
+} from "@/lib/eltis-coach-types";
+import type {
+  EltisAskProfessorOverride,
+  EltisExplanationMode,
+  EltisTutorContext,
+  EltisTutorDirector,
+  EltisTutorResponse,
+} from "@/lib/eltis-gemini-shared";
 import {
   extractHighlightedTakeaways,
   tokenizePedagogicalText,
@@ -73,6 +85,49 @@ function formatChatTime(): string {
   }
 }
 
+function truncateLabel(text: string, maxLen: number): string {
+  const clean = text.trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+function defaultTabActivityLabel(tab: EltisTab): string {
+  switch (tab) {
+    case "dashboard":
+      return "Painel · Plano 2h30";
+    case "lessons":
+      return "Aulas de inglês";
+    case "drills":
+      return "Treino guiado";
+    case "exam":
+      return "Central de Simulados";
+    case "strategy":
+      return "Guia Nível 5";
+    case "settings":
+      return "Configurações";
+  }
+}
+
+function buildContextPillText(
+  item: EltisTutorContext["currentItem"] | undefined,
+  activityLabel: string | undefined,
+  currentTab: EltisTab,
+): string {
+  if (item && (item.microSkill || item.partLabel)) {
+    const part = item.partLabel?.trim();
+    const skill = item.microSkill?.trim();
+    const base = part && skill && part !== skill ? `${part} · ${skill}` : skill || part || "Questão";
+    if (item.selectedAnswer) {
+      return `${base} (você marcou '${truncateLabel(item.selectedAnswer, 26)}')`;
+    }
+    if (item.checked === false) {
+      return `${base} (em andamento)`;
+    }
+    return base;
+  }
+  return activityLabel?.trim() || defaultTabActivityLabel(currentTab);
+}
+
 function hasRedirectAction(d?: EltisTutorDirector): boolean {
   if (!d) return false;
   return Boolean(
@@ -98,7 +153,12 @@ export function EltisProfessorSidebar({
   currentTab,
   examActive,
   currentItem,
+  liveContext,
+  baseline,
+  recentMistakeSkills,
+  daysUntilExam,
   pendingPrompt,
+  pendingOverride,
   onConsumePendingPrompt,
   professorPrefs,
   onToggleAutoSpeak,
@@ -115,7 +175,12 @@ export function EltisProfessorSidebar({
   currentTab: EltisTab;
   examActive: boolean;
   currentItem: EltisCoachItem | null;
+  liveContext?: EltisTutorContext;
+  baseline?: EltisOfficialBaseline;
+  recentMistakeSkills?: string[];
+  daysUntilExam?: number | null;
   pendingPrompt: string | null;
+  pendingOverride?: EltisAskProfessorOverride | null;
   onConsumePendingPrompt: () => void;
   professorPrefs: EltisProfessorPrefs;
   onToggleAutoSpeak: () => void;
@@ -127,6 +192,8 @@ export function EltisProfessorSidebar({
   const greeting = name ? `Oi, ${name}! O que vamos estudar hoje?` : "Oi! O que vamos estudar hoje?";
   const interactive = open && !minimizing;
   const [input, setInput] = useState("");
+  const [explanationMode, setExplanationMode] = useState<EltisExplanationMode>("quick");
+  const [activeOverride, setActiveOverride] = useState<EltisAskProfessorOverride | null>(null);
   const [loading, setLoading] = useState(false);
   const [reveal, setReveal] = useState<RevealProgress | null>(null);
   const [listening, setListening] = useState(false);
@@ -142,6 +209,7 @@ export function EltisProfessorSidebar({
   const autoSpeakRef = useRef(professorPrefs.autoSpeak);
   const openRef = useRef(interactive);
   const requestSeqRef = useRef(0);
+  const overrideAnchorRef = useRef<{ tab: EltisTab; drillId?: string } | null>(null);
 
   const [messages, setMessages] = useState<ChatEntry[]>([
     {
@@ -316,7 +384,85 @@ export function EltisProfessorSidebar({
     revealFrameRef.current = requestAnimationFrame(advance);
   }
 
-  async function sendQuestion(rawText: string) {
+  useEffect(() => {
+    const anchor = overrideAnchorRef.current;
+    if (!anchor) return;
+    const liveDrillId = liveContext?.currentItem?.id;
+    if (
+      currentTab !== anchor.tab ||
+      (liveDrillId && liveDrillId !== anchor.drillId)
+    ) {
+      overrideAnchorRef.current = null;
+      setActiveOverride(null);
+    }
+  }, [currentTab, liveContext?.currentItem?.id]);
+
+  function resolveCurrentItemPayload(
+    override?: EltisAskProfessorOverride,
+  ): EltisTutorContext["currentItem"] | undefined {
+    if (override?.source === "lesson" && !override.item) {
+      return undefined;
+    }
+    const ovItem = override?.item;
+    if (ovItem) {
+      const sameAsLive = liveContext?.currentItem?.id === ovItem.id;
+      const checked =
+        override.wasCorrect !== undefined || override.source === "exam-review"
+          ? true
+          : sameAsLive
+            ? liveContext?.currentItem?.checked
+            : true;
+      return {
+        id: ovItem.id,
+        partLabel: ovItem.partLabel,
+        microSkill: ovItem.microSkill,
+        prompt: ovItem.prompt,
+        answer: ovItem.answer,
+        checked,
+        selectedAnswer: override.selectedAnswer ?? (sameAsLive ? liveContext?.currentItem?.selectedAnswer : undefined),
+        wasCorrect: override.wasCorrect ?? (sameAsLive ? liveContext?.currentItem?.wasCorrect : undefined),
+        options: [...ovItem.options],
+        explanationPt: ovItem.explanationPt,
+        trapPt: ovItem.trapPt,
+        evidenceCue: ovItem.evidenceCue,
+        distractorNotesPt: ovItem.distractorNotesPt,
+        passage: ovItem.passage ? ovItem.passage.slice(0, 1600) : undefined,
+        transcript: ovItem.transcript ? ovItem.transcript.slice(0, 1600) : undefined,
+        targetSec: ovItem.targetSec,
+        elapsedSec: sameAsLive ? liveContext?.currentItem?.elapsedSec : undefined,
+      };
+    }
+
+    if (liveContext?.currentItem) {
+      return {
+        ...liveContext.currentItem,
+        passage: liveContext.currentItem.passage ? liveContext.currentItem.passage.slice(0, 1600) : undefined,
+        transcript: liveContext.currentItem.transcript ? liveContext.currentItem.transcript.slice(0, 1600) : undefined,
+      };
+    }
+
+    if (currentItem) {
+      return {
+        id: currentItem.id,
+        partLabel: currentItem.partLabel,
+        microSkill: currentItem.microSkill,
+        prompt: currentItem.prompt,
+        answer: currentItem.answer,
+        options: [...currentItem.options],
+        explanationPt: currentItem.explanationPt,
+        trapPt: currentItem.trapPt,
+        evidenceCue: currentItem.evidenceCue,
+        distractorNotesPt: currentItem.distractorNotesPt,
+        passage: currentItem.passage ? currentItem.passage.slice(0, 1600) : undefined,
+        transcript: currentItem.transcript ? currentItem.transcript.slice(0, 1600) : undefined,
+        targetSec: currentItem.targetSec,
+      };
+    }
+
+    return undefined;
+  }
+
+  async function sendQuestion(rawText: string, overrideParam?: EltisAskProfessorOverride) {
     const q = rawText.trim();
     if (!q || loading || !openRef.current) return;
 
@@ -339,6 +485,36 @@ export function EltisProfessorSidebar({
     setInput("");
     setLoading(true);
 
+    const effectiveOverride = overrideParam ?? activeOverride ?? undefined;
+    const effectiveMode = overrideParam?.explanationMode ?? explanationMode;
+    const effectiveItem = resolveCurrentItemPayload(effectiveOverride);
+    const screenSummary = effectiveOverride?.item
+      ? effectiveOverride.wasCorrect === false
+        ? "Questão respondida incorretamente"
+        : effectiveOverride.wasCorrect === true
+          ? "Questão respondida corretamente"
+          : liveContext?.screenSummary
+      : effectiveOverride?.source === "lesson"
+        ? "Estudando lição tradicional no Sparky"
+        : liveContext?.screenSummary;
+
+    const tutorContext: EltisTutorContext = {
+      ...liveContext,
+      projectedOverall: projected.projectedOverall,
+      baselineOverall: baseline?.overall ?? liveContext?.baselineOverall,
+      targetScore: baseline?.targetScore ?? liveContext?.targetScore,
+      daysUntilExam: daysUntilExam ?? liveContext?.daysUntilExam ?? null,
+      weakestAxes: projected.priorityAxes.slice(0, 2),
+      recentMistakeSkills: recentMistakeSkills ?? liveContext?.recentMistakeSkills,
+      recentWeakMicroSkills: recentMistakeSkills ?? liveContext?.recentWeakMicroSkills,
+      currentTab,
+      activityLabel: effectiveOverride?.activityLabel ?? liveContext?.activityLabel,
+      screenSummary,
+      examActive,
+      explanationMode: effectiveMode,
+      currentItem: effectiveItem,
+    };
+
     try {
       const res = await fetch("/api/eltis-tutor", {
         method: "POST",
@@ -350,25 +526,7 @@ export function EltisProfessorSidebar({
             role: m.role,
             text: m.id === INTRO_MESSAGE_ID ? persona.greeting(userName) : m.text,
           })),
-          customApiKey: professorPrefs.customGeminiKey || undefined,
-          context: {
-            projectedOverall: projected.projectedOverall,
-            baselineOverall: 652,
-            weakestAxes: projected.priorityAxes.slice(0, 2),
-            currentTab,
-            examActive,
-            currentItem: currentItem
-              ? {
-                  id: currentItem.id,
-                  partLabel: currentItem.partLabel,
-                  microSkill: currentItem.microSkill,
-                  prompt: currentItem.prompt,
-                  answer: currentItem.answer,
-                  explanationPt: currentItem.explanationPt,
-                  trapPt: currentItem.trapPt,
-                }
-              : undefined,
-          },
+          context: tutorContext,
         }),
       });
       const data = (await res.json()) as EltisTutorResponse;
@@ -388,34 +546,19 @@ export function EltisProfessorSidebar({
         director: data.director,
       };
 
-      // Keep the waiting glyph visible until the reply and its audio can start together.
-      let preparedSpeech: PreparedProfessorSpeech | null = null;
-      if (autoSpeakRef.current && openRef.current) {
-        preparedSpeech = await voice.prepare(msgId, data.answer, {
-          lang: "pt-BR",
-          rate: professorPrefs.voiceRate,
-          mascot,
-          modelTier: professorPrefs.ttsTier,
-          customApiKey: professorPrefs.customGeminiKey || undefined,
-        });
-      }
-
-      if (requestSeqRef.current !== reqId) {
-        preparedSpeech?.cancel();
-        return;
-      }
-
+      // Never block text display waiting for TTS synthesis; render text immediately and stream/play voice asynchronously.
       tutorEntry.sentAt = formatChatTime();
       revealResponse(tutorEntry);
       setLoading(false);
       setMessages((prev) => [...prev, tutorEntry]);
 
-      if (preparedSpeech) {
-        if (autoSpeakRef.current && openRef.current) {
-          void preparedSpeech.play();
-        } else {
-          preparedSpeech.cancel();
-        }
+      if (autoSpeakRef.current && openRef.current) {
+        void voice.speak(msgId, data.answer, {
+          lang: "pt-BR",
+          rate: professorPrefs.voiceRate,
+          mascot,
+          modelTier: professorPrefs.ttsTier,
+        });
       }
     } catch {
       if (requestSeqRef.current !== reqId) return;
@@ -435,13 +578,24 @@ export function EltisProfessorSidebar({
   useEffect(() => {
     if (!interactive || !pendingPrompt || loading) return;
     const prompt = pendingPrompt;
+    const override = pendingOverride ?? null;
     const timer = window.setTimeout(() => {
+      if (override?.explanationMode) {
+        setExplanationMode(override.explanationMode);
+      }
+      if (override) {
+        overrideAnchorRef.current = {
+          tab: currentTab,
+          drillId: liveContext?.currentItem?.id,
+        };
+        setActiveOverride(override);
+      }
       onConsumePendingPrompt();
-      void sendQuestion(prompt);
+      void sendQuestion(prompt, override ?? undefined);
     }, 0);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, loading, pendingPrompt]);
+  }, [interactive, loading, pendingPrompt, pendingOverride]);
 
   function toggleMic() {
     if (listening && recognitionRef.current) {
@@ -503,6 +657,12 @@ export function EltisProfessorSidebar({
   if (!open) return null;
 
   const isSpeaking = Boolean(voice.speakingId);
+  const displayContextItem = resolveCurrentItemPayload(activeOverride ?? undefined);
+  const contextPillLabel = buildContextPillText(
+    displayContextItem,
+    activeOverride?.activityLabel ?? liveContext?.activityLabel,
+    currentTab,
+  );
 
   return (
     <aside
@@ -570,11 +730,11 @@ export function EltisProfessorSidebar({
         </div>
       )}
 
-      {currentItem && !examActive && (
-        <div className="eltis-prof-context-bar">
+      {!examActive && (
+        <div className="eltis-prof-context-bar eltis-context-pill" role="status" aria-live="polite">
           <span className="eltis-prof-context-dot" aria-hidden="true" />
           <span>
-            {t("Na tela agora:")} <strong>{t(currentItem.microSkill)}</strong>
+            {t("Vendo agora:")} <strong>{contextPillLabel}</strong>
           </span>
         </div>
       )}
@@ -714,7 +874,6 @@ export function EltisProfessorSidebar({
                                 rate: professorPrefs.voiceRate,
                                 mascot,
                                 modelTier: professorPrefs.ttsTier,
-                                customApiKey: professorPrefs.customGeminiKey || undefined,
                               })
                             }
                           >
@@ -745,7 +904,6 @@ export function EltisProfessorSidebar({
                             rate: professorPrefs.voiceRate,
                             mascot,
                             modelTier: professorPrefs.ttsTier,
-                            customApiKey: professorPrefs.customGeminiKey || undefined,
                           })
                         }
                       >
@@ -761,6 +919,26 @@ export function EltisProfessorSidebar({
                           </>
                         )}
                       </button>
+
+                      {!examActive && m.id !== INTRO_MESSAGE_ID && (
+                        <button
+                          type="button"
+                          className="eltis-prof-retry-btn"
+                          disabled={loading}
+                          onClick={() => {
+                            setExplanationMode("full");
+                            void sendQuestion(
+                              "Não entendi, explica de outro jeito bem simples com outro exemplo.",
+                              activeOverride
+                                ? { ...activeOverride, explanationMode: "full" }
+                                : { explanationMode: "full" },
+                            );
+                          }}
+                        >
+                          <RefreshCw size={13} aria-hidden="true" />
+                          <span>{t("Não entendi, explica de outro jeito")}</span>
+                        </button>
+                      )}
 
                       {hasRedirectAction(m.director) && (
                         <button
@@ -801,6 +979,30 @@ export function EltisProfessorSidebar({
           </div>
         )}
       </div>
+
+      {!examActive && (
+        <div className="eltis-filter-pills" role="group" aria-label={localizeAttribute("Modo de explicação")}>
+          {(
+            [
+              ["quick", "Rápida"],
+              ["full", "Completa"],
+              ["word_by_word", "Palavra por palavra"],
+              ["grammar", "Gramática"],
+              ["why_missed", "Por que errei?"],
+              ["similar_question", "Questão parecida"],
+            ] as const
+          ).map(([modeKey, label]) => (
+            <button
+              key={modeKey}
+              type="button"
+              aria-pressed={explanationMode === modeKey}
+              onClick={() => setExplanationMode(modeKey)}
+            >
+              {t(label)}
+            </button>
+          ))}
+        </div>
+      )}
 
       <form
         className="eltis-prof-composer"

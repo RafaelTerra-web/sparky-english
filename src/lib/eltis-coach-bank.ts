@@ -4,7 +4,40 @@ import type {
   EltisDataTable,
   EltisExamAudioId,
 } from "./eltis-coach-types.ts";
+import { ELTIS_BANK_EXPANSION } from "./eltis-bank-expansion.ts";
+import { ELTIS_LISTENING_SCRIPTS } from "./eltis-listening-scripts.ts";
 import { ELTIS_STUDY_QUESTIONS } from "./eltis-study-questions.ts";
+
+const AUDIO_ID_BY_ITEM_ID: Record<string, string> = {
+  "ec-l01": "bell-work",
+  "ec-l02": "lab-safety",
+  "ec-l03": "ec-l03-bio-report",
+  "ec-l04": "ec-l04-library-cart",
+  "ec-l05": "ec-l05-sub-english",
+  "ec-l06": "ec-l06-titration-lab",
+  "ec-l07": "math-ratio",
+  "ec-l08": "ec-l08-bookstore-discount",
+  "ec-l09": "ec-l09-garden-perimeter",
+  "ec-l10": "ec-l10-weighted-average",
+  "ec-l11": "ec-l11-robotics-rental",
+  "ec-l12": "ec-l12-saline-ratio",
+  "ec-l13": "history-project",
+  "ec-l14": "counselor-schedule",
+  "ec-l15": "ec-l15-pendulum-lab",
+  "ec-l16": "ec-l16-thesis-draft",
+  "ec-l17": "ec-l17-debate-schedule",
+  "ec-l18": "ec-l18-primary-source",
+  "ec-l19": "ec-l19-quadratic-sign",
+  "ec-l20": "ec-l20-lighting-crew",
+  "ec-l21": "biology-lecture",
+  "ec-l22": "biology-lecture",
+  "ec-l23": "exchange-orientation",
+  "ec-l24": "ec-l24-urban-heat",
+  "ec-l25": "ec-l24-urban-heat",
+  "ec-l26": "ec-l26-printing-press",
+  "ec-l27": "ec-l27-unreliable-narrator",
+  "ec-l28": "ec-l27-unreliable-narrator",
+};
 
 const STUDIO_TRANSCRIPTS: Record<EltisExamAudioId, string> = {
   "bell-work":
@@ -101,13 +134,19 @@ const TARGET_SEC_BY_PART: Record<EltisCoachItem["part"], number> = {
 };
 
 type ListenArgs = Omit<EltisCoachItem, "section" | "microSkill" | "targetSec">;
-const listen = (item: ListenArgs): EltisCoachItem => ({
-  ...item,
-  section: "Listening",
-  microSkill: MICRO_SKILL_BY_ID[item.id] ?? "Compreensão auditiva",
-  targetSec: TARGET_SEC_BY_PART[item.part],
-  transcript: item.transcript ?? (item.audioId ? STUDIO_TRANSCRIPTS[item.audioId] : ""),
-});
+const listen = (item: ListenArgs): EltisCoachItem => {
+  const audioId = item.audioId ?? AUDIO_ID_BY_ITEM_ID[item.id];
+  return {
+    ...item,
+    audioId,
+    section: "Listening",
+    microSkill: MICRO_SKILL_BY_ID[item.id] ?? "Compreensão auditiva",
+    targetSec: TARGET_SEC_BY_PART[item.part],
+    transcript:
+      item.transcript ??
+      (audioId ? ELTIS_LISTENING_SCRIPTS[audioId]?.transcript ?? STUDIO_TRANSCRIPTS[audioId] ?? "" : ""),
+  };
+};
 
 type ReadArgs = Omit<EltisCoachItem, "section" | "microSkill" | "targetSec">;
 const read = (item: ReadArgs): EltisCoachItem => ({
@@ -177,6 +216,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "Write individually, compare with a neighbor, then underline a shared idea",
     explanationPt: "A professora diz: antes de abrir o livro, escreva duas frases sozinho por cinco minutos; depois compare com quem está ao lado e sublinhe uma razão em comum.",
     trapPt: "Armadilha clássica de sequência: mencionar 'open your textbooks' logo no início faz muitos alunos acharem que abrir o livro é a primeira ação — mas ela diz 'Before you open...'.",
+    distractorNotesPt: {
+      "Open textbooks, discuss with a partner, then write two sentences": "Cai na armadilha temporal: 'Before you open your textbooks' significa escrever ANTES de abrir o livro, não depois.",
+      "Form groups of four, read the chapter, then draft a park proposal": "Inventa detalhes ausentes no áudio (grupos de quatro e proposta); ela pede trabalho individual e depois em dupla ('person beside you').",
+      "Compare notes first, open textbooks, then write independently": "Inverte a ordem das etapas: escrever individualmente vem primeiro ('Work independently for five minutes'), e comparar vem depois ('Then compare').",
+    },
     evidenceCue: "\"Before you open your textbooks, write two sentences... Then compare... and underline one reason.\"",
   }),
   listen({
@@ -311,6 +355,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "(36 − 36 ÷ 3) ÷ 4",
     explanationPt: "O clube usa um terço de 36 (ou seja, 36 ÷ 3), subtrai do total (36 − 36 ÷ 3) e divide o restante igualmente entre 4 grupos (÷ 4).",
     trapPt: "Cuidado para não subtrair apenas o número 3 em vez de um terço de 36 ('one third of them').",
+    distractorNotesPt: {
+      "36 − (3 ÷ 4)": "Subtrai 3/4 de 36, perdendo tanto 'one third of them' (36 ÷ 3) quanto a divisão do restante pelos 4 grupos.",
+      "36 ÷ (3 + 4)": "Soma 3 e 4 no divisor sem sentido matemático — um terço é usado primeiro e só o restante vai para os 4 grupos.",
+      "(36 − 3) × 4": "Subtrai 3 folhas em vez de 1/3 de 36 e ainda multiplica por 4 em vez de dividir igualmente entre 4 grupos.",
+    },
     evidenceCue: "\"thirty-six sheets... uses one third of them... divides the remaining sheets equally among four groups.\"",
   }),
   listen({
@@ -333,6 +382,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "(5 × 6 × 0.80) × 1.05",
     explanationPt: "5 cadernos a $6 = 5 × 6. Desconto de 20% significa pagar 80% (× 0.80). Imposto de 5% depois do desconto significa multiplicar por 1.05.",
     trapPt: "Desconto de 20% multiplica por 0.80 (não 0.20, que seria só o valor descontado) e imposto soma 5% (× 1.05, não × 0.05).",
+    distractorNotesPt: {
+      "(5 × 6 × 0.20) + 1.05": "Multiplica por 0.20 (o valor do desconto, não o valor pago) e soma $1.05 fixo em vez de aplicar 5% de imposto.",
+      "5 × (6 − 0.20) × 0.05": "Subtrai 20 centavos em vez de 20% e multiplica por 0.05 (só o imposto, sem o preço dos cadernos).",
+      "(5 × 6) × 0.80 − 0.05": "Subtrai 5 centavos em vez de somar 5% de imposto sobre o subtotal com desconto.",
+    },
     evidenceCue: "\"five notebooks... six dollars each... twenty percent discount... five percent sales tax added after the discount.\"",
   }),
   listen({
@@ -511,6 +565,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "Align her thesis claim with the evidence she actually develops in the essay",
     explanationPt: "Ele elogia a fluidez da introdução, mas aponta desequilíbrio: a tese promete 3 causas e o corpo só desenvolve 1. Logo, ela deve alinhar o escopo da tese ao conteúdo real (expandir os 2 pontos ou estreitar a tese).",
     trapPt: "Ele NÃO critica a clareza da introdução ('sets up the topic smoothly') nem pede para apagar a parte de transporte.",
+    distractorNotesPt: {
+      "Rewrite the introduction because the topic is unclear": "Contradiz o elogio explícito de Mr. Hayes: 'Your introduction sets up the topic smoothly'.",
+      "Remove the transportation section so the essay becomes shorter": "Ele não pede para remover transporte — oferece escolher entre expandir habitação/empregos OU estreitar a tese.",
+      "Ask for an extension beyond Friday to collect more housing data": "O prazo de sexta ('Before Friday's final draft') é mantido sem sugestão de prorrogação.",
+    },
     evidenceCue: "\"The catch is... decide whether to expand those sections or narrow your opening claim.\"",
   }),
   listen({
@@ -645,6 +704,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "Survival adaptations often involve balancing competing needs",
     explanationPt: "Economizar água (sobrevivência imediata) reduz a entrada de gás carbônico (crescimento/fotossíntese) — um clássico trade-off adaptativo.",
     trapPt: "O texto diz 'limits the carbon dioxide', não que a fotossíntese para completamente ('stops completely' é exagero típico de distrator).",
+    distractorNotesPt: {
+      "Photosynthesis stops completely whenever temperatures rise": "Exagero extremo ('stops completely'): a palestra diz apenas que fechar os estômatos 'limits' (limita) o CO₂ disponível.",
+      "Roots are less important than leaves in regulating plant water": "As raízes são fundamentais na reposição de água — o fechamento ocorre justamente quando a perda supera o ritmo das raízes.",
+      "Plants can store unlimited carbon dioxide inside their stems": "Fato inventado e cientificamente falso em relação ao áudio, que destaca exatamente a limitação de CO₂.",
+    },
     evidenceCue: "\"This conserves water, although it also limits the carbon dioxide available for photosynthesis.\"",
   }),
   listen({
@@ -791,8 +855,13 @@ export const eltisCoachBank: EltisCoachItem[] = [
     prompt: "Because only two witnesses saw the accident, the historian looked for shipping records that might _____ their account.",
     options: ["corroborate", "disregard", "postpone", "fabricate"],
     answer: "corroborate",
-    explanationPt: "'Corroborate' significa confirmar ou dar respaldo com novas provas/registros a um relato anterior.",
+    explanationPt: "'Corroborate' significa confirmar ou dar respaldo independente a um relato anterior usando novas provas ou registros históricos.",
     trapPt: "'Fabricate' significa inventar/falsificar; 'disregard' é ignorar. Um historiador busca registros para confirmar o relato.",
+    distractorNotesPt: {
+      disregard: "Significa ignorar/desconsiderar — um historiador não procura registros apenas para ignorar o relato das testemunhas.",
+      postpone: "Significa adiar um evento/prazo, não combinar evidências com um depoimento.",
+      fabricate: "Falso amigo parcial: significa inventar ou falsificar, o oposto de confirmar com provas documentais.",
+    },
     evidenceCue: "shipping records that might _____ their account (= confirm with independent evidence)",
   }),
   read({
@@ -806,6 +875,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "tentative",
     explanationPt: "'Tentative' significa provisório, sujeito a confirmação — combina perfeitamente com 'Until the lab completes...'.",
     trapPt: "Cuidado com falsos cognatos: em português 'tentativa' lembra esforço, mas 'tentative' em inglês acadêmico quer dizer provisório/não definitivo.",
+    distractorNotesPt: {
+      unanimous: "Significa unânime (todos concordam), o que não responde à falta de testes completos sinalizada por 'Until'.",
+      permanent: "Tem sentido oposto: enquanto falta a terceira rodada de testes, a conclusão ainda pode mudar.",
+      irreversible: "Significa sem volta/definitivo demais para uma análise que ainda aguarda novos dados de laboratório.",
+    },
     evidenceCue: "Until the lab completes the third round... remains _____",
   }),
   read({
@@ -817,8 +891,13 @@ export const eltisCoachBank: EltisCoachItem[] = [
     prompt: "Planting native wetland grasses along the riverbank helped _____ flood damage during the spring thaw.",
     options: ["mitigate", "provoke", "amplify", "duplicate"],
     answer: "mitigate",
-    explanationPt: "'Mitigate' significa atenuar, reduzir a gravidade ou o impacto de algo negativo (danos de enchente).",
+    explanationPt: "'Mitigate' significa atenuar ou reduzir a gravidade de algo negativo — aqui, a vegetação ciliar ajuda a diminuir os danos de enchentes.",
     trapPt: "'Amplify' tem o sentido oposto (aumentar). Vegetação ciliar reduz o impacto das cheias.",
+    distractorNotesPt: {
+      provoke: "Significa provocar/desencadear, contradizendo o efeito protetor da vegetação na margem do rio.",
+      amplify: "Significa intensificar/aumentar, exatamente o oposto de reduzir danos de enchente.",
+      duplicate: "Significa duplicar/copiar — não faz sentido falar em 'duplicar' danos de enchente como benefício do plantio.",
+    },
     evidenceCue: "native wetland grasses... helped _____ flood damage",
   }),
   read({
@@ -830,8 +909,13 @@ export const eltisCoachBank: EltisCoachItem[] = [
     prompt: "Many English scientific terms _____ from classical Greek and Latin roots, which helps students decode unfamiliar words.",
     options: ["derive", "deviate", "withdraw", "hesitate"],
     answer: "derive",
-    explanationPt: "'Derive from' significa originar-se ou provir de (raízes gregas e latinas).",
+    explanationPt: "'Derive from' significa originar-se ou provir de — como os termos científicos vêm de raízes gregas e latinas, os alunos conseguem decifrá-los.",
     trapPt: "'Deviate from' significa desviar-se de — o contexto fala de origem que ajuda a decifrar palavras.",
+    distractorNotesPt: {
+      deviate: "Significa desviar-se ou afastar-se de um padrão; se os termos se desviassem das raízes, elas não ajudariam a decifrá-los.",
+      withdraw: "Significa retirar-se/sacar, sem relação com origem etimológica de palavras.",
+      hesitate: "Significa hesitar/duvidar e só se aplica a pessoas, nunca a termos científicos.",
+    },
     evidenceCue: "terms _____ from classical Greek and Latin roots",
   }),
   read({
@@ -843,8 +927,13 @@ export const eltisCoachBank: EltisCoachItem[] = [
     prompt: "Because coastal winds shift direction throughout the afternoon, air temperatures near the bay _____ noticeably from hour to hour.",
     options: ["fluctuate", "solidify", "conclude", "resemble"],
     answer: "fluctuate",
-    explanationPt: "'Fluctuate' significa oscilar, variar para cima e para baixo continuamente (de hora em hora).",
+    explanationPt: "'Fluctuate' significa oscilar, variar para cima e para baixo continuamente — resultado direto dos ventos mudando de direção de hora em hora.",
     trapPt: "Mudança constante de direção do vento causa oscilação de temperatura, não estabilidade.",
+    distractorNotesPt: {
+      solidify: "Significa solidificar/endurecer, o oposto de variar continuamente ao longo da tarde.",
+      conclude: "Significa concluir/terminar — temperaturas não 'concluem' de hora em hora.",
+      resemble: "Significa parecer-se com algo e exige um objeto direto de comparação, ausente na frase.",
+    },
     evidenceCue: "winds shift direction... temperatures _____ from hour to hour",
   }),
   read({
@@ -858,6 +947,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "subtle",
     explanationPt: "'Subtle' significa sutil, discreto — explica por que à primeira vista as traduções parecem idênticas ('At first glance... look identical').",
     trapPt: "'Blatant' significa escancarado/óbvio, o que contradiz parecer idêntico à primeira vista.",
+    distractorNotesPt: {
+      blatant: "Significa escancarado/flagrante — se a mudança fosse óbvia, as traduções não pareceriam idênticas à primeira vista.",
+      reckless: "Significa imprudente/descuidado, usado para comportamento perigoso e não para uma nuance discreta de tradução.",
+      redundant: "Significa repetitivo/desnecessário, quando aqui a troca de verbo altera completamente o tom da fala.",
+    },
     evidenceCue: "At first glance... look identical, yet a _____ shift...",
   }),
   read({
@@ -871,6 +965,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "rationale",
     explanationPt: "'Rationale' é um substantivo muito usado no ELTiS Level 4–5 que significa a justificativa lógica ou o motivo fundamental por trás de uma regra/decisão.",
     trapPt: "Não confunda com 'rational' (adjetivo). 'The rationale behind X' = a razão lógica por trás de X.",
+    distractorNotesPt: {
+      obstacle: "Significa obstáculo/barreira, não a justificativa lógica pedida antes de votar uma regra escolar.",
+      souvenir: "Significa lembrança de viagem — completamente fora do registro de política escolar.",
+      sequence: "Significa ordem/sequência de etapas, não o motivo de fundo ('behind banning...').",
+    },
     evidenceCue: "explain the _____ behind banning hooded sweatshirts",
   }),
   read({
@@ -884,6 +983,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "ambiguous",
     explanationPt: "'Ambiguous' significa ambíguo, aberto a mais de uma interpretação — exatamente o que explica a turma ter feito duas coisas opostas.",
     trapPt: "'Meticulous' (detalhista) e 'concise' (claro e breve) produziriam uniformidade, não interpretações divergentes.",
+    distractorNotesPt: {
+      meticulous: "Significa minucioso/extremamente detalhista — instruções minuciosas evitariam interpretações opostas.",
+      concise: "Significa breve e claro, o que não causaria metade da turma aquecer e a outra metade deixar em temperatura ambiente.",
+      transparent: "Significa transparente/cristalino de entender, contradizendo a confusão dos alunos.",
+    },
     evidenceCue: "half the students heated... while the rest left it at room temperature",
   }),
   read({
@@ -895,8 +999,13 @@ export const eltisCoachBank: EltisCoachItem[] = [
     prompt: "During prolonged droughts, desert mammals _____ water by remaining underground during the hottest hours of the day.",
     options: ["conserve", "squander", "evaporate", "contaminate"],
     answer: "conserve",
-    explanationPt: "'Conserve' significa poupar/economizar um recurso vital durante períodos de escassez.",
-    trapPt: "'Squander' é o oposto: desperdiçar.",
+    explanationPt: "'Conserve' significa poupar ou economizar um recurso vital — ficar sob a terra nas horas mais quentes ajuda os mamíferos a preservar água durante secas.",
+    trapPt: "'Squander' é o oposto exato (desperdiçar), e 'evaporate' descreve perda de água, não economia.",
+    distractorNotesPt: {
+      squander: "Significa desperdiçar — seria o contrário de sobreviver a secas prolongadas.",
+      evaporate: "Significa evaporar/perder líquido para o ar; abrigar-se no subsolo evita a evaporação em vez de causá-la.",
+      contaminate: "Significa poluir/contaminar, sem sentido no contexto de economia de água corporal.",
+    },
     evidenceCue: "During prolonged droughts... _____ water by remaining underground",
   }),
   read({
@@ -908,13 +1017,18 @@ export const eltisCoachBank: EltisCoachItem[] = [
     prompt: "The scholarship committee published the exact _____—including GPA, community service, and teacher recommendations—used to evaluate applicants.",
     options: ["criteria", "rumors", "symptoms", "coincidences"],
     answer: "criteria",
-    explanationPt: "'Criteria' (plural de 'criterion') significa critérios objetivos usados para avaliar candidatos.",
+    explanationPt: "'Criteria' (plural irregular de 'criterion') significa critérios objetivos e explícitos usados por um comitê para avaliar candidatos a bolsas.",
     trapPt: "Atenção ao plural irregular de origem grega: 'criterion' (singular) -> 'criteria' (plural).",
+    distractorNotesPt: {
+      rumors: "Significa boatos sem comprovação, incompatível com uma lista oficial publicada pelo comitê.",
+      symptoms: "Significa sintomas (médicos ou sinais de problema), não parâmetros de avaliação de bolsa.",
+      coincidences: "Significa coincidências aleatórias — GPA e recomendações são parâmetros deliberados de seleção.",
+    },
     evidenceCue: "including GPA, community service, and teacher recommendations—used to evaluate",
   }),
 
   // =========================================================
-  // READING — PART 2: ACADEMIC GRAMMAR (12 items — Ana #1 priority!)
+  // READING — PART 2: ACADEMIC GRAMMAR (12 items — Level 5 core)
   // =========================================================
   read({
     id: "ec-r11",
@@ -927,6 +1041,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "was",
     explanationPt: "O núcleo do sujeito é singular: 'The collection' (não 'letters' nem 'pioneers', que estão dentro de frases preposicionais com 'of' e 'from'). Logo, o verbo no passado concorda no singular: 'was'.",
     trapPt: "Armadilha nº 1 do ELTiS em Gramática: colocar substantivos no plural ('letters', 'pioneers') entre o sujeito singular e o verbo para induzir você a marcar 'were'.",
+    distractorNotesPt: {
+      were: "Concorda erroneamente com 'letters'/'pioneers' (que estão dentro de 'of...' e 'from...') em vez do sujeito singular 'The collection'.",
+      "have been": "Além de estar no plural ('have'), o Present Perfect não combina com o marcador de passado fechado 'last month'.",
+      are: "Está no plural e no presente, contradizendo tanto o sujeito singular ('The collection') quanto o passado definido ('last month').",
+    },
     evidenceCue: "[The collection] (of handwritten letters from... pioneers) WAS donated",
   }),
   read({
@@ -940,6 +1059,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "have",
     explanationPt: "Com 'Neither A nor B', o verbo concorda com o sujeito mais próximo ('the two senior assistants' = plural). E como o verbo principal está no particípio ('noticed') na voz ativa, usa-se 'have'.",
     trapPt: "'Was'/'is' deixaria a frase na voz passiva ('were noticed' = foram notados), mudando o sentido; e 'has' concorda errado com o primeiro termo.",
+    distractorNotesPt: {
+      has: "Concorda com 'the lab coordinator' (singular), mas em 'Neither A nor B' a concordância segue o termo mais próximo do verbo ('two senior assistants', plural).",
+      was: "Está no singular e cria voz passiva absurda ('os assistentes foram notados o registro').",
+      is: "Está no singular e cria voz passiva no presente, incompatível com a ação ativa 'noticed the missing calibration log'.",
+    },
     evidenceCue: "nor [the two senior assistants] HAVE noticed",
   }),
   read({
@@ -953,6 +1077,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "Despite",
     explanationPt: "'Despite' e 'In spite of' são seguidos de sintagma nominal ('the heavy rain'), enquanto 'Although' e 'Even though' exigem uma oração completa com sujeito + verbo.",
     trapPt: "Não escolha pelo significado só! 'Although' e 'Despite' expressam contraste, mas a gramática depois da lacuna ('the heavy rain', sem verbo) só aceita 'Despite'.",
+    distractorNotesPt: {
+      Although: "Exige sujeito + verbo conjugado ('Although it rained heavily...'), não apenas o substantivo 'the heavy rain'.",
+      "Because of": "Aceita substantivo, mas expressa CAUSA em vez de contraste — a chuva não causou os recordes ('still set').",
+      "Even though": "Tem o mesmo requisito sintático de 'Although': precisa de uma oração completa com verbo conjugado.",
+    },
     evidenceCue: "_____ + [the heavy rain earlier that morning] (noun phrase, no verb)",
   }),
   read({
@@ -966,6 +1095,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "was built",
     explanationPt: "O auditório recebe a ação de ser construído em uma data passada fechada ('in 1968'), exigindo voz passiva no Simple Past: 'was built'.",
     trapPt: "Sujeito inanimado ('auditorium') quase sempre pede voz passiva quando ligado a verbos de criação como 'build', 'design' ou 'publish'.",
+    distractorNotesPt: {
+      built: "Voz ativa ('o auditório construiu algo'), o que é impossível para um sujeito inanimado.",
+      "has built": "Além de estar na voz ativa, o Present Perfect não pode ser usado com ano fechado no passado ('in 1968').",
+      "was building": "Past Continuous na voz ativa ('estava construindo') — um prédio não realiza a ação de construir.",
+    },
     evidenceCue: "The school auditorium (receiver) + in 1968 -> passive past",
   }),
   read({
@@ -979,6 +1113,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "had already finished",
     explanationPt: "Past Perfect ('had + particípio') marca uma ação no passado concluída ANTES de outro marco também no passado ('arrived').",
     trapPt: "'By the time + Simple Past' é um gatilho clássico para Past Perfect na outra oração.",
+    distractorNotesPt: {
+      "already finishes": "Simple Present entra em conflito temporal com o marco passado 'arrived'.",
+      "will already finish": "Futuro simples não combina com 'By the time + Simple Past' ('arrived').",
+      "has already been finishing": "Present Perfect Continuous liga ao presente e transmite ação inacabada, contradizendo 'already' antes de 'arrived'.",
+    },
     evidenceCue: "By the time the guest speaker arrived (past #2), the orchestra HAD ALREADY FINISHED (past #1).",
   }),
   read({
@@ -992,6 +1131,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "nevertheless",
     explanationPt: "A primeira frase apresenta um benefício; a segunda apresenta uma limitação em sentido contrário. O conector adversativo adequado após ponto e vírgula é 'nevertheless' (no entanto).",
     trapPt: "'Therefore' indica consequência e 'moreover' soma ideia na mesma direção — ambos quebram a lógica do contraste.",
+    distractorNotesPt: {
+      therefore: "Indica consequência ('portanto'), mas a queda no inverno não é consequência de gerar energia limpa — é uma ressalva.",
+      moreover: "Adiciona outro argumento na mesma direção ('além disso'), ignorando a oposição entre benefício e limitação.",
+      similarly: "Compara duas ideias semelhantes ('da mesma forma'), quando as duas orações estão em contraste.",
+    },
     evidenceCue: "generate clean electricity; _____, output drops significantly",
   }),
   read({
@@ -1005,6 +1149,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "Had",
     explanationPt: "Inversão formal da Third Conditional ('Had the team calibrated...' = 'If the team had calibrated...'). Como não há 'had' depois de 'team', apenas 'Had' no início completa a estrutura!",
     trapPt: "Armadilha típica de Nível 5: escolher 'If' sem perceber que falta o auxiliar 'had' antes de 'calibrated'.",
+    distractorNotesPt: {
+      If: "Exigiria o auxiliar 'had' depois do sujeito ('If the lab team HAD calibrated...'); sem ele, 'If the lab team calibrated' vira Second Conditional e quebra a combinação com 'would not have drifted'.",
+      Were: "Usado na inversão da Second Conditional ('Were the team to calibrate...'), incompatível com particípio 'calibrated' na voz ativa.",
+      Should: "Usado na inversão da First Conditional formal ('Should the team calibrate...'), incompatível com passado hipotético ('would not have drifted').",
+    },
     evidenceCue: "_____ [subject] [calibrated], [would not have drifted] -> Had + S + past participle",
   }),
   read({
@@ -1018,6 +1167,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "whose",
     explanationPt: "Precisamos do pronome relativo possessivo para ligar 'Dr. Morales' a 'research' ('cuja pesquisa'). Apenas 'whose' expressa posse antes de um substantivo sem artigo.",
     trapPt: "'Which' não funciona após vírgula para pessoa nem indica posse sobre 'research'; 'whom' substitui objeto, não determinante possessivo.",
+    distractorNotesPt: {
+      whom: "Substitui pessoa na função de objeto, nunca indica posse antes de um substantivo como 'research'.",
+      which: "Refere-se a coisas/animais e não expressa posse ('a pesquisa de quem').",
+      that: "Não pode ser usado em orações relativas explicativas entre vírgulas nem expressa posse.",
+    },
     evidenceCue: "Dr. Morales, _____ research (= her research)",
   }),
   read({
@@ -1031,6 +1185,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "Having reviewed",
     explanationPt: "Oração participial perfeita ativa: como Marcus foi quem leu a rubrica antes de notar a falha, usa-se 'Having reviewed'.",
     trapPt: "'Having been reviewed' seria passivo ('tendo sido revisado'), fazendo parecer que Marcus foi revisado pela rubrica — erro de sujeito pendente (dangling modifier).",
+    distractorNotesPt: {
+      "Having been reviewed": "Voz passiva ('tendo sido revisado'), o que faria Marcus receber a ação em vez de revisar a rubrica.",
+      Reviewed: "Particípio passado isolado tem valor passivo e não pode ter objeto direto 'the rubric'.",
+      "To be reviewing": "Infinitivo contínuo expressa finalidade/intenção, não uma ação anterior já concluída antes de 'noticed'.",
+    },
     evidenceCue: "_____ the rubric carefully, Marcus (active doer) noticed...",
   }),
   read({
@@ -1049,6 +1208,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "consistent labeling",
     explanationPt: "Paralelismo sintático: os dois primeiros itens da lista são [adjetivo + substantivo] ('clear observations', 'accurate measurements'). O terceiro precisa manter a mesma forma: 'consistent labeling'.",
     trapPt: "Misturar substantivos com infinitivo ('to label') ou oração ('that labels...') quebra o paralelismo gramatical.",
+    distractorNotesPt: {
+      "labeling consistently": "Usa gerúndio + advérbio, quebrando o padrão [adjetivo + substantivo] dos dois primeiros elementos da lista.",
+      "to label consistently": "Muda para infinitivo verbal, rompendo o paralelismo com 'clear observations' e 'accurate measurements'.",
+      "that labels are consistent": "Introduz uma oração inteira depois de dois sintagmas nominais curtos, quebrando o paralelismo.",
+    },
     evidenceCue: "clear observations (adj+noun), accurate measurements (adj+noun), and consistent labeling (adj+noun)",
   }),
   read({
@@ -1062,6 +1226,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "must have",
     explanationPt: "'Must have + particípio' expressa dedução lógica quase certa sobre algo que já aconteceu com base nas evidências visíveis (luz apagada + folha entregue).",
     trapPt: "'Should have left' significa que ela deveria ter saído mas provavelmente não saiu — exatamente o contrário da dedução pelas pistas.",
+    distractorNotesPt: {
+      "should have": "Expressa crítica ou arrependimento ('deveria ter saído, mas não saiu'), contradizendo as evidências de que ela já saiu.",
+      "could not have": "Dedução negativa ('não pode ter saído'), oposta às pistas concretas de luzes apagadas e folha já entregue.",
+      "would rather have": "Indica preferência ('teria preferido sair'), não dedução lógica baseada em pistas.",
+    },
     evidenceCue: "Evidence (lights off + sheet in tray) -> logical deduction: MUST HAVE left",
   }),
   read({
@@ -1075,6 +1244,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "unless",
     explanationPt: "A oração principal é negativa ('No session will take place'). A única conjunção condicional que significa 'a menos que / se não' para abrir a exceção positiva é 'unless'.",
     trapPt: "'Provided that' significa 'desde que' e exigiria uma oração principal afirmativa ('will take place provided that...').",
+    distractorNotesPt: {
+      "provided that": "Significa 'desde que' — combinando com 'No session', diria que a sessão NÃO acontece se o céu abrir, invertendo a lógica.",
+      "even if": "Significa 'mesmo se', o que afirmaria que a sessão está cancelada até se o céu limpar — contradizendo a condição de exceção.",
+      "so that": "Expressa finalidade ('para que'), sem sentido condicional aqui.",
+    },
     evidenceCue: "NO session will take place _____ the sky clears (= except if it clears)",
   }),
 
@@ -1123,6 +1297,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "The return of sea otters was followed by a sharp drop in urchins and substantial kelp recovery",
     explanationPt: "Na tabela, Cove B recebeu lontras no Ano 2 e os ouriços caíram de 14.8 para 3.4 enquanto o kelp subiu de 19% para 62%. Já Cove C, sem lontras, piorou (14% -> 8%).",
     trapPt: "Sempre cruze os números de duas linhas contrastantes da tabela: Cove B (com lontras no ano 2) vs. Cove C (controle sem lontras).",
+    distractorNotesPt: {
+      "Kelp canopy coverage naturally rebounds over four years even without predators": "Refutado por Cove C (sem lontras): lá o kelp CAIU de 14% para 8% em vez de se recuperar.",
+      "Cove C started with healthier kelp than Cove B because otters were absent": "Inverte os números do Ano 1: Cove B começou com 19% e Cove C com apenas 14%.",
+      "Seasonal storms destroyed more kelp in Cove A than in Cove C": "Cove A subiu de 68% para 81% — não há dado na tabela atribuindo perda maior a tempestades em Cove A.",
+    },
     evidenceCue: "Cove B (Returned Year 2): Urchins 14.8 → 3.4, Canopy 19% → 62% vs Cove C (Absent): 14% → 8%",
   }),
   read({
@@ -1145,6 +1324,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "To serve as a comparison baseline showing what happens without otter predation",
     explanationPt: "Em experimentos e estudos ecológicos, um local onde o fator estudado (lontras) está ausente funciona como grupo de controle/referência para isolar o efeito real da recuperação.",
     trapPt: "Em Cove C os ouriços AUMENTARAM (18.5 → 22.0), refutando a opção B.",
+    distractorNotesPt: {
+      "To prove that purple sea urchins cannot survive in exposed coastal waters": "Contradiz os dados: em Cove C os ouriços prosperaram e subiram de 18.5 para 22.0 por m².",
+      "To demonstrate that kelp grows faster when urchin density exceeds 20 per m²": "Com 22.0 ouriços/m², o kelp caiu para 8% — relação inversa à sugerida nesta opção.",
+      "To replace Cove A after seasonal storms damaged its canopy": "Cove A continuou saudável e subiu para 81%; nenhuma enseada substituiu a outra.",
+    },
     evidenceCue: "Cove C (Otter Status: Absent all 4 yrs) functions as the ecological control.",
   }),
   read({
@@ -1272,6 +1456,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "He is worried the aging heating system may not protect the plants overnight",
     explanationPt: "Embora o termômetro marque 64°F agora, olhar para o cano enferrujado e mencionar a corrente de ar na parede norte revela preocupação real com a vulnerabilidade da estufa durante a noite de neve.",
     trapPt: "Em textos literários do ELTiS, gestos e direções do olhar quase sempre comunicam emoção implícita (aqui, apreensão).",
+    distractorNotesPt: {
+      "He believes the thermostat gauge is broken and shows a false reading": "Ele relata 'holding steady at sixty-four degrees' sem duvidar do mostrador; sua preocupação é com o cano velho e a corrente de ar fria.",
+      "He is impatient for Clara to finish her notes so he can lock up": "Mesmo enrolando a extensão antes, ele larga tudo assim que vê as mudas e ajuda Clara — não há sinal de impaciência com ela.",
+      "He prefers to dismantle the radiator before the supervisor arrives": "Suposição sem apoio no texto; desmontar o aquecedor numa noite de neve destruiria as plantas.",
+    },
     evidenceCue: "\"...kept his gaze on the rusty radiator pipe rather than the gauge. 'Still, the draft along the north wall hasn't changed.'\"",
   }),
   read({
@@ -1293,6 +1482,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "He understands without speaking that she wants to insulate the north wall right away",
     explanationPt: "Ele já estava enrolando a extensão para ir embora; ao ver as mudas e receber o plástico em silêncio, entende imediatamente o plano dela de vedar a corrente de ar e fica para ajudar.",
     trapPt: "Essa é a inferência central da cena: 'Without saying a word...' mostra cooperação silenciosa em torno das mudas.",
+    distractorNotesPt: {
+      "He realizes the extension cord is too short to reach the fern bench": "Ele estava guardando a extensão ao fim do expediente, não tentando ligá-la à bancada.",
+      "He decides to cancel the inspection and move the seedlings outdoors": "Mover mudas para fora na neve mataria as plantas, e ele não tem autoridade para cancelar a visita do supervisor.",
+      "He thinks plastic sheeting will block sunlight from reaching the roof": "O plástico é transparente ('clear plastic sheeting') e serve para isolar a corrente de ar da parede norte.",
+    },
     evidenceCue: "\"Without saying a word, she... pulled down two rolls of clear plastic sheeting... He paused, looked at the seedlings, and set the extension cord down.\"",
   }),
   read({
@@ -1356,6 +1550,11 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "No, because she requested clearance less than 24 hours before the Friday 4:00 PM deadline",
     explanationPt: "O prazo é sexta 14/03 às 16h00. O regulamento exige autorização por escrito com pelo menos 24 horas de antecedência (quinta às 16h00). Às 17h00 de quinta faltam apenas 23 horas!",
     trapPt: "Questão clássica de precisão de regra (Nível 5): exige calcular a janela de 24 horas antes de Friday 4:00 PM.",
+    distractorNotesPt: {
+      "Yes, because any medical note submitted before Friday at 4:00 PM is accepted": "Ignora a condição exata 'at least 24 hours before the deadline' (quinta às 16h00 no máximo).",
+      "Yes, provided Mr. Ortiz approves her waste-disposal plan on Monday": "Mr. Ortiz aprova o plano de descarte de resíduos, não concede exceções de prazo de entrega.",
+      "No, because medical exceptions apply only to school-travel absences": "O regulamento aceita ambos ('written medical OR school-travel clearance'); o problema foi perder a janela de 24 horas.",
+    },
     evidenceCue: "\"by 4:00 PM on Friday, March 14... obtained written medical or school-travel clearance at least 24 hours before the deadline.\"",
   }),
   read({
@@ -1377,11 +1576,16 @@ export const eltisCoachBank: EltisCoachItem[] = [
     answer: "Either Dr. Chen or Mr. Ortiz",
     explanationPt: "A última frase determina: 'either Dr. Chen or Mr. Ortiz physically present' — ou seja, ao menos um dos dois.",
     trapPt: "Não confunda 'either A or B' (um OU outro) com 'both A and B' (os dois juntos).",
+    distractorNotesPt: {
+      "Both Dr. Chen and Mr. Ortiz together": "Armadilha clássica: 'either A or B' exige pelo menos um dos dois, não ambos simultaneamente.",
+      "A lab partner from the May Science Symposium": "O regulamento trata de projetos independentes e exige supervisão de adulto específico (Dr. Chen ou Mr. Ortiz).",
+      "Any science teacher free during Period 7": "A regra nomeia explicitamente apenas Dr. Chen ou Mr. Ortiz, não qualquer professor de Ciências.",
+    },
     evidenceCue: "\"without either Dr. Chen or Mr. Ortiz physically present in the room.\"",
   }),
 ];
 
-eltisCoachBank.push(...ELTIS_STUDY_QUESTIONS);
+eltisCoachBank.push(...ELTIS_STUDY_QUESTIONS, ...ELTIS_BANK_EXPANSION);
 
 export const ELTIS_CURATED_SPARKY_LESSONS: EltisCuratedLessonLink[] = [
   { lessonId: "b1-narrativas-02", axis: "grammar", focusPt: "Past Perfect: ordenar ações no passado antes de outro evento" },
@@ -1413,11 +1617,11 @@ export type EltisStrategyPlaybook = {
 
 export const ELTIS_LEVEL5_STRATEGIES: EltisStrategyPlaybook[] = [
   {
-    id: "grammar-621",
+    id: "grammar-core",
     axis: "grammar",
-    axisLabel: "Prioridade #1 · Gramática (621 → 704+)",
+    axisLabel: "Prioridade · Gramática Acadêmica",
     title: "Neutralize as 5 armadilhas gramaticais que mais derrubam nota",
-    gapSummary: "Foi sua menor pontuação no boletim (621). Subir aqui sozinha já destrava o Nível 4 e abre caminho para o Nível 5.",
+    gapSummary: "Dominar concordância, tempos verbais e conectores destrava tanto Gramática quanto Reading acadêmico.",
     avoidPt: "Olhar só para o som bonito ('soa certo') ou concordar o verbo com o último substantivo antes da lacuna.",
     applyPt: "Cortar blocos entre preposições ('of / from / with'), checar se há verbo após a lacuna e validar o tempo verbal.",
     rules: [
@@ -1425,20 +1629,20 @@ export const ELTIS_LEVEL5_STRATEGIES: EltisStrategyPlaybook[] = [
       "Despite vs. Although: 'Despite / In spite of' pede substantivo ou -ing; 'Although / Even though' pede sujeito + verbo.",
       "Neither... nor: o verbo concorda sempre com o termo MAIS PRÓXIMO depois de 'nor'.",
       "Conectores após ponto e vírgula (;): verifique se as duas frases concordam (therefore, moreover) ou contrastam (nevertheless, however).",
-      "Inversão Nível 5: 'Had the team calibrated...' equivale a 'If the team had calibrated...'.",
+      "Inversão condicional: 'Had the team calibrated...' equivale a 'If the team had calibrated...'.",
     ],
   },
   {
-    id: "inferential-626",
+    id: "inferential-core",
     axis: "inferential",
-    axisLabel: "Prioridade #2 · Inferencial (626 → 704+)",
+    axisLabel: "Prioridade · Compreensão Inferencial",
     title: "Como acertar inferências sem 'chutar' nem inventar além do texto",
-    gapSummary: "Você já domina compreensão literal (679 · Nível 4!). O salto para Nível 5 vem de ler intenção, consequência e tom.",
-    avoidPt: "Escolher alternativas dramáticas ('always', 'never', 'proved forever') ou extrapolar opiniões fora do texto.",
+    gapSummary: "Além dos fatos literais, o ELTiS exige interpretar intenção, consequência, tom e significado implícito com base em evidências.",
+    avoidPt: "Escolher alternativas sem respaldo no texto ou extrapolar conclusões além da evidência apresentada.",
     applyPt: "Seguir marcadores de ressalva ('but', 'still', 'the catch is'), reações físicas e a função da frase no parágrafo.",
     rules: [
-      "Corte extremos absolutos: alternativas com 'always, never, completely, impossible, everyone' raramente são corretas em inferências acadêmicas.",
-      "Em diálogos, preste atenção no 'catch / wait / still': tudo que vem depois da ressalva revela o problema real.",
+      "Baseie cada inferência em uma pista verificável do texto ou diálogo — descarte suposições sem evidência.",
+      "Em diálogos, preste atenção no 'catch / wait / still': tudo que vem depois da ressalva revela o ponto central.",
       "Em textos literários, gestos físicos (olhar para o cano, pausar, mudar expressão) substituem adjetivos de emoção.",
       "Em questões de 'Why does the author mention X?', a resposta está na função argumentativa da frase anterior ou seguinte.",
     ],

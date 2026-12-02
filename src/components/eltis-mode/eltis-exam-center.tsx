@@ -2,13 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
   Award,
+  BookOpenCheck,
   Bot,
   CheckCircle2,
   Clock3,
+  Compass,
   FileCheck2,
+  FileText,
   Headphones,
+  Lightbulb,
   Pause,
   Play,
   RotateCcw,
@@ -27,11 +32,15 @@ import {
   buildExamReport,
   ELTIS_AXES,
   ELTIS_AXIS_META,
+  ELTIS_BANK_VERSION,
+  extractEvidenceHighlight,
+  getStrategyNudgePt,
   orderEltisOptions,
   selectExamBlueprint,
 } from "@/lib/eltis-coach-state";
 import type {
   EltisActiveExam,
+  EltisCoachItem,
   EltisCoachState,
   EltisDiagnosticAxis,
   EltisExamMode,
@@ -39,19 +48,87 @@ import type {
 } from "@/lib/eltis-coach-types";
 import {
   playEltisStimulus,
+  prefetchEltisStimulus,
   speakQuestionReadAloud,
   type EltisAudioController,
   type EltisAudioStatus,
 } from "@/lib/eltis-coach-audio";
 import { EltisSimulator } from "@/components/eltis-simulator";
-import { PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
+import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
 
 const itemById = new Map(eltisCoachBank.map((item) => [item.id, item]));
+
+type ExamAskProfessorContextOverride = {
+  item?: EltisCoachItem;
+  selectedAnswer?: string;
+  wasCorrect?: boolean;
+  explanationMode?: "quick" | "full" | "word_by_word" | "grammar" | "why_missed" | "similar_question";
+  source?: "drill" | "exam-review" | "lesson";
+  activityLabel?: string;
+};
 
 function formatDuration(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function buildExamWrongChoiceAnalysisPt(item: EltisCoachItem, selected: string): string {
+  const specific = selected ? item.distractorNotesPt?.[selected]?.trim() : "";
+  if (specific) return specific;
+  if (!selected) {
+    return `Nenhuma alternativa foi registrada para esta questão de ${item.microSkill}. A pista-chave "${item.evidenceCue}" aponta diretamente para "${item.answer}".`;
+  }
+  return `A opção "${selected}" é um distrator típico de ${item.microSkill} e não se sustenta diante da pista "${item.evidenceCue}". Compare com "${item.answer}", que corresponde exatamente ao que a questão pede sem contrariar o texto ou a regra.`;
+}
+
+function renderExamTextWithEvidence(text: string, cue: string) {
+  const hit = cue ? extractEvidenceHighlight(text, cue) : null;
+  if (!hit) {
+    return <EnglishSignalText text={targetText(text)} showSignals />;
+  }
+  return (
+    <>
+      <EnglishSignalText text={targetText(hit.before)} showSignals />
+      <mark className="eltis-evidence-mark is-animated">{targetText(hit.match)}</mark>
+      <EnglishSignalText text={targetText(hit.after)} showSignals />
+    </>
+  );
+}
+
+function renderExamPassageExcerpt(passage: string, cue: string) {
+  const hit = cue ? extractEvidenceHighlight(passage, cue) : null;
+  if (!hit) {
+    const snippet = passage.length > 320 ? `${passage.slice(0, 320).replace(/\s+\S*$/, "")}…` : passage;
+    return <EnglishSignalText text={targetText(snippet)} showSignals />;
+  }
+  const trimBefore =
+    hit.before.length > 170
+      ? `…${hit.before.slice(hit.before.length - 170).replace(/^\S*\s+/, "")}`
+      : hit.before;
+  const trimAfter =
+    hit.after.length > 170
+      ? `${hit.after.slice(0, 170).replace(/\s+\S*$/, "")}…`
+      : hit.after;
+  return (
+    <>
+      <EnglishSignalText text={targetText(trimBefore)} showSignals />
+      <mark className="eltis-evidence-mark is-animated">{targetText(hit.match)}</mark>
+      <EnglishSignalText text={targetText(trimAfter)} showSignals />
+    </>
+  );
+}
+
+function renderExamCompletedPrompt(prompt: string, answer: string) {
+  const match = /_{2,}/.exec(prompt);
+  if (!match) return null;
+  return (
+    <>
+      {targetText(prompt.slice(0, match.index))}
+      <mark className="eltis-evidence-mark is-animated">{targetText(answer)}</mark>
+      {targetText(prompt.slice(match.index + match[0].length))}
+    </>
+  );
 }
 
 export function EltisExamCenter({
@@ -76,13 +153,16 @@ export function EltisExamCenter({
   onCompleteExam: (record: EltisExamRecord) => void;
   onExamActiveChange: (active: boolean) => void;
   onTrainAxis: (axis: EltisDiagnosticAxis) => void;
-  onAskProfessor: (prompt: string) => void;
+  onAskProfessor: (prompt: string, contextOverride?: ExamAskProfessorContextOverride) => void;
   onOpenSparkyLesson: (lesson: Lesson) => void;
 }) {
   const persona = getProfessorPersona(mascot);
+  const askPinkyLabel =
+    mascot === "pinky" ? "Perguntar à Pinky" : `Perguntar ${persona.toArticle} ${persona.name}`;
   const [sealedMode, setSealedMode] = useState(false);
   const [viewReport, setViewReport] = useState<EltisExamRecord | null>(null);
   const [reviewFilter, setReviewFilter] = useState<"all" | "wrong" | "listening" | "reading">("all");
+  const [reviewPlayingId, setReviewPlayingId] = useState<string | null>(null);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [selected, setSelected] = useState<string>(() => {
     if (!state.activeExam) return "";
@@ -92,13 +172,16 @@ export function EltisExamCenter({
   const [elapsed, setElapsed] = useState<number>(() => state.activeExam?.elapsedSec ?? 0);
   const [audioStatus, setAudioStatus] = useState<EltisAudioStatus>("idle");
   const [audioError, setAudioError] = useState("");
+  const [audioTechnicalFailure, setAudioTechnicalFailure] = useState(false);
   const [readAloudPlaying, setReadAloudPlaying] = useState(false);
 
   const audioCtrl = useRef<EltisAudioController | null>(null);
+  const reviewAudioCtrl = useRef<EltisAudioController | null>(null);
   const stopReadAloud = useRef<(() => void) | null>(null);
 
   const active = state.activeExam;
   const activeItem = active ? itemById.get(active.itemIds[active.index]) : undefined;
+  const timerPausedForAudio = audioStatus === "unavailable" || audioTechnicalFailure;
 
   useEffect(() => {
     onExamActiveChange(Boolean(active));
@@ -106,11 +189,21 @@ export function EltisExamCenter({
   }, [active, onExamActiveChange]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || timerPausedForAudio) return;
     const timer = window.setInterval(() => {
       setElapsed((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(timer);
+  }, [active, timerPausedForAudio]);
+
+  // Controlled single-next-item prefetch for upcoming Listening question
+  useEffect(() => {
+    if (!active) return;
+    const nextId = active.itemIds[active.index + 1];
+    const nextItem = nextId ? itemById.get(nextId) : undefined;
+    if (nextItem?.section === "Listening" && nextItem.audioId) {
+      prefetchEltisStimulus(nextItem.audioId);
+    }
   }, [active]);
 
   useEffect(() => {
@@ -119,9 +212,11 @@ export function EltisExamCenter({
     const options = orderEltisOptions(activeItem, active.index, active.id);
     const elim = active.eliminated[activeItem.id] ?? [];
     const onKeyDown = (event: KeyboardEvent) => {
-      const tag = (event.target as HTMLElement | null)?.tagName;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (event.key === "Enter" && selected) {
+        if (target?.closest("button, summary, a")) return;
         event.preventDefault();
         stopAllAudio();
         const nextAnswers = { ...active.answers, [activeItem.id]: selected };
@@ -157,6 +252,7 @@ export function EltisExamCenter({
   useEffect(() => {
     return () => {
       audioCtrl.current?.stop();
+      reviewAudioCtrl.current?.stop();
       stopReadAloud.current?.();
     };
   }, []);
@@ -164,31 +260,68 @@ export function EltisExamCenter({
   function stopAllAudio() {
     audioCtrl.current?.stop();
     audioCtrl.current = null;
+    reviewAudioCtrl.current?.stop();
+    reviewAudioCtrl.current = null;
     stopReadAloud.current?.();
     stopReadAloud.current = null;
     setAudioStatus("idle");
+    setReviewPlayingId(null);
     setReadAloudPlaying(false);
+  }
+
+  function handleReviewReplayAudio(item: EltisCoachItem) {
+    if (reviewPlayingId === item.id) {
+      reviewAudioCtrl.current?.stop();
+      reviewAudioCtrl.current = null;
+      setReviewPlayingId(null);
+      return;
+    }
+    reviewAudioCtrl.current?.stop();
+    stopReadAloud.current?.();
+    setReadAloudPlaying(false);
+    setReviewPlayingId(item.id);
+    reviewAudioCtrl.current = playEltisStimulus(item, {
+      mascot,
+      rate: 1,
+      onStatus: (status) => {
+        if (status === "idle" || status === "unavailable") {
+          setReviewPlayingId((cur) => (cur === item.id ? null : cur));
+        }
+      },
+    });
   }
 
   function startNewExam(mode: EltisExamMode) {
     stopAllAudio();
     setViewReport(null);
     setConfirmAbandon(false);
-    const items = selectExamBlueprint(eltisCoachBank, mode);
+    const seed = `exam-${Date.now()}-${state.examHistory.length + 1}`;
+    const recentExamItemIds = state.examHistory
+      .slice(-2)
+      .flatMap((rec) => rec.answers.map((a) => a.itemId));
+    const items = selectExamBlueprint(eltisCoachBank, mode, {
+      seed,
+      seenItemIds: Object.keys(state.drillMastery),
+      recentExamItemIds,
+    });
     const fresh: EltisActiveExam = {
       id: `exam-${Date.now()}`,
       mode,
+      seed,
+      bankVersion: ELTIS_BANK_VERSION,
       itemIds: items.map((item) => item.id),
       index: 0,
       answers: {},
       eliminated: {},
       playCounts: {},
+      technicalFailures: [],
       startedAt: Date.now(),
       elapsedSec: 0,
     };
     setElapsed(0);
     setSelected("");
     setAudioError("");
+    setAudioTechnicalFailure(false);
     onSaveActiveExam(fresh);
   }
 
@@ -218,71 +351,140 @@ export function EltisExamCenter({
 
   if (viewReport) {
     const band = bandForScore(viewReport.estimatedScore);
-    const delta = viewReport.estimatedScore - state.baseline.overall;
-    const weakest = [...ELTIS_AXES].sort((a, b) => viewReport.axisScores[a] - viewReport.axisScores[b])[0];
+    const techFailures = viewReport.technicalFailures ?? [];
+    const techFailureSet = new Set(techFailures);
+    const evaluatedTotal = viewReport.evaluatedTotal ?? viewReport.total - techFailures.length;
+    const confidenceLabel =
+      viewReport.confidence === "high"
+        ? "Alta"
+        : viewReport.confidence === "low"
+          ? "Baixa"
+          : "Média";
+    const evaluatedAxes = ELTIS_AXES.filter((axis) => {
+      const b = viewReport.axisBreakdown?.[axis];
+      return b ? b.status === "evaluated" : true;
+    });
+    const weakest =
+      [...evaluatedAxes].sort((a, b) => {
+        const pctA = viewReport.axisBreakdown?.[a]?.percent ?? viewReport.axisScores[a];
+        const pctB = viewReport.axisBreakdown?.[b]?.percent ?? viewReport.axisScores[b];
+        return pctA - pctB;
+      })[0] ?? "grammar";
+    const missedAnswers = viewReport.answers.filter((a) => !a.correct && !techFailureSet.has(a.itemId));
+    const topMissedItems = missedAnswers
+      .slice(0, 3)
+      .map((a) => ({ ans: a, item: itemById.get(a.itemId) }))
+      .filter((entry): entry is { ans: EltisExamRecord["answers"][number]; item: NonNullable<ReturnType<typeof itemById.get>> } => Boolean(entry.item));
+    const needsRecovery = viewReport.percent < 60 && evaluatedTotal > 0;
 
     return (
       <section className="eltis-report-card" aria-labelledby="eltis-report-heading">
         <header className="eltis-report-header">
           <div>
-            <p className="eyebrow">{t("BOLETIM SIMULADO ELTiS 2.0")}</p>
-            <h1 id="eltis-report-heading">{t(band.labelPt)}</h1>
+            <p className="eyebrow">{t("RELATÓRIO INTERNO DE DESEMPENHO")}</p>
+            <h1 id="eltis-report-heading">
+              {viewReport.correct}/{evaluatedTotal} {t("acertos")} ({viewReport.percent}%)
+            </h1>
             <small>
-              {viewReport.mode === "full-50" ? t("Simulado Completo (50q)") : t("Simulado Rápido (24q)")} ·{" "}
-              {formatDuration(viewReport.durationSec)}
+              {viewReport.mode === "full-50"
+                ? t("Simulado Completo Interno (50q)")
+                : t("Simulado Abreviado Interno (24q)")}{" "}
+              · {formatDuration(viewReport.durationSec)} · {t("Confiança:")} {t(confidenceLabel)}
             </small>
           </div>
           <div className="eltis-report-overall">
-            <span>{t("Pontuação Estimada")}</span>
+            <span>{t("Estimativa experimental")}</span>
             <strong>{viewReport.estimatedScore}</strong>
             <small>
-              {viewReport.correct}/{viewReport.total} ({viewReport.percent}%) ·{" "}
-              {delta >= 0 ? `+${delta} pts vs 652` : `${delta} pts vs 652`}
+              {t(band.labelPt)}
+              {state.baseline.hasOfficialReport
+                ? ` · ${t("Boletim oficial registrado:")} ${state.baseline.overall}`
+                : ""}
             </small>
           </div>
         </header>
 
-        <div className="eltis-report-scale">
-          <div className="eltis-report-scale-row">
-            <span>500</span>
-            <span>570 (N2)</span>
-            <span>606 (N3)</span>
-            <span>670 (N4)</span>
-            <strong>704–800 (N5)</strong>
-          </div>
-          <div className="eltis-scale-track">
-            <div
-              className="eltis-scale-fill"
-              style={{
-                width: `${Math.max(4, Math.min(100, Math.round(((viewReport.estimatedScore - 500) / 300) * 100)))}%`,
-              }}
-            />
-            <span className="eltis-scale-marker is-l4" style={{ left: `${Math.round((170 / 300) * 100)}%` }} />
-            <span className="eltis-scale-marker is-l5" style={{ left: `${Math.round((204 / 300) * 100)}%` }} />
-          </div>
-        </div>
+        {techFailures.length > 0 && (
+          <p role="status" lang={getSupportLocale()} className="eltis-inline-alert">
+            {supportT(
+              `${techFailures.length} questão(ões) teve falha técnica de áudio e foi excluída do cálculo de desempenho linguístico para não distorcer seu resultado.`,
+            )}
+          </p>
+        )}
 
         <p lang={getSupportLocale()} className="eltis-disclaimer-box">
           {supportT(
-            "Nota transparente: esta pontuação (500–800) é uma estimativa interna de treino do Sparky baseada na dificuldade e precisão deste simulado, não uma nota oficial da Ballard & Tighe.",
+            "Transparência: a métrica principal acima é sua porcentagem de acertos neste simulado interno. A estimativa na escala 500–800 é experimental e não substitui nem prevê uma nota oficial da Ballard & Tighe.",
           )}
         </p>
 
+        {needsRecovery && (
+          <section className="eltis-card eltis-recovery-card" aria-labelledby="eltis-recovery-heading">
+            <p className="eyebrow">{t("RECUPERAÇÃO PEDAGÓGICA GUIADA")}</p>
+            <h2 id="eltis-recovery-heading">
+              {t("Vamos transformar estes erros em aprendizado antes de fazer outro simulado")}
+            </h2>
+            <p lang={getSupportLocale()}>
+              {supportT(
+                `Este resultado (${viewReport.correct}/${evaluatedTotal}) mostra exatamente onde concentrar sua energia agora — sem precisar repetir simulados longos antes de consolidar a base. Seu foco prioritário agora é ${ELTIS_AXIS_META[weakest].labelPt}.`,
+              )}
+            </p>
+            {topMissedItems.length > 0 && (
+              <ul className="eltis-recovery-list">
+                {topMissedItems.map(({ item }) => (
+                  <li key={item.id}>
+                    <strong>{item.microSkill}</strong> ({item.partLabel}): {item.explanationPt}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="eltis-report-actions">
+              <button type="button" className="primary-button" onClick={() => onTrainAxis(weakest)}>
+                {t(`Fazer treino curto guiado de ${ELTIS_AXIS_META[weakest].shortPt}`)}{" "}
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() =>
+                  onAskProfessor(
+                    `Fiz ${viewReport.correct}/${evaluatedTotal} (${viewReport.percent}%) no simulado interno. Minha maior dificuldade foi ${ELTIS_AXIS_META[weakest].labelPt}. Vamos revisar passo a passo as questões que mais pesaram?`,
+                    {
+                      source: "exam-review",
+                      activityLabel: `Revisão do Simulado (${viewReport.mode === "full-50" ? "50q" : "24q"})`,
+                    },
+                  )
+                }
+              >
+                <Bot size={16} aria-hidden="true" /> {t(`Revisar erros com ${persona.name}`)}
+              </button>
+            </div>
+          </section>
+        )}
+
         <div className="eltis-report-axes">
-          <h2>{t("Perfil Diagnóstico por Habilidade")}</h2>
+          <h2>{t("Desempenho por Competência")}</h2>
           <div className="eltis-report-axis-grid">
             {ELTIS_AXES.map((axis) => {
-              const score = viewReport.axisScores[axis];
-              const pct = Math.max(4, Math.min(100, Math.round(((score - 500) / 300) * 100)));
+              const breakdown = viewReport.axisBreakdown?.[axis];
+              const isInsufficient = breakdown?.status === "insufficient_data";
+              const pct = isInsufficient
+                ? 0
+                : breakdown?.percent ?? Math.max(0, Math.min(100, Math.round(((viewReport.axisScores[axis] - 500) / 300) * 100)));
               return (
                 <article key={axis} className="eltis-report-axis-item">
                   <div className="eltis-report-axis-top">
                     <span>{t(ELTIS_AXIS_META[axis].labelPt)}</span>
-                    <strong>{score}</strong>
+                    <strong>
+                      {isInsufficient
+                        ? t("Dados insuficientes")
+                        : breakdown
+                          ? `${breakdown.correct}/${breakdown.total} (${breakdown.percent}%)`
+                          : `${viewReport.axisScores[axis]}`}
+                    </strong>
                   </div>
                   <div className="eltis-axis-bar-track">
                     <div className="eltis-axis-bar-fill" style={{ width: `${pct}%` }} />
-                    <span className="eltis-axis-ref is-l5" style={{ left: `${Math.round((204 / 300) * 100)}%` }} />
                   </div>
                 </article>
               );
@@ -291,7 +493,14 @@ export function EltisExamCenter({
         </div>
 
         <div className="eltis-report-actions">
-          <button type="button" className="secondary-button" onClick={() => setViewReport(null)}>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => {
+              stopAllAudio();
+              setViewReport(null);
+            }}
+          >
             {t("Voltar aos simulados")}
           </button>
           <button
@@ -299,7 +508,11 @@ export function EltisExamCenter({
             className="secondary-button"
             onClick={() =>
               onAskProfessor(
-                `Terminei o simulado com ${viewReport.estimatedScore} pontos (Nível ${viewReport.estimatedLevel}, ${viewReport.correct}/${viewReport.total}). Meu menor eixo foi ${ELTIS_AXIS_META[weakest].labelPt} (${viewReport.axisScores[weakest]}). Como chego ao Nível 5?`,
+                `Terminei o simulado interno com ${viewReport.correct}/${evaluatedTotal} (${viewReport.percent}%). Meu menor desempenho foi em ${ELTIS_AXIS_META[weakest].labelPt}. O que devo estudar primeiro?`,
+                {
+                  source: "exam-review",
+                  activityLabel: `Revisão do Simulado (${viewReport.mode === "full-50" ? "50q" : "24q"})`,
+                },
               )
             }
           >
@@ -335,72 +548,246 @@ export function EltisExamCenter({
             ))}
           </div>
           <div className="eltis-review-list">
-            {viewReport.answers.map((ans, idx) => {
-              const item = itemById.get(ans.itemId);
-              if (!item) return null;
-              if (reviewFilter === "wrong" && ans.correct) return null;
-              if (reviewFilter === "listening" && item.section !== "Listening") return null;
-              if (reviewFilter === "reading" && item.section !== "Reading") return null;
-              return (
-                <article key={item.id} className={ans.correct ? "eltis-review-item is-correct" : "eltis-review-item is-wrong"}>
-                  <header>
-                    <span>
-                      #{idx + 1} · {item.partLabel} · {item.microSkill}
-                    </span>
-                    {ans.correct ? (
-                      <strong className="is-right">
-                        <CheckCircle2 size={16} aria-hidden="true" /> {t("Acertou")}
-                      </strong>
-                    ) : (
-                      <strong className="is-bad">
-                        <XCircle size={16} aria-hidden="true" /> {t("Errou")}
-                      </strong>
-                    )}
-                  </header>
-                  <p lang="en" className="eltis-review-prompt">
-                    {targetText(item.prompt)}
-                  </p>
-                  <div className="eltis-review-choices">
-                    <span>
-                      {t("Sua resposta:")} <strong lang="en">{targetText(ans.selected || "—")}</strong>
-                    </span>
-                    {!ans.correct && (
+            {(() => {
+              const examActivityLabel = `Revisão do Simulado (${viewReport.mode === "full-50" ? "50q" : "24q"})`;
+              const firstWrongIdx = viewReport.answers.findIndex((a) => !a.correct);
+              return viewReport.answers.map((ans, idx) => {
+                const item = itemById.get(ans.itemId);
+                if (!item) return null;
+                if (reviewFilter === "wrong" && ans.correct) return null;
+                if (reviewFilter === "listening" && item.section !== "Listening") return null;
+                if (reviewFilter === "reading" && item.section !== "Reading") return null;
+                const strategyNudge = getStrategyNudgePt(item);
+                const otherNotes = item.distractorNotesPt
+                  ? Object.entries(item.distractorNotesPt).filter(
+                      ([opt, note]) => opt !== item.answer && opt !== ans.selected && Boolean(note?.trim()),
+                    )
+                  : [];
+                const defaultOpen = !ans.correct && (reviewFilter === "wrong" || idx === firstWrongIdx);
+                const isReplaying = reviewPlayingId === item.id;
+                return (
+                  <article key={item.id} className={ans.correct ? "eltis-review-item is-correct" : "eltis-review-item is-wrong"}>
+                    <header>
                       <span>
-                        {t("Correta:")} <strong lang="en">{targetText(item.answer)}</strong>
+                        #{idx + 1} · {item.partLabel} · {item.microSkill}
                       </span>
-                    )}
-                  </div>
-                  <p lang={getSupportLocale()} className="eltis-review-exp">
-                    <PedagogicalText text={supportT(item.explanationPt)} animated={false} />
-                  </p>
-                  {!ans.correct && (
-                    <>
-                      <p lang={getSupportLocale()} className="eltis-review-trap">
-                        <strong>{t("Armadilha:")}</strong>{" "}
-                        <PedagogicalText text={supportT(item.trapPt)} animated={false} defaultTone="trap" />
-                      </p>
-                      <div className="eltis-feedback-evidence">
-                        <span>{t("Pista-chave:")}</span>
-                        <code lang="en">{targetText(item.evidenceCue)}</code>
-                      </div>
-                      <div>
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() =>
-                            onAskProfessor(
-                              `No simulado eu errei a questão "${item.prompt}" (${item.microSkill}). Marquei "${ans.selected}" e a correta era "${item.answer}". Me explica a armadilha?`,
-                            )
-                          }
+                      {ans.correct ? (
+                        <strong className="is-right">
+                          <CheckCircle2 size={16} aria-hidden="true" /> {t("Acertou")}
+                        </strong>
+                      ) : (
+                        <strong className="is-bad">
+                          <XCircle size={16} aria-hidden="true" /> {t("Errou")}
+                        </strong>
+                      )}
+                    </header>
+                    <p lang="en" className="eltis-review-prompt">
+                      {targetText(item.prompt)}
+                    </p>
+                    <div className="eltis-review-choices">
+                      <span>
+                        {t("Sua resposta:")} <strong lang="en">{targetText(ans.selected || "—")}</strong>
+                      </span>
+                      {!ans.correct && (
+                        <span>
+                          {t("Correta:")} <strong lang="en">{targetText(item.answer)}</strong>
+                        </span>
+                      )}
+                    </div>
+
+                    <details
+                      className={ans.correct ? "eltis-more-info is-correct" : "eltis-more-info is-wrong"}
+                      open={defaultOpen}
+                    >
+                      <summary className="eltis-more-info-summary">
+                        <span className="eltis-more-info-summary-main">
+                          <BookOpenCheck size={16} aria-hidden="true" />
+                          <span>{t("Mais informações")}</span>
+                        </span>
+                        <span className="eltis-more-info-summary-hint">
+                          {t(ans.correct ? "Ver passo a passo, regra e contexto" : "Explicação completa do erro")}
+                        </span>
+                      </summary>
+
+                      <div className="eltis-more-info-grid">
+                        {!ans.correct && (
+                          <section
+                            className="eltis-more-info-card is-wrong-analysis"
+                            aria-label={localizeAttribute("Por que sua resposta não funciona")}
+                          >
+                            <h3 className="eltis-more-info-heading">
+                              <AlertTriangle size={15} aria-hidden="true" />
+                              <span>{t("Por que sua resposta não funciona")}</span>
+                            </h3>
+                            <div className="eltis-choice-compare">
+                              <div className="eltis-choice-pill is-picked">
+                                <span>{t("Você marcou")}</span>
+                                <strong lang="en">{targetText(ans.selected || "—")}</strong>
+                              </div>
+                              <div className="eltis-choice-pill is-answer">
+                                <span>{t("Resposta certa")}</span>
+                                <strong lang="en">{targetText(item.answer)}</strong>
+                              </div>
+                            </div>
+                            <p lang={getSupportLocale()}>
+                              <PedagogicalText
+                                text={supportT(buildExamWrongChoiceAnalysisPt(item, ans.selected))}
+                                animated={false}
+                                defaultTone="trap"
+                              />
+                            </p>
+                            <div className="eltis-more-info-trap-callout" lang={getSupportLocale()}>
+                              <strong>{t("Armadilha frequente no ELTiS:")}</strong>{" "}
+                              <PedagogicalText text={supportT(item.trapPt)} animated={false} defaultTone="trap" />
+                            </div>
+                          </section>
+                        )}
+
+                        <section
+                          className="eltis-more-info-card is-solution"
+                          aria-label={localizeAttribute("Passo a passo da resolução")}
                         >
-                          <Bot size={14} aria-hidden="true" /> {t(`Discutir erro com ${persona.name}`)}
-                        </button>
+                          <h3 className="eltis-more-info-heading">
+                            <Compass size={15} aria-hidden="true" />
+                            <span>{t("Passo a passo da resolução")}</span>
+                          </h3>
+                          <p lang={getSupportLocale()}>
+                            <PedagogicalText text={supportT(item.explanationPt)} animated={false} />
+                          </p>
+                          <div className="eltis-feedback-evidence">
+                            <span>{t("Pista-chave:")}</span>
+                            <code lang="en" className="eltis-evidence-code">{targetText(item.evidenceCue)}</code>
+                          </div>
+                          <div className="eltis-more-info-strategy" lang={getSupportLocale()}>
+                            <strong>
+                              <Lightbulb size={14} aria-hidden="true" /> {t(strategyNudge.title)}
+                            </strong>
+                            <ol className="eltis-step-list">
+                              <li>
+                                <PedagogicalText text={supportT(strategyNudge.steps[0])} animated={false} maxHighlights={5} />
+                              </li>
+                              <li>
+                                <PedagogicalText text={supportT(strategyNudge.steps[1])} animated={false} maxHighlights={5} />
+                              </li>
+                            </ol>
+                          </div>
+                          {ans.correct && (
+                            <div className="eltis-more-info-trap-callout" lang={getSupportLocale()}>
+                              <strong>{t("Pegadinha que você evitou:")}</strong>{" "}
+                              <PedagogicalText text={supportT(item.trapPt)} animated={false} defaultTone="trap" />
+                            </div>
+                          )}
+                          {otherNotes.length > 0 && (
+                            <div className="eltis-other-distractors" lang={getSupportLocale()}>
+                              <strong>{t("Por que as outras alternativas também não servem:")}</strong>
+                              <ul>
+                                {otherNotes.map(([opt, note]) => (
+                                  <li key={opt}>
+                                    <strong lang="en">{targetText(opt)}:</strong> {supportT(note)}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </section>
+
+                        <section
+                          className="eltis-more-info-card is-context"
+                          aria-label={localizeAttribute("Contexto completo")}
+                        >
+                          <div className="eltis-more-info-context-head">
+                            <h3 className="eltis-more-info-heading">
+                              {item.transcript ? (
+                                <Headphones size={15} aria-hidden="true" />
+                              ) : (
+                                <FileText size={15} aria-hidden="true" />
+                              )}
+                              <span>
+                                {item.transcript
+                                  ? t("Contexto completo · Transcrição do áudio")
+                                  : item.passage
+                                    ? t("Contexto completo · Evidência no texto")
+                                    : t("Contexto completo · Frase correta")}
+                              </span>
+                            </h3>
+                            {item.section === "Listening" && (
+                              <button
+                                type="button"
+                                className="secondary-button eltis-inline-replay-btn"
+                                onClick={() => handleReviewReplayAudio(item)}
+                              >
+                                {isReplaying ? (
+                                  <>
+                                    <Pause size={14} aria-hidden="true" /> {t("Pausar áudio")}
+                                  </>
+                                ) : (
+                                  <>
+                                    <Play size={14} aria-hidden="true" /> {t("Ouvir novamente")}
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                          {item.transcript ? (
+                            <p className="eltis-context-excerpt" lang="en">
+                              {renderExamTextWithEvidence(item.transcript, item.evidenceCue)}
+                            </p>
+                          ) : item.passage ? (
+                            <p className="eltis-context-excerpt" lang="en">
+                              {renderExamPassageExcerpt(item.passage, item.evidenceCue)}
+                            </p>
+                          ) : (
+                            <p className="eltis-context-excerpt" lang="en">
+                              {renderExamCompletedPrompt(item.prompt, item.answer) ?? (
+                                <>
+                                  {targetText(item.prompt)}{" "}
+                                  <mark className="eltis-evidence-mark is-animated">{targetText(item.answer)}</mark>
+                                </>
+                              )}
+                            </p>
+                          )}
+                        </section>
+
+                        <div className="eltis-more-info-ask">
+                          <div className="eltis-more-info-ask-copy" lang={getSupportLocale()}>
+                            <strong>{t("Quer tirar uma dúvida sobre esta questão?")}</strong>
+                            <small>
+                              {supportT(
+                                ans.correct
+                                  ? `Peça para ${persona.article} ${persona.name} aprofundar a regra ou sugerir outra questão parecida.`
+                                  : `Peça para ${persona.article} ${persona.name} explicar o erro de outro jeito e mostrar a armadilha.`,
+                              )}
+                            </small>
+                          </div>
+                          <button
+                            type="button"
+                            className="eltis-pinky-cta"
+                            onClick={() =>
+                              onAskProfessor(
+                                ans.correct
+                                  ? `Na revisão do simulado eu acertei a questão "${item.prompt}" (${item.microSkill}) marcando "${ans.selected}". Pode reforçar a regra e dar outro exemplo parecido?`
+                                  : `No simulado eu errei a questão "${item.prompt}" (${item.microSkill}). Marquei "${ans.selected}" e a correta era "${item.answer}". Me explica passo a passo por que minha resposta não funciona?`,
+                                {
+                                  item,
+                                  selectedAnswer: ans.selected,
+                                  wasCorrect: ans.correct,
+                                  explanationMode: ans.correct ? "full" : "why_missed",
+                                  source: "exam-review",
+                                  activityLabel: examActivityLabel,
+                                },
+                              )
+                            }
+                          >
+                            <Bot size={17} aria-hidden="true" />
+                            <span>{t(askPinkyLabel)}</span>
+                          </button>
+                        </div>
                       </div>
-                    </>
-                  )}
-                </article>
-              );
-            })}
+                    </details>
+                  </article>
+                );
+              });
+            })()}
           </div>
         </details>
       </section>
@@ -426,13 +813,14 @@ export function EltisExamCenter({
     const itemEliminated = active.eliminated[item.id] ?? [];
     const hasPassage = Boolean(item.passage || item.dataTable);
 
-    function handleExamPlay() {
+    function handleExamPlay(retryCacheBust?: string) {
       setAudioError("");
-      if (audioStatus === "paused" && audioCtrl.current) {
+      setAudioTechnicalFailure(false);
+      if (!retryCacheBust && audioStatus === "paused" && audioCtrl.current) {
         audioCtrl.current.resume();
         return;
       }
-      if (audioStatus === "playing") {
+      if (!retryCacheBust && audioStatus === "playing") {
         audioCtrl.current?.pause();
         return;
       }
@@ -441,14 +829,44 @@ export function EltisExamCenter({
       stopReadAloud.current?.();
       setReadAloudPlaying(false);
 
-      const nextCounts = { ...active!.playCounts, [item!.id]: playsUsed + 1 };
-      onSaveActiveExam({ ...active!, playCounts: nextCounts, elapsedSec: elapsed });
-
       audioCtrl.current = playEltisStimulus(item!, {
         mascot,
         rate: 1,
+        cacheBust: retryCacheBust,
         onStatus: setAudioStatus,
-        onError: setAudioError,
+        onStarted: () => {
+          const nextCounts = { ...active!.playCounts, [item!.id]: playsUsed + 1 };
+          onSaveActiveExam({ ...active!, playCounts: nextCounts, elapsedSec: elapsed });
+        },
+        onError: (msg, meta) => {
+          setAudioError(msg);
+          if (meta?.technicalFailure) {
+            setAudioTechnicalFailure(true);
+          }
+        },
+      });
+    }
+
+    function markTechnicalFailureAndSkip() {
+      stopAllAudio();
+      const nextFailures = Array.from(new Set([...(active!.technicalFailures ?? []), item!.id]));
+      const updated: EltisActiveExam = {
+        ...active!,
+        technicalFailures: nextFailures,
+        elapsedSec: elapsed,
+      };
+      setAudioError("");
+      setAudioTechnicalFailure(false);
+      setSelected("");
+      if (active!.index + 1 >= active!.itemIds.length) {
+        const record = buildExamReport(eltisCoachBank, updated, elapsed);
+        onCompleteExam(record);
+        setViewReport(record);
+        return;
+      }
+      onSaveActiveExam({
+        ...updated,
+        index: active!.index + 1,
       });
     }
 
@@ -586,7 +1004,7 @@ export function EltisExamCenter({
                     type="button"
                     className="primary-button"
                     disabled={audioStatus !== "playing" && audioStatus !== "paused" && playsUsed >= maxPlays}
-                    onClick={handleExamPlay}
+                    onClick={() => handleExamPlay()}
                   >
                     {audioStatus === "playing" ? (
                       <>
@@ -604,9 +1022,27 @@ export function EltisExamCenter({
                   </button>
                 </div>
                 {audioError && (
-                  <p role="alert" className="eltis-inline-alert">
-                    {supportT(audioError)}
-                  </p>
+                  <div role="alert" className="eltis-inline-alert">
+                    <p>{supportT(audioError)}</p>
+                    {audioTechnicalFailure && (
+                      <div className="eltis-report-actions">
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() => handleExamPlay(String(Date.now()))}
+                        >
+                          <RotateCcw size={14} aria-hidden="true" /> {t("Tentar carregar novamente")}
+                        </button>
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={markTechnicalFailureAndSkip}
+                        >
+                          {t("Registrar falha técnica e pular questão")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -733,10 +1169,10 @@ export function EltisExamCenter({
 
       <div className="eltis-exam-options">
         <article className="eltis-exam-option-card is-recommended">
-          <span className="eltis-priority-chip">{t("ESTRUTURA COMPLETA")}</span>
-          <h2>{t("Simulado Completo ELTiS 2.0")}</h2>
+          <span className="eltis-priority-chip">{t("AVALIAÇÃO COMPLETA INTERNA")}</span>
+          <h2>{t("Simulado Completo Interno (50q)")}</h2>
           <p lang={getSupportLocale()}>
-            {supportT("50 questões operacionais (24 Listening + 26 Reading) com tabela de Ciências, textos acadêmicos e boletim completo.")}
+            {supportT("24 Listening + 26 Reading com seleção estratificada, áudios neurais de estúdio e relatório por competência. (A prova oficial ELTiS 2.0 é aplicada por organizações autorizadas: ~30–35 min Listening + ~45 min Reading.)")}
           </p>
           <div className="eltis-exam-facts">
             <span><strong>50</strong> {t("questões")}</span>
@@ -749,10 +1185,10 @@ export function EltisExamCenter({
         </article>
 
         <article className="eltis-exam-option-card">
-          <span className="eltis-priority-chip">{t("CHECK-UP RÁPIDO")}</span>
-          <h2>{t("Simulado Diagnóstico (24q)")}</h2>
+          <span className="eltis-priority-chip">{t("AVALIAÇÃO ABREVIADA INTERNA")}</span>
+          <h2>{t("Simulado Abreviado Interno (24q)")}</h2>
           <p lang={getSupportLocale()}>
-            {supportT("12 Listening + 12 Reading cobrindo todos os 6 eixos e partes da prova em metade do tempo.")}
+            {supportT("12 Listening + 12 Reading cobrindo todos os eixos e partes da prova com formulários variados a cada tentativa.")}
           </p>
           <div className="eltis-exam-facts">
             <span><strong>24</strong> {t("questões")}</span>

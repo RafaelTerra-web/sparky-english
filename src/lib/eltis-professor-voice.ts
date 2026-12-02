@@ -11,7 +11,6 @@ export type ProfessorSpeakOptions = {
   rate?: number;
   mascot?: "sparky" | "pinky";
   modelTier?: EltisTtsTier;
-  customApiKey?: string;
 };
 
 export type PreparedProfessorSpeech = {
@@ -199,12 +198,10 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
   const fetchAudioAsset = useCallback(
     async (
       text: string,
-      options: Required<Pick<ProfessorSpeakOptions, "lang" | "rate" | "mascot" | "modelTier">> & {
-        customApiKey?: string;
-      },
+      options: Required<Pick<ProfessorSpeakOptions, "lang" | "rate" | "mascot" | "modelTier">>,
       signal: AbortSignal,
     ): Promise<{ dataUri: string; model: string } | null> => {
-      const { lang, mascot, modelTier, customApiKey } = options;
+      const { lang, mascot, modelTier } = options;
       const cacheKey = `${modelTier}:${mascot}:${lang}:${text.slice(0, 120)}:${text.length}`;
       const cached = cacheRef.current.get(cacheKey);
       if (cached) return cached;
@@ -213,7 +210,7 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
         const res = await fetch("/api/eltis-tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, lang, mascot, modelTier, customApiKey }),
+          body: JSON.stringify({ text, lang, mascot, modelTier }),
           signal,
         });
         const data = (await res.json()) as {
@@ -297,8 +294,7 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
       const lang = options?.lang ?? "pt-BR";
       const rate = options?.rate ?? 1.0;
       const mascot = options?.mascot ?? "sparky";
-      const modelTier = options?.modelTier ?? "expressive";
-      const customApiKey = options?.customApiKey;
+      const modelTier = options?.modelTier ?? "fast";
 
       const preparation = ++preparationRef.current;
       abortControllerRef.current?.abort();
@@ -316,7 +312,7 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
 
       const asset = await fetchAudioAsset(
         text,
-        { lang, rate, mascot, modelTier, customApiKey },
+        { lang, rate, mascot, modelTier },
         controller.signal,
       );
       window.clearTimeout(timeoutId);

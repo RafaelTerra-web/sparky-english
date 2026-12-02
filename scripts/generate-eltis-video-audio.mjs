@@ -2,6 +2,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ELTIS_VIDEO_EPISODES } from "../src/lib/eltis-video-episodes.ts";
 import {
+  ELTIS_TTS_STUDIO_MODEL,
+  ELTIS_VOICE_CAST,
+} from "../src/lib/eltis-voice-policy.ts";
+import {
   extractPcm16FromGeminiAudio,
   masterStudioPcm16,
   pcm16ToWav,
@@ -15,14 +19,10 @@ const TIMINGS_JSON_PATH = join(OUT_DIR, "timings.json");
 const TIMINGS_TS_PATH = join(ROOT, "src", "lib", "eltis-video-timings.ts");
 const TARGET_RATE = 24000;
 const INTER_SCENE_GAP_SEC = 0.38;
-const VOICE_NAME = "Zephyr";
+const VOICE_NAME = ELTIS_VOICE_CAST.pinky.voiceName;
 const LANGUAGE_CODE = "pt-BR";
-const TTS_MODELS = [
-  "gemini-3.8-flash-tts",
-  "gemini-3.8-flash-lite-tts",
-  "gemini-2.5-pro-preview-tts",
-  "gemini-3.1-flash-tts-preview",
-];
+// Studio policy: video lessons ALWAYS use gemini-3.8-flash-tts (never silently downgrade).
+const TTS_MODELS = [ELTIS_TTS_STUDIO_MODEL];
 
 function loadEnvLocal() {
   const envPath = join(ROOT, ".env.local");

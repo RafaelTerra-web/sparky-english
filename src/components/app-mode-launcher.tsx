@@ -266,12 +266,12 @@ export function AppModeLauncher({
               <div>
                 <span className="mode-pill mode-pill--eltis">
                   <Target size={13} aria-hidden="true" />
-                  {t("RECOMENDADO · META NÍVEL 5")}
+                  {t(`PREPARAÇÃO · META NÍVEL ${eltisState.baseline.targetLevel}`)}
                 </span>
                 <h2>{t("Intensivo ELTiS 2.0")}</h2>
               </div>
               <span className="mode-score-badge">
-                {projected.projectedOverall} → <strong>704+</strong>
+                {projected.projectedOverall} → <strong>{eltisState.baseline.targetScore}+</strong>
               </span>
             </div>
 
@@ -282,23 +282,23 @@ export function AppModeLauncher({
                   <i />
                   <i />
                 </span>
-                <span className="mode-mini-url">ELTiS 2.0 · AFS Intercultura</span>
+                <span className="mode-mini-url">ELTiS 2.0 · Inglês Acadêmico</span>
                 <span className="mode-mini-status-chip">Nível {projected.projectedLevel}</span>
               </div>
 
               <div className="mode-mini-eltis-scale">
                 <div className="mode-mini-scale-head">
-                  <span>Nota atual: <strong>{projected.projectedOverall}</strong></span>
-                  <span>Meta Nível 5: <strong>704–800</strong></span>
+                  <span>Referência: <strong>{projected.projectedOverall}</strong></span>
+                  <span>Meta Nível {eltisState.baseline.targetLevel}: <strong>{eltisState.baseline.targetScore}–800</strong></span>
                 </div>
                 <div className="mode-mini-scale-track">
                   <div className="mode-mini-scale-fill" style={{ width: `${currentScalePos}%` }} />
-                  <span className="mode-mini-scale-target" style={{ left: `${level5Pos}%` }} title="Nível 5 (704)" />
+                  <span className="mode-mini-scale-target" style={{ left: `${level5Pos}%` }} title={`Nível ${eltisState.baseline.targetLevel} (${eltisState.baseline.targetScore})`} />
                 </div>
                 <div className="mode-mini-scale-levels">
                   <span>N1</span>
                   <span>N2</span>
-                  <span>N3 · 652</span>
+                  <span>N3 · 606</span>
                   <span>N4 · 670</span>
                   <span className="is-goal">N5 · 704★</span>
                 </div>
@@ -307,7 +307,7 @@ export function AppModeLauncher({
               <div className="mode-mini-axis-grid">
                 {MINI_AXIS_ORDER.map((axis) => {
                   const val = projected.axes[axis].projected;
-                  const isPriority = axis === "grammar" || axis === "inferential";
+                  const isPriority = projected.priorityAxes.slice(0, 2).includes(axis);
                   return (
                     <div key={axis} className={isPriority ? "mode-mini-axis is-priority" : "mode-mini-axis"}>
                       <div className="mode-mini-axis-top">
@@ -341,13 +341,17 @@ export function AppModeLauncher({
             <div className="mode-showcase-body">
               <p>
                 {t(
-                  "Preparação focada para ir de 652 (Nível 3) ao Nível 5 (704+) sem perder tempo com o que você já sabe.",
+                  "Preparação focada nas competências reais do ELTiS 2.0, com plano adaptativo e diagnóstico por habilidade.",
                 )}
               </p>
               <ul className="mode-showcase-bullets">
                 <li>
                   <Check size={16} aria-hidden="true" />
-                  <span>{t("Plano guiado atacando Gramática (621) e Entrelinhas (626)")}</span>
+                  <span>
+                    {t(
+                      `Plano adaptativo priorizando ${ELTIS_AXIS_META[projected.priorityAxes[0]].shortPt} e ${ELTIS_AXIS_META[projected.priorityAxes[1]].shortPt}`,
+                    )}
+                  </span>
                 </li>
                 <li>
                   <Check size={16} aria-hidden="true" />

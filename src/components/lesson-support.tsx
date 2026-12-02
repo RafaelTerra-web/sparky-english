@@ -8,8 +8,8 @@ import { supportT, supportTemplate, t, useSupportLanguage, useCurrentInterfaceLa
 import { vocabularyEntries } from "@/lib/language-policy";
 import { SpeechPractice } from "./speech-practice";
 
-export default function LessonSupport({ lesson, mascot = "sparky", userId, textOnly = false }:
-  { lesson: Lesson; mascot?: MascotId; userId?: string; textOnly?: boolean }) {
+export default function LessonSupport({ lesson, mascot = "sparky", userId, textOnly = false, preferErrorAnalysis = false }:
+  { lesson: Lesson; mascot?: MascotId; userId?: string; textOnly?: boolean; preferErrorAnalysis?: boolean }) {
   const language = useSupportLanguage();
   useCurrentInterfaceLanguage();
   const support = lesson.support ?? lesson.steps;
@@ -24,7 +24,7 @@ export default function LessonSupport({ lesson, mascot = "sparky", userId, textO
     updateWorkspace(userId, current => ({ ...current, writings: [...current.writings.filter(item => item.id !== "practice:" + lesson.id),
       { id: "practice:" + lesson.id, lessonId: lesson.id, text, createdAt: new Date().toISOString(), contentVersion }].slice(-100) }));
   }
-  return <div className="quick-support" data-lesson-support>
+  return <div id="lesson-support-guide" className="quick-support" data-lesson-support>
     {support.filter(step => step.kind === "teach" || step.kind === "vocabulary").map((step, i) =>
       <section key={i}><h3>{t(step.kind === "teach" ? "A ideia principal" : "Vocabulário")}</h3>
         {step.kind === "vocabulary" ? (() => {
@@ -47,11 +47,16 @@ export default function LessonSupport({ lesson, mascot = "sparky", userId, textO
       })()}
     </details>}
     {support.filter(step => step.kind === "dialogue" || step.kind === "error_analysis").map((step, i) =>
-      <details key={i}><summary>{t(step.kind === "dialogue" ? "Contexto completo" : "Entender o erro")}</summary>
+      <details key={i} open={preferErrorAnalysis && step.kind === "error_analysis"}><summary>{t(step.kind === "dialogue" ? "Contexto completo" : "Entender o erro")}</summary>
         <p lang={language}>{supportT(step.body)}</p>
         {step.english && <p lang="en" style={{ whiteSpace: "pre-line" }}>{step.english}</p>}
         {step.translation && <details><summary>{t("Ver tradução em português")}</summary><p lang="pt-BR" data-language-role="translation">{step.translation}</p></details>}
-        {step.contrasts?.map((item, n) => <p key={n} lang="en">{item.text}</p>)}
+        {step.contrasts && step.contrasts.length > 0 && <div className="eltis-lesson-contrasts">
+          {step.contrasts.map((item, n) => <div key={n} className={`eltis-lesson-contrast is-${item.tone}`}>
+            <span className="eltis-lesson-contrast-label">{t(item.label)}</span>
+            <p lang="en">{item.text}</p>
+          </div>)}
+        </div>}
       </details>)}
     {production && <details><summary>{t("Praticar com suas palavras")}</summary>
       <p lang={language}>{supportT(production.body)}</p>
