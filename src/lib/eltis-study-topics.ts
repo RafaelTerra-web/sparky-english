@@ -694,9 +694,16 @@ export const ELTIS_STUDY_TOPICS: EltisStudyTopic[] = [
     videoEpisodeId: "fn07-vocabulario-contexto",
     grammarTopicId: "hedging",
     sparkyLessonId: "b2-argumentacao-02",
-    guidedQuestionIds: ["ec-g-ev01", "ec-g-ev02", "ec-g-ev03"],
-    eltisQuestionIds: ["ec-study-r05", "ec-study-r06", "ec-r01", "ec-r25"],
-    questionIds: ["ec-g-ev01", "ec-g-ev02", "ec-g-ev03", "ec-study-r05", "ec-study-r06", "ec-r01", "ec-r25"],
+    guidedQuestionIds: [
+      "ec-g-ev01", "ec-g-ev02", "ec-g-ev03", "ec-reading-evidence-01", "ec-reading-evidence-02",
+    ],
+    eltisQuestionIds: [
+      "ec-study-r05", "ec-study-r06", "ec-r01", "ec-r25", "ec-reading-evidence-03", "ec-reading-evidence-04",
+    ],
+    questionIds: [
+      "ec-g-ev01", "ec-g-ev02", "ec-g-ev03", "ec-reading-evidence-01", "ec-reading-evidence-02",
+      "ec-study-r05", "ec-study-r06", "ec-r01", "ec-r25", "ec-reading-evidence-03", "ec-reading-evidence-04",
+    ],
     prerequisites: ["reading-basics", "connectors"],
   },
 

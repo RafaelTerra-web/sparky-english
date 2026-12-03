@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { hasCleanAudioReport } from "./eltis-audio-qa.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -34,6 +35,8 @@ function scriptDigest(script) {
 }
 
 const errors = [];
+const reviewFlags = [];
+const strict = process.argv.includes("--strict");
 
 if (!existsSync(MANIFEST_PATH)) {
   console.error("FAIL: src/lib/eltis-audio-manifest.json does not exist.");
@@ -69,7 +72,7 @@ for (const match of legacySrc.matchAll(/listen\("el-l\d+",\s*"([a-z0-9-]+)"/g)) 
 
 // 2b. Check 100% of ELTIS_STUDY_TOPICS example audioIds
 for (const topic of ELTIS_STUDY_TOPICS) {
-  for (const pt of topic.points) {
+  for (const pt of topic.points ?? []) {
     if (!pt.audioId || !assets[pt.audioId]) {
       errors.push(`Study topic ${topic.id} example missing manifest asset ${pt.audioId || "NONE"}`);
     }
@@ -113,6 +116,11 @@ for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
   if (entry.validationStatus !== "verified") {
     errors.push(`Asset ${id} validationStatus is "${entry.validationStatus}" (expected "verified")`);
   }
+  const report = entry.transcriptVerification;
+  if (report?.ok !== true || !hasCleanAudioReport(report)) {
+    const issue = hasCleanAudioReport(report) ? "verification did not pass" : report?.omissionsOrArtifacts || "missing audio quality report";
+    reviewFlags.push(`Asset ${id} requires audio review: ${issue}`);
+  }
   if (script.mode === "dialogue") {
     dialogueCount++;
     const distinctVoices = new Set(script.speakers.map((s) => s.voiceName));
@@ -128,7 +136,9 @@ for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
       errors.push(`Asset ${id} failed ffprobe decode check (dur=${dur})`);
     }
   }
-  verifiedCount++;
+  if (entry.validationStatus === "verified" && report?.ok === true && hasCleanAudioReport(report)) {
+    verifiedCount++;
+  }
   totalDurationSec += entry.durationSec || 0;
 }
 
@@ -139,11 +149,11 @@ const summary = {
   dialogueAssets: dialogueCount,
   totalDurationMinutes: Number((totalDurationSec / 60).toFixed(2)),
   modelPolicy: ELTIS_TTS_STUDIO_MODEL,
-  errorCount: errors.length,
+  reviewCount: reviewFlags.length,
+  errorCount: errors.length + (strict ? reviewFlags.length : 0),
 };
 
 console.log(JSON.stringify(summary, null, 2));
-if (errors.length > 0) {
-  for (const err of errors) console.error("ERROR:", err);
-  process.exit(1);
-}
+for (const flag of reviewFlags) console.error(strict ? "ERROR:" : "REVIEW:", flag);
+for (const err of errors) console.error("ERROR:", err);
+if (summary.errorCount > 0) process.exitCode = 1;

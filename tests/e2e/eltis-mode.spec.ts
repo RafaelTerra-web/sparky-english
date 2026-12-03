@@ -918,3 +918,29 @@ test("Drills level selector, Easy Reading Comprehension filter, and Structured L
   await simplePast.getByRole("button", { name: "Assistir videoaula deste tema" }).click();
   await expect(page.locator('[data-active-episode="fn01-simple-past"]')).toBeVisible();
 });
+
+test("academic inference practice launches an original passage and explains its text evidence", async ({ page }) => {
+  await setupBaseMocks(page, { eligible: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
+  await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
+  await page.getByRole("button", { name: "Aulas", exact: true }).filter({ visible: true }).click();
+  const evidence = page.locator('[data-study-topic="evidence"]');
+  await evidence.getByRole("button", { name: /2\. Fazer exercícios modelo ELTiS/ }).click();
+
+  const runner = page.locator(".eltis-drill-runner");
+  const inference = runner.getByText("Why does the principal propose another trial?", { exact: true });
+  for (let index = 0; index < 4; index++) {
+    await expect(runner.getByRole("radio").first()).toBeVisible();
+    if (await inference.isVisible()) break;
+    await runner.locator(".eltis-option-label").first().click();
+    await runner.getByRole("button", { name: "Verificar resposta" }).click();
+    await runner.getByRole("button", { name: "Próxima questão" }).click();
+  }
+  await expect(inference).toBeVisible();
+  await expect(runner.locator(".eltis-passage-pane")).toContainText("construction fence");
+  await runner.getByText("To find out whether the sign helps without staff assistance", { exact: true }).click();
+  await runner.getByRole("button", { name: "Verificar resposta" }).click();
+  await expect(runner.getByRole("status")).toContainText("Resposta certa!");
+  await expect(runner).toContainText("Repetir o teste sem esse apoio ajuda a isolar o efeito da placa.");
+});
