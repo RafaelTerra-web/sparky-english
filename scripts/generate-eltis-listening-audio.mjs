@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { hasCleanAudioReport } from "./eltis-audio-qa.mjs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { ELTIS_LISTENING_SCRIPTS } from "../src/lib/eltis-listening-scripts.ts";
@@ -234,7 +235,7 @@ async function verifyAudioMultimodal(apiKey, mp3Path, script) {
           parts: [
             { inlineData: { mimeType: "audio/mpeg", data: bytes.toString("base64") } },
             {
-              text: `Transcribe this English classroom audio verbatim (spell out numbers and percentages as English words, e.g. forty percent, forty-five dollars) and evaluate voice quality. Return ONLY JSON:
+              text: `Transcribe this English classroom audio verbatim (spell out numbers and percentages as English words, e.g. forty percent, forty-five dollars) and evaluate voice quality. Check the final words and all speaker turns for cutoffs, omissions, or artifacts even if the rest is clear. For omissionsOrArtifacts, use "none" only if no issue was detected. Return ONLY JSON:
 {
   "transcript": "verbatim transcription",
   "speakerCount": <integer number of distinct voices>,
@@ -264,6 +265,7 @@ async function verifyAudioMultimodal(apiKey, mp3Path, script) {
         : Number(parsed.speakerCount) >= 2;
     const ok =
       overlap >= 0.85 &&
+      hasCleanAudioReport(parsed) &&
       speakersOk &&
       parsed.spokenLabelsOrInstructions === false &&
       parsed.voiceNaturalness !== "robotic" &&
@@ -276,7 +278,7 @@ async function verifyAudioMultimodal(apiKey, mp3Path, script) {
       voiceNaturalness: String(parsed.voiceNaturalness || "unknown"),
       voicesEqualQuality: Boolean(parsed.voicesEqualQuality),
       spokenLabelsOrInstructions: Boolean(parsed.spokenLabelsOrInstructions),
-      omissionsOrArtifacts: String(parsed.omissionsOrArtifacts || "none"),
+      omissionsOrArtifacts: String(parsed.omissionsOrArtifacts || "missing audio quality report"),
     };
   } catch {
     return { ok: false, reason: "verify_parse_error" };
@@ -322,15 +324,21 @@ async function main() {
   let generated = 0;
   let skipped = 0;
   let regeneratedAfterQa = 0;
+  const rejected = [];
   let totalInputTokens = 0;
   let totalAudioOutputTokens = 0;
 
   for (const script of scripts) {
     const sHash = scriptDigest(script);
     const shortHash = sHash.slice(0, 8);
-    const fileName = `${script.id}-${shortHash}.mp3`;
-    const filePath = join(V3_DIR, fileName);
     const existing = manifest.assets[script.id];
+    const assetPrefix = `${script.id}-${shortHash}`;
+    const currentName = `${assetPrefix}-${existing?.fileSha256?.slice(0, 8)}.mp3`;
+    const legacyName = `${assetPrefix}.mp3`;
+    const matchesKnownPath = [currentName, legacyName].some(
+      (name) => existing?.file === `public/audio/exams/v3/${name}`,
+    );
+    const currentPath = matchesKnownPath ? join(ROOT, existing.file) : null;
 
     if (
       !force &&
@@ -338,60 +346,77 @@ async function main() {
       existing.scriptSha256 === sHash &&
       existing.model === ELTIS_TTS_STUDIO_MODEL &&
       existing.validationStatus === "verified" &&
-      existsSync(filePath) &&
-      sha256Hex(readFileSync(filePath)) === existing.fileSha256
+      existing.transcriptVerification?.ok === true &&
+      hasCleanAudioReport(existing.transcriptVerification) &&
+      currentPath &&
+      existsSync(currentPath) &&
+      sha256Hex(readFileSync(currentPath)) === existing.fileSha256
     ) {
       skipped++;
       console.log(`[skip] ${script.id} (${existing.durationSec}s, verified)`);
       continue;
     }
 
-    let finalEntry = null;
-    for (let qaAttempt = 1; qaAttempt <= 2; qaAttempt++) {
-      console.log(`[gen ${qaAttempt}/2] ${script.id} (${script.mode}, speakers=${script.speakers.map((s) => `${s.speaker}:${s.voiceName}`).join(",")})...`);
-      const { wav, generationMethod, usage } = await synthesizeWithGemini38(apiKey, script);
-      totalInputTokens += Number(usage.promptTokenCount || 0);
-      totalAudioOutputTokens += Number(usage.candidatesTokenCount || 0);
+    // Stage candidates on the same filesystem. Do not replace an existing
+    // recording or its manifest entry if both verification attempts fail.
+    const tempDir = mkdtempSync(join(V3_DIR, ".qa-"));
+    const candidatePath = join(tempDir, "candidate.mp3");
+    try {
+      let accepted = false;
+      for (let qaAttempt = 1; qaAttempt <= 2; qaAttempt++) {
+        console.log(`[gen ${qaAttempt}/2] ${script.id} (${script.mode}, speakers=${script.speakers.map((s) => `${s.speaker}:${s.voiceName}`).join(",")})...`);
+        const { wav, generationMethod, usage } = await synthesizeWithGemini38(apiKey, script);
+        totalInputTokens += Number(usage.promptTokenCount || 0);
+        totalAudioOutputTokens += Number(usage.candidatesTokenCount || 0);
 
-      encodeMasteredMp3(wav, filePath);
-      const probed = probeAudio(filePath);
-      const fileSha256 = sha256Hex(readFileSync(filePath));
-      const qa = await verifyAudioMultimodal(apiKey, filePath, script);
+        encodeMasteredMp3(wav, candidatePath);
+        const probed = probeAudio(candidatePath);
+        const qa = await verifyAudioMultimodal(apiKey, candidatePath, script);
 
-      console.log(
-        `  -> dur=${probed.durationSec}s | mean=${probed.meanVolumeDb}dB | max=${probed.maxVolumeDb}dB | qa.ok=${qa.ok} | overlap=${qa.wordOverlap} | speakers=${qa.speakerCount}/${script.speakers.length} | nat=${qa.voiceNaturalness}`,
-      );
+        console.log(
+          `  -> dur=${probed.durationSec}s | mean=${probed.meanVolumeDb}dB | max=${probed.maxVolumeDb}dB | qa.ok=${qa.ok} | overlap=${qa.wordOverlap} | speakers=${qa.speakerCount}/${script.speakers.length} | nat=${qa.voiceNaturalness}`,
+        );
 
-      finalEntry = {
-        id: script.id,
-        part: script.part,
-        mode: script.mode,
-        file: `public/audio/exams/v3/${fileName}`,
-        url: `/audio/exams/v3/${fileName}`,
-        model: ELTIS_TTS_STUDIO_MODEL,
-        generationMethod,
-        speakers: script.speakers,
-        language: "en-US",
-        scriptSha256: sHash,
-        fileSha256,
-        version: 3,
-        stylePromptVersion: ELTIS_AUDIO_STYLE_VERSION,
-        ...probed,
-        generatedAt: new Date().toISOString(),
-        validationStatus: qa.ok ? "verified" : "needs_review",
-        transcriptVerification: qa,
-      };
+        if (!qa.ok) {
+          const reason = qa.reason || qa.omissionsOrArtifacts || "unknown QA failure";
+          console.warn(`  [QA rejected] ${script.id}: ${reason}`);
+          if (qaAttempt === 1) regeneratedAfterQa++;
+          continue;
+        }
 
-      if (qa.ok) break;
-      if (qaAttempt < 2) {
-        regeneratedAfterQa++;
-        console.log(`  [retry QA] ${script.id} did not pass QA on attempt 1; regenerating...`);
+        // A different byte stream gets a different URL so clients cannot replay
+        // a cached copy of the old recording after regeneration.
+        const fileSha256 = sha256Hex(readFileSync(candidatePath));
+        const fileName = `${assetPrefix}-${fileSha256.slice(0, 8)}.mp3`;
+        renameSync(candidatePath, join(V3_DIR, fileName));
+        manifest.assets[script.id] = {
+          id: script.id,
+          part: script.part,
+          mode: script.mode,
+          file: `public/audio/exams/v3/${fileName}`,
+          url: `/audio/exams/v3/${fileName}`,
+          model: ELTIS_TTS_STUDIO_MODEL,
+          generationMethod,
+          speakers: script.speakers,
+          language: "en-US",
+          scriptSha256: sHash,
+          fileSha256,
+          version: 3,
+          stylePromptVersion: ELTIS_AUDIO_STYLE_VERSION,
+          ...probed,
+          generatedAt: new Date().toISOString(),
+          validationStatus: "verified",
+          transcriptVerification: qa,
+        };
+        saveManifest(manifest);
+        generated++;
+        accepted = true;
+        break;
       }
+      if (!accepted) rejected.push(script.id);
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
     }
-
-    manifest.assets[script.id] = finalEntry;
-    saveManifest(manifest);
-    generated++;
   }
 
   const estCostUsd = (totalInputTokens / 1e6) * 1.0 + (totalAudioOutputTokens / 1e6) * 9.0;
@@ -401,6 +426,7 @@ async function main() {
         totalScripts: scripts.length,
         generated,
         skipped,
+        rejected,
         regeneratedAfterQa,
         totalInputTokens,
         totalAudioOutputTokens,
@@ -410,6 +436,7 @@ async function main() {
       2,
     ),
   );
+  if (rejected.length > 0) process.exitCode = 1;
 }
 
 main().catch((err) => {
