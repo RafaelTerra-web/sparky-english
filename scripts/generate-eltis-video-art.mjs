@@ -203,14 +203,14 @@ const ILLUSTRATION_SPECS = [
     outPath: join(ILLUSTRATION_DIR, "ep03-dialogues.png"),
     aspectRatio: "16:9",
     prompt:
-      "Widescreen 16:9 dark-studio editorial illustration on deep indigo-plum background (#0d1222): two expressive high-school students having an engaged conversation near twilight school lockers and a warm science lab bench, luminous amber-gold soundwave arcs connecting them with a subtle glowing spark of insight in the air. Warm editorial rim lighting. Strictly zero text, zero speech-bubble letters, zero numbers.",
+      "Widescreen 16:9 vibrant warm-lit editorial illustration of a sunny late-afternoon American high-school hallway with warm honey-amber sunlight streaming through tall windows: two cheerful, expressive high-school students talking near bright sky-blue lockers and a science display table, with glowing golden-amber acoustic wave ribbons curving between them. Rich bright daylight palette, crisp cel-shaded editorial art, clearly readable even as a small thumbnail. Strictly zero text, zero letters, zero numbers.",
   },
   {
     name: "ep04-grammar",
     outPath: join(ILLUSTRATION_DIR, "ep04-grammar.png"),
     aspectRatio: "16:9",
     prompt:
-      "Widescreen 16:9 dark-studio editorial illustration on deep indigo-plum background (#0f1126): architectural precision studio scene showing luminous interlocking crystal-violet and coral-pink translucent puzzle bridges snapping smoothly into alignment above an open bound notebook on a dark oak surface. Clean minimalist geometric depth. Strictly zero text, zero letters, zero numbers.",
+      "Widescreen 16:9 vibrant luminous editorial illustration in a bright twilight-violet studio bathed in glowing lavender, coral-pink, and sky-blue light: gleaming translucent crystal puzzle bridges snapping smoothly into alignment over a brightly lit cream open notebook and brass fountain pen on a warm walnut desk. Rich high-contrast luminous colors, clearly visible even at small thumbnail scale. Strictly zero text, zero letters, zero numbers.",
   },
   {
     name: "ep05-reading-tables",
@@ -226,6 +226,62 @@ const ILLUSTRATION_SPECS = [
     prompt:
       "Widescreen 16:9 dark-studio editorial illustration on deep twilight indigo background (#121024): a serene high-school exam desk viewed at a gentle isometric angle with a glowing minimalist glass hourglass timer, a crisp wooden pencil, smooth translucent glowing checkmark tokens, and warm coral-rose dawn light entering through a tall arched classroom window. Strictly zero text, zero letters, zero numbers.",
   },
+  {
+    name: "fn01-simple-past",
+    outPath: join(ILLUSTRATION_DIR, "fn01-simple-past.png"),
+    aspectRatio: "16:9",
+    prompt:
+      "Widescreen 16:9 bright sunlit editorial illustration in clean modern cel-shaded style: a warm wooden high-school study desk by a sunny blue-sky window featuring a vintage brass pocket clock, a glowing sky-blue ribbon timeline connecting polaroid-style blank memory cards, an open cream journal, and a bright ceramic mug. Vibrant azure, warm cream, and golden sunlight palette, clearly legible at small thumbnail scale. Strictly zero text, zero letters, zero numbers.",
+  },
+  {
+    name: "fn02-present",
+    outPath: join(ILLUSTRATION_DIR, "fn02-present.png"),
+    aspectRatio: "16:9",
+    prompt:
+      "Widescreen 16:9 bright sunlit editorial illustration in crisp cel-shaded style: a lively modern high-school science and library window view showing an emerald-green split scene of daily school routine (a sunlit library arch, neat stack of colorful books, glowing desk lamp) alongside a sparkling motion scene of students building a miniature solar-powered car on a bright workbench. Vibrant emerald, sky-blue, and warm sunlight tones. Strictly zero text, zero letters, zero numbers.",
+  },
+  {
+    name: "fn03-present-perfect",
+    outPath: join(ILLUSTRATION_DIR, "fn03-present-perfect.png"),
+    aspectRatio: "16:9",
+    prompt:
+      "Widescreen 16:9 bright luminous editorial illustration in crisp cel-shaded style: a glowing coral-rose and magenta crystal bridge gracefully arching from a warm amber sunset horizon on the left into a bright sunlit modern high-school campus with shimmering solar panels on the right, symbolizing past actions connected to today. High-brightness vibrant colors, clearly visible as a small thumbnail. Strictly zero text, zero letters, zero numbers.",
+  },
+  {
+    name: "fn04-connectors",
+    outPath: join(ILLUSTRATION_DIR, "fn04-connectors.png"),
+    aspectRatio: "16:9",
+    prompt:
+      "Widescreen 16:9 bright vibrant editorial illustration in crisp cel-shaded style: colorful glowing translucent violet, cyan, coral, and gold modular geometric railway switches and glowing interlocking ribbons smoothly connecting floating notebook pages in a bright airy modern design studio. Luminous vivid colors with bright backdrop clarity at thumbnail size. Strictly zero text, zero letters, zero numbers.",
+  },
+  {
+    name: "fn05-reading-basics",
+    outPath: join(ILLUSTRATION_DIR, "fn05-reading-basics.png"),
+    aspectRatio: "16:9",
+    prompt:
+      "Widescreen 16:9 bright sunlit editorial illustration in crisp cel-shaded style: an inviting cozy high-school library table illuminated by golden morning sunlight, featuring a large open illustrated book, a gleaming golden-amber magnifying glass casting a warm spotlight beam onto colorful blank highlighter ribbons, pastel sticky notes, and a small potted plant. Warm amber, cream, and sky-blue palette. Strictly zero text, zero letters, zero numbers.",
+  },
+  {
+    name: "fn06-past-conditionals",
+    outPath: join(ILLUSTRATION_DIR, "fn06-past-conditionals.png"),
+    aspectRatio: "16:9",
+    prompt:
+      "Widescreen 16:9 bright luminous editorial illustration in crisp cel-shaded style: a vibrant futuristic classroom observatory showing a glowing purple and cyan glass hourglass alongside two luminous branching stepping-stone paths curving through warm golden clouds toward a bright science dome, representing past timelines and possibilities. Bright vivid lavender, cyan, and warm cream lighting. Strictly zero text, zero letters, zero numbers.",
+  },
+  {
+    name: "fn07-vocab-context",
+    outPath: join(ILLUSTRATION_DIR, "fn07-vocab-context.png"),
+    aspectRatio: "16:9",
+    prompt:
+      "Widescreen 16:9 bright sunlit editorial illustration in crisp cel-shaded style: a bright coastal biology and history field desk with an open botanical sketch notebook, a glowing teal-turquoise crystal prism refracting colorful light beams across miniature glass terrariums, a brass compass, and watercolor swatches in warm studio daylight. Vivid teal, turquoise, and sunny cream palette. Strictly zero text, zero letters, zero numbers.",
+  },
+  {
+    name: "fn08-listening-basics",
+    outPath: join(ILLUSTRATION_DIR, "fn08-listening-basics.png"),
+    aspectRatio: "16:9",
+    prompt:
+      "Widescreen 16:9 bright vibrant editorial illustration in crisp cel-shaded style: sleek coral-rose over-ear studio headphones resting on a bright modern classroom desk bathed in warm sunrise light, with crisp glowing rose, sky-blue, and golden soundwave rings radiating gently across a sunny chalkboard and colorful lab glassware. High-brightness inviting editorial art. Strictly zero text, zero letters, zero numbers.",
+  },
 ];
 
 async function main() {
@@ -233,6 +289,14 @@ async function main() {
   const force = args.includes("--force");
   const onlyIdx = args.indexOf("--only");
   const onlyTarget = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
+  const onlySet = onlyTarget
+    ? new Set(
+        onlyTarget
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      )
+    : null;
 
   const { apiKey, provider } = getConfig();
   if (!existsSync(PINKY_REF_PATH)) {
@@ -240,8 +304,8 @@ async function main() {
   }
 
   const allJobs = [...SPRITE_SPECS, ...ILLUSTRATION_SPECS];
-  const jobs = onlyTarget
-    ? allJobs.filter((job) => job.name === onlyTarget)
+  const jobs = onlySet
+    ? allJobs.filter((job) => onlySet.has(job.name))
     : allJobs;
 
   if (jobs.length === 0) {

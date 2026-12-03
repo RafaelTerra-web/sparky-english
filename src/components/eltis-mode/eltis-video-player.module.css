@@ -448,6 +448,56 @@
   align-items: center;
 }
 
+.trackTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+
+.trackTabBtn {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.trackTabBtn strong {
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: inherit;
+}
+
+.trackTabBtn span {
+  font-size: 11px;
+  line-height: 1.2;
+  opacity: 0.85;
+}
+
+.trackTabBtn:hover {
+  color: var(--foreground);
+}
+
+.trackTabBtnActive {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow-color) 28%, transparent);
+}
+
+.trackTabBtnActive strong {
+  color: var(--accent);
+}
+
 .playlistPanel {
   display: grid;
   gap: 12px;
@@ -526,7 +576,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 8px;
   overflow: hidden;
-  background: #0d1222;
+  background: #1e293b;
 }
 
 .playlistThumbWrap img {
@@ -534,6 +584,19 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.playlistThumbFallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
 }
 
 .playlistBody {

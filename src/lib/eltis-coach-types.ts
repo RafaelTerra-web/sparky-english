@@ -19,6 +19,38 @@ export type EltisTab = "dashboard" | "lessons" | "drills" | "exam" | "strategy" 
 
 export type EltisExamAudioId = string;
 
+/**
+ * 1 = Base / Introdutório (fundamentos de inglês, frases diretas)
+ * 2 = Fácil / Interpretação Literal (consolidação guiada)
+ * 3 = ELTiS Intermediário
+ * 4 = ELTiS Forte (Nível 4)
+ * 5 = ELTiS Desafio (Nível 5)
+ */
+export type EltisDifficulty = 1 | 2 | 3 | 4 | 5;
+
+export type EltisVideoTrack = "english_foundations" | "exam_strategy";
+
+export type EltisDrillLevelMode = "easy" | "progressive" | "exam";
+
+export type EltisDrillLaunchRequest = {
+  labelPt?: string;
+  levelMode?: EltisDrillLevelMode;
+  questionIds?: string[];
+  axis?: EltisDiagnosticAxis;
+  topicId?: string;
+  videoEpisodeId?: string;
+};
+
+export type EltisActiveStudyContext = {
+  kind: "video" | "topic";
+  id: string;
+  title: string;
+  summaryPt?: string;
+  keyPoints?: string[];
+  grammarTopicId?: string;
+  studyTopicId?: string;
+};
+
 export type EltisDataTable = {
   caption: string;
   headers: string[];
@@ -32,7 +64,7 @@ export type EltisCoachItem = {
   partLabel: string;
   microSkill: string;
   targetSec: number;
-  difficulty: 3 | 4 | 5;
+  difficulty: EltisDifficulty;
   axes: EltisDiagnosticAxis[];
   prompt: string;
   options: [string, string, string, string];
@@ -50,6 +82,7 @@ export type EltisCoachItem = {
   dataTable?: EltisDataTable;
   pool?: "training" | "diagnostic" | "exam" | "transfer";
   transferPairId?: string;
+  topicId?: string;
   distractorNotesPt?: Record<string, string>;
   grammarTags?: string[];
   vocabTags?: string[];
@@ -161,6 +194,7 @@ export type EltisCoachState = {
   activeExam: EltisActiveExam | null;
   professorPrefs: EltisProfessorPrefs;
   watchedVideos: string[];
+  completedTopics?: string[];
 };
 
 export type EltisStartupPref = {
@@ -172,4 +206,98 @@ export type EltisCuratedLessonLink = {
   lessonId: string;
   axis: EltisDiagnosticAxis;
   focusPt: string;
+};
+
+export type EltisVideoSceneDef = {
+  id: string;
+  label: string;
+  subtitle: string;
+  narrationPt: string;
+  defaultDurationSec: number;
+};
+
+export type EltisVideoScene = EltisVideoSceneDef & {
+  startSec: number;
+  endSec: number;
+};
+
+export type EltisVideoPracticeCta =
+  | { label: string; kind: "optimal" }
+  | { label: string; kind: "axis"; axis: EltisDiagnosticAxis; levelMode?: EltisDrillLevelMode }
+  | { label: string; kind: "topic"; topicId: string; levelMode?: EltisDrillLevelMode }
+  | { label: string; kind: "launch"; request: EltisDrillLaunchRequest }
+  | { label: string; kind: "exam"; examMode: EltisExamMode };
+
+export type EltisVideoMetadata = {
+  track?: EltisVideoTrack;
+  studyTopicId?: string;
+  grammarTopicId?: string;
+  sparkyLessonId?: string;
+  guidedQuestionIds?: string[];
+  eltisQuestionIds?: string[];
+};
+
+export type EltisVideoEpisode = EltisVideoMetadata & {
+  id: string;
+  number: string;
+  tag: string;
+  title: string;
+  summary: string;
+  takeaway: string;
+  accent: string;
+  illustration: string;
+  audioSrc: string;
+  durationSec: number;
+  scenes: EltisVideoScene[];
+  practiceCta: EltisVideoPracticeCta;
+};
+
+export type EltisStudyTrack = EltisCoachItem["section"];
+
+export type EltisStudyPoint = {
+  audioId: string;
+  example: string;
+  explanation: string;
+};
+
+export type EltisStudySection = {
+  id: string;
+  headingPt: string;
+  bodyPt: string;
+  formulaEn?: string;
+  tipPt?: string;
+};
+
+export type EltisStudyExample = {
+  audioId?: string;
+  sentenceEn: string;
+  translationPt: string;
+  breakdownPt: string;
+  contrastEn?: string;
+};
+
+export type EltisStudyTrap = {
+  wrongEn: string;
+  rightEn: string;
+  whyPt: string;
+};
+
+export type EltisStudyTopic = {
+  id: string;
+  track: EltisStudyTrack;
+  title: string;
+  subtitlePt?: string;
+  levelRange?: string;
+  summaryPt?: string;
+  sections?: EltisStudySection[];
+  examples?: EltisStudyExample[];
+  ptBrTraps?: EltisStudyTrap[];
+  points?: EltisStudyPoint[];
+  videoEpisodeId?: string;
+  grammarTopicId?: string;
+  sparkyLessonId?: string;
+  guidedQuestionIds?: string[];
+  eltisQuestionIds?: string[];
+  questionIds: string[];
+  prerequisites?: string[];
 };

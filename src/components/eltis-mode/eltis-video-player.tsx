@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  BookOpen,
   Captions,
   Check,
   Maximize2,
@@ -14,13 +15,22 @@ import {
   RotateCw,
   SkipBack,
   SkipForward,
+  Sparkles,
+  Target,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { getSupportLocale, localizeAttribute, supportT, t } from "@/lib/interface-language";
-import type { EltisDiagnosticAxis } from "@/lib/eltis-coach-types";
+import type { Lesson } from "@/lib/curriculum";
+import type {
+  EltisActiveStudyContext,
+  EltisVideoTrack,
+} from "@/lib/eltis-coach-types";
+import type { EltisAskProfessorOverride } from "@/lib/eltis-gemini-shared";
 import {
   ELTIS_VIDEO_EPISODES,
+  getEpisodeById,
+  getEpisodesByTrack,
   getEpisodeSceneAtTime,
   type EltisVideoEpisode,
   type EltisVideoPracticeCta,
@@ -31,6 +41,23 @@ import { EltisVideoCanvas } from "./eltis-video-canvas";
 import styles from "./eltis-video-player.module.css";
 
 const SPEEDS = [0.85, 1, 1.15, 1.25] as const;
+
+const VIDEO_TRACKS: ReadonlyArray<{
+  id: EltisVideoTrack;
+  label: string;
+  subtitle: string;
+}> = [
+  {
+    id: "english_foundations",
+    label: "Aulas de Inglês",
+    subtitle: "Aprenda antes de praticar",
+  },
+  {
+    id: "exam_strategy",
+    label: "Estratégia ELTiS 2.0",
+    subtitle: "Tática da prova oficial",
+  },
+];
 
 function formatClock(sec: number): string {
   const safe = Math.max(0, Math.floor(sec));
@@ -56,6 +83,34 @@ function syntheticLipFrame(timeSec: number): { mouth: MouthFrame; energy: number
   return { mouth: "small", energy };
 }
 
+function cancelWebSpeech(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.speechSynthesis?.cancel();
+  } catch {
+    // Ignore environments without speech synthesis
+  }
+}
+
+function speakPtBrFallback(text: string, rate: number): void {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "pt-BR";
+    utterance.rate = Math.max(0.75, Math.min(1.4, rate));
+    const voices = synth.getVoices?.() ?? [];
+    const ptVoice =
+      voices.find((v) => v.lang.toLowerCase().startsWith("pt-br")) ??
+      voices.find((v) => v.lang.toLowerCase().startsWith("pt"));
+    if (ptVoice) utterance.voice = ptVoice;
+    synth.speak(utterance);
+  } catch {
+    // Silent fallback when browser blocks synthesis
+  }
+}
+
 function EltisEpisodeStage({
   episode,
   nextEpisode,
@@ -71,6 +126,7 @@ function EltisEpisodeStage({
   onSelectEpisode,
   onLaunchCta,
   onAskAboutEpisode,
+  onOpenStudyTopic,
 }: {
   episode: EltisVideoEpisode;
   nextEpisode: EltisVideoEpisode | null;
@@ -86,6 +142,7 @@ function EltisEpisodeStage({
   onSelectEpisode: (episodeId: string, autoplay?: boolean) => void;
   onLaunchCta: (cta: EltisVideoPracticeCta) => void;
   onAskAboutEpisode: (episode: EltisVideoEpisode) => void;
+  onOpenStudyTopic?: (topicId: string) => void;
 }) {
   const stageCardRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -97,6 +154,7 @@ function EltisEpisodeStage({
   const watchedSentRef = useRef(watched);
   const synthTimeRef = useRef(0);
   const didAutoPlayRef = useRef(false);
+  const lastSpokenSceneRef = useRef<string | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [syntheticMode, setSyntheticMode] = useState(false);
@@ -114,6 +172,13 @@ function EltisEpisodeStage({
 
   const { scene, sceneIndex, sceneProgress } = getEpisodeSceneAtTime(episode, currentTime);
 
+  const hasDualCtas =
+    Boolean(episode.guidedQuestionIds && episode.guidedQuestionIds.length > 0) &&
+    Boolean(episode.eltisQuestionIds && episode.eltisQuestionIds.length > 0);
+  const showLegacyExamCta =
+    (episode.track ?? "exam_strategy") === "exam_strategy" &&
+    episode.practiceCta.kind !== "launch";
+
   const reportWatchedIfNeeded = useCallback(
     (timeValue: number) => {
       if (watchedSentRef.current) return;
@@ -126,6 +191,8 @@ function EltisEpisodeStage({
   );
 
   const handleEpisodeEnded = useCallback(() => {
+    cancelWebSpeech();
+    lastSpokenSceneRef.current = null;
     setIsPlaying(false);
     setSyntheticMode(false);
     setMouth("closed");
@@ -149,7 +216,9 @@ function EltisEpisodeStage({
       }
       return;
     }
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     try {
       const ctx = new AudioCtx();
@@ -177,6 +246,7 @@ function EltisEpisodeStage({
     if (restartFromStart) {
       synthTimeRef.current = 0;
       setCurrentTime(0);
+      lastSpokenSceneRef.current = null;
     } else {
       synthTimeRef.current = currentTime;
     }
@@ -208,6 +278,8 @@ function EltisEpisodeStage({
     if (audio && !audio.paused) {
       audio.pause();
     }
+    cancelWebSpeech();
+    lastSpokenSceneRef.current = null;
     setIsPlaying(false);
     setSyntheticMode(false);
     setMouth("closed");
@@ -225,6 +297,10 @@ function EltisEpisodeStage({
       setNextUpCountdown(null);
       synthTimeRef.current = clamped;
       setCurrentTime(clamped);
+      lastSpokenSceneRef.current = null;
+      if (syntheticMode) {
+        cancelWebSpeech();
+      }
       const audio = audioRef.current;
       if (audio && !audioFailedRef.current) {
         try {
@@ -235,8 +311,22 @@ function EltisEpisodeStage({
       }
       reportWatchedIfNeeded(clamped);
     },
-    [effectiveDuration, reportWatchedIfNeeded],
+    [effectiveDuration, reportWatchedIfNeeded, syntheticMode],
   );
+
+  // Web Speech pt-BR narration fallback whenever studio audio fails so lessons are never mute
+  useEffect(() => {
+    if (!isPlaying || !syntheticMode || muted) {
+      if (syntheticMode) {
+        cancelWebSpeech();
+        lastSpokenSceneRef.current = null;
+      }
+      return;
+    }
+    if (lastSpokenSceneRef.current === scene.id) return;
+    lastSpokenSceneRef.current = scene.id;
+    speakPtBrFallback(scene.narrationPt, speed);
+  }, [isPlaying, muted, scene.id, scene.narrationPt, speed, syntheticMode]);
 
   // Apply playbackRate & mute changes onto active <audio>
   useEffect(() => {
@@ -336,9 +426,10 @@ function EltisEpisodeStage({
     return () => window.clearTimeout(timer);
   }, [nextEpisode, nextUpCountdown, onSelectEpisode]);
 
-  // Clean up Web Audio node on unmount
+  // Clean up Web Audio node & speech fallback on unmount
   useEffect(() => {
     return () => {
+      cancelWebSpeech();
       if (audioCtxRef.current) {
         void audioCtxRef.current.close().catch(() => undefined);
       }
@@ -427,6 +518,9 @@ function EltisEpisodeStage({
           }}
           onError={() => {
             audioFailedRef.current = true;
+            if (isPlaying) {
+              setSyntheticMode(true);
+            }
           }}
           onEnded={handleEpisodeEnded}
         />
@@ -645,13 +739,77 @@ function EltisEpisodeStage({
           <p lang={getSupportLocale()}>{supportT(episode.takeaway)}</p>
         </div>
         <div className={styles.actionStripBtns}>
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => onLaunchCta(episode.practiceCta)}
-          >
-            {t(episode.practiceCta.label)} <ArrowRight size={16} aria-hidden="true" />
-          </button>
+          {hasDualCtas ? (
+            <>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() =>
+                  onLaunchCta({
+                    label: `Praticar fácil · ${episode.title}`,
+                    kind: "launch",
+                    request: {
+                      labelPt: `Fácil · ${episode.title}`,
+                      levelMode: "easy",
+                      questionIds: episode.guidedQuestionIds,
+                      topicId: episode.studyTopicId,
+                      videoEpisodeId: episode.id,
+                    },
+                  })
+                }
+              >
+                <Sparkles size={15} aria-hidden="true" />
+                {t("1. Praticar no nível fácil")}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() =>
+                  onLaunchCta({
+                    label: `Modelo ELTiS · ${episode.title}`,
+                    kind: "launch",
+                    request: {
+                      labelPt: `ELTiS · ${episode.title}`,
+                      levelMode: "exam",
+                      questionIds: episode.eltisQuestionIds,
+                      topicId: episode.studyTopicId,
+                      videoEpisodeId: episode.id,
+                    },
+                  })
+                }
+              >
+                <Target size={15} aria-hidden="true" />
+                {t("2. Fazer questões modelo ELTiS deste tema")}
+              </button>
+              {showLegacyExamCta && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => onLaunchCta(episode.practiceCta)}
+                >
+                  {t(episode.practiceCta.label)} <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => onLaunchCta(episode.practiceCta)}
+            >
+              {t(episode.practiceCta.label)} <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
+          {onOpenStudyTopic && episode.studyTopicId && (
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => onOpenStudyTopic(episode.studyTopicId!)}
+            >
+              <BookOpen size={15} aria-hidden="true" />
+              {t("Ver resumo da aula")}
+            </button>
+          )}
           <button
             type="button"
             className="secondary-button"
@@ -666,67 +824,196 @@ function EltisEpisodeStage({
   );
 }
 
+export type EltisVideoPlayerProps = {
+  watchedVideoIds?: string[];
+  watchedIds?: string[];
+  onMarkWatched: (episodeId: string) => void;
+  onLaunchDrill?: (preset: DrillPreset) => void;
+  onStartExam?: (mode: "sprint-24" | "full-50") => void;
+  onStartPractice?: (cta: EltisVideoPracticeCta) => void;
+  onAskProfessor: (prompt: string, contextOverride?: EltisAskProfessorOverride) => void;
+  activeEpisodeId?: string | null;
+  initialEpisodeId?: string | null;
+  initialTrack?: EltisVideoTrack;
+  onActiveStudyContextChange?: (ctx: EltisActiveStudyContext | null) => void;
+  onOpenStudyTopic?: (topicId: string) => void;
+  onOpenSparkyLesson?: (lesson: Lesson) => void;
+};
+
+function resolveInitialSelection(
+  requestedEpisodeId?: string | null,
+  requestedTrack?: EltisVideoTrack,
+): { track: EltisVideoTrack; episodeId: string } {
+  if (requestedEpisodeId) {
+    const found = getEpisodeById(requestedEpisodeId);
+    if (found) {
+      return {
+        track: found.track ?? "exam_strategy",
+        episodeId: found.id,
+      };
+    }
+  }
+  const track: EltisVideoTrack = requestedTrack ?? "english_foundations";
+  const trackEpisodes = getEpisodesByTrack(track);
+  const first = trackEpisodes[0] ?? ELTIS_VIDEO_EPISODES[0];
+  return { track, episodeId: first.id };
+}
+
 export function EltisVideoPlayer({
   watchedVideoIds,
+  watchedIds,
   onMarkWatched,
   onLaunchDrill,
   onStartExam,
+  onStartPractice,
   onAskProfessor,
-}: {
-  watchedVideoIds: string[];
-  onMarkWatched: (episodeId: string) => void;
-  onLaunchDrill: (preset: DrillPreset) => void;
-  onStartExam: (mode: "sprint-24" | "full-50") => void;
-  onAskProfessor: (prompt: string) => void;
-}) {
-  const [activeId, setActiveId] = useState(ELTIS_VIDEO_EPISODES[0].id);
+  activeEpisodeId,
+  initialEpisodeId,
+  initialTrack,
+  onActiveStudyContextChange,
+  onOpenStudyTopic,
+}: EltisVideoPlayerProps) {
+  const requestedEpisodeId = activeEpisodeId ?? initialEpisodeId ?? null;
+  const initialSelection = resolveInitialSelection(requestedEpisodeId, initialTrack);
+
+  const [prevRequestedEpisodeId, setPrevRequestedEpisodeId] = useState<string | null>(
+    requestedEpisodeId,
+  );
+  const [prevInitialTrack, setPrevInitialTrack] = useState<EltisVideoTrack | undefined>(
+    initialTrack,
+  );
+  const [activeTrack, setActiveTrack] = useState<EltisVideoTrack>(initialSelection.track);
+  const [activeId, setActiveId] = useState<string>(initialSelection.episodeId);
   const [autoPlayNext, setAutoPlayNext] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(1);
   const [muted, setMuted] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(true);
+  const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
 
-  const activeIdx = Math.max(
+  // Sync external episode navigation (e.g. jump from Study Topic or Dashboard)
+  if (requestedEpisodeId !== prevRequestedEpisodeId) {
+    setPrevRequestedEpisodeId(requestedEpisodeId);
+    if (requestedEpisodeId) {
+      const found = getEpisodeById(requestedEpisodeId);
+      if (found) {
+        setActiveTrack(found.track ?? "exam_strategy");
+        setActiveId(found.id);
+        setAutoPlayNext(false);
+      }
+    }
+  }
+
+  // Sync external track switch when no specific episode overrides it
+  if (initialTrack !== prevInitialTrack) {
+    setPrevInitialTrack(initialTrack);
+    if (initialTrack && !requestedEpisodeId) {
+      setActiveTrack(initialTrack);
+      const list = getEpisodesByTrack(initialTrack);
+      if (list[0]) {
+        setActiveId(list[0].id);
+        setAutoPlayNext(false);
+      }
+    }
+  }
+
+  const trackEpisodes = useMemo(() => getEpisodesByTrack(activeTrack), [activeTrack]);
+  const activeEpisode = useMemo(() => {
+    const inAll = getEpisodeById(activeId);
+    if (inAll && (inAll.track ?? "exam_strategy") === activeTrack) return inAll;
+    return trackEpisodes[0] ?? ELTIS_VIDEO_EPISODES[0];
+  }, [activeId, activeTrack, trackEpisodes]);
+
+  const activeTrackIdx = Math.max(
     0,
-    ELTIS_VIDEO_EPISODES.findIndex((ep) => ep.id === activeId),
+    trackEpisodes.findIndex((ep) => ep.id === activeEpisode.id),
   );
-  const activeEpisode = ELTIS_VIDEO_EPISODES[activeIdx];
-  const nextEpisode = ELTIS_VIDEO_EPISODES[activeIdx + 1] ?? null;
-  const watchedSet = new Set(watchedVideoIds);
-  const watchedCount = ELTIS_VIDEO_EPISODES.filter((ep) => watchedSet.has(ep.id)).length;
+  const nextEpisode = trackEpisodes[activeTrackIdx + 1] ?? null;
+
+  const watchedSet = useMemo(
+    () => new Set(watchedVideoIds ?? watchedIds ?? []),
+    [watchedVideoIds, watchedIds],
+  );
+  const watchedInTrack = trackEpisodes.filter((ep) => watchedSet.has(ep.id)).length;
+
+  // Report live study context to Shell / Professora Pinky whenever active episode changes
+  useEffect(() => {
+    onActiveStudyContextChange?.({
+      kind: "video",
+      id: activeEpisode.id,
+      title: activeEpisode.title,
+      summaryPt: activeEpisode.summary,
+      keyPoints: activeEpisode.scenes.map((s) => `${s.label}: ${s.subtitle}`),
+      grammarTopicId: activeEpisode.grammarTopicId,
+      studyTopicId: activeEpisode.studyTopicId,
+    });
+  }, [activeEpisode, onActiveStudyContextChange]);
+
+  const handleSelectTrack = useCallback((nextTrack: EltisVideoTrack) => {
+    setActiveTrack(nextTrack);
+    setAutoPlayNext(false);
+    const list = getEpisodesByTrack(nextTrack);
+    if (list[0]) {
+      setActiveId(list[0].id);
+    }
+  }, []);
 
   const handleSelectEpisode = useCallback((episodeId: string, autoplay = false) => {
+    const found = getEpisodeById(episodeId);
+    if (found) {
+      setActiveTrack(found.track ?? "exam_strategy");
+    }
     setAutoPlayNext(autoplay);
     setActiveId(episodeId);
   }, []);
 
   const handleLaunchCta = useCallback(
     (cta: EltisVideoPracticeCta) => {
+      if (onStartPractice) {
+        onStartPractice(cta);
+        return;
+      }
       if (cta.kind === "optimal") {
-        onLaunchDrill({ kind: "optimal" });
+        onLaunchDrill?.({ kind: "optimal" });
       } else if (cta.kind === "axis") {
-        onLaunchDrill({ kind: "axis", axis: cta.axis as EltisDiagnosticAxis });
-      } else {
-        onStartExam(cta.examMode);
+        onLaunchDrill?.({ kind: "axis", axis: cta.axis, levelMode: cta.levelMode });
+      } else if (cta.kind === "topic") {
+        onLaunchDrill?.({ kind: "topic", topicId: cta.topicId, levelMode: cta.levelMode });
+      } else if (cta.kind === "launch") {
+        onLaunchDrill?.({ kind: "launch", request: cta.request });
+      } else if (cta.kind === "exam") {
+        onStartExam?.(cta.examMode);
       }
     },
-    [onLaunchDrill, onStartExam],
+    [onLaunchDrill, onStartExam, onStartPractice],
   );
 
   const handleAskAboutEpisode = useCallback(
     (episode: EltisVideoEpisode) => {
       onAskProfessor(
         `Acabei de ver a aula "${episode.title}". Pode me dar um exemplo prático e dizer qual armadilha evitar?`,
+        {
+          source: "lesson",
+          activityLabel: `Videoaula: ${episode.title}`,
+        },
       );
     },
     [onAskProfessor],
   );
 
   return (
-    <div className={styles.lessonsRoot} data-eltis-lessons-view="true">
+    <div
+      className={styles.lessonsRoot}
+      data-eltis-lessons-view="true"
+      data-video-track={activeTrack}
+    >
       <header className={styles.lessonsHeader}>
         <div>
           <p className="eyebrow">{t("VIDEOAULAS COM A PROFESSORA PINKY")}</p>
-          <h2>{t("Como o ELTiS 2.0 cobra e como resolver")}</h2>
+          <h2>
+            {activeTrack === "english_foundations"
+              ? t("Aulas de Inglês: aprenda antes de praticar")
+              : t("Estratégia da Prova ELTiS 2.0")}
+          </h2>
         </div>
       </header>
 
@@ -747,27 +1034,61 @@ export function EltisVideoPlayer({
           onSelectEpisode={handleSelectEpisode}
           onLaunchCta={handleLaunchCta}
           onAskAboutEpisode={handleAskAboutEpisode}
+          onOpenStudyTopic={onOpenStudyTopic}
         />
 
         <aside className={styles.playlistPanel} aria-label={localizeAttribute("Lista de aulas")}>
+          <div
+            className={styles.trackTabs}
+            role="tablist"
+            aria-label={localizeAttribute("Trilhas de videoaulas")}
+          >
+            {VIDEO_TRACKS.map((track) => {
+              const isSelected = activeTrack === track.id;
+              return (
+                <button
+                  key={track.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  data-video-track-tab={track.id}
+                  className={
+                    isSelected
+                      ? `${styles.trackTabBtn} ${styles.trackTabBtnActive}`
+                      : styles.trackTabBtn
+                  }
+                  onClick={() => handleSelectTrack(track.id)}
+                >
+                  <strong>{t(track.label)}</strong>
+                  <span>{t(track.subtitle)}</span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className={styles.playlistTop}>
             <div className={styles.playlistTopRow}>
-              <h2>{t("Trilha de aulas")}</h2>
+              <h2>
+                {activeTrack === "english_foundations"
+                  ? t("Aulas de Inglês")
+                  : t("Estratégia da Prova ELTiS 2.0")}
+              </h2>
               <span>
-                {watchedCount}/{ELTIS_VIDEO_EPISODES.length} {t("assistidas")}
+                {watchedInTrack}/{trackEpisodes.length} {t("assistidas")}
               </span>
             </div>
             <progress
-              max={ELTIS_VIDEO_EPISODES.length}
-              value={watchedCount}
+              max={trackEpisodes.length}
+              value={watchedInTrack}
               aria-label={localizeAttribute("Progresso nas aulas em vídeo")}
             />
           </div>
 
           <ul className={styles.playlistList} role="list">
-            {ELTIS_VIDEO_EPISODES.map((ep) => {
+            {trackEpisodes.map((ep) => {
               const isActive = ep.id === activeEpisode.id;
               const isWatched = watchedSet.has(ep.id);
+              const isBroken = Boolean(brokenThumbs[ep.id]);
               return (
                 <li key={ep.id}>
                   <button
@@ -779,9 +1100,38 @@ export function EltisVideoPlayer({
                     data-episode-id={ep.id}
                     onClick={() => handleSelectEpisode(ep.id, false)}
                   >
-                    <div className={styles.playlistThumbWrap}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={ep.illustration} alt="" aria-hidden="true" />
+                    <div
+                      className={styles.playlistThumbWrap}
+                      style={{
+                        background: `linear-gradient(135deg, ${ep.accent}55, #1e293b)`,
+                      }}
+                    >
+                      {isBroken ? (
+                        <div
+                          className={styles.playlistThumbFallback}
+                          style={{
+                            background: `linear-gradient(135deg, ${ep.accent}d9, #1e1b4b)`,
+                          }}
+                          aria-hidden="true"
+                        >
+                          <Play size={13} fill="currentColor" aria-hidden="true" />
+                          <span>{ep.number}</span>
+                        </div>
+                      ) : (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={ep.illustration}
+                          alt=""
+                          aria-hidden="true"
+                          loading="eager"
+                          decoding="async"
+                          onError={() =>
+                            setBrokenThumbs((prev) =>
+                              prev[ep.id] ? prev : { ...prev, [ep.id]: true },
+                            )
+                          }
+                        />
+                      )}
                     </div>
                     <div className={styles.playlistBody}>
                       <div className={styles.playlistMeta}>

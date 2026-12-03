@@ -1,18 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { eltisCoachBank } from "../src/lib/eltis-coach-bank.ts";
-import { blankEltisCoachState, recordDrillAnswer } from "../src/lib/eltis-coach-state.ts";
+import { blankEltisCoachState, markTopicCompleted, recordDrillAnswer } from "../src/lib/eltis-coach-state.ts";
+import { ELTIS_STUDY_TOPICS } from "../src/lib/eltis-study-topics.ts";
+import { ELTIS_VIDEO_EPISODES } from "../src/lib/eltis-video-episodes.ts";
 import {
   buildDailyStudyPlan,
   computeDaysUntilExam,
   computeRealPerformanceSummary,
   FEATURED_STUDY_PLAN_DURATIONS,
+  findRecommendedFoundationLesson,
   findTransferPartner,
   formatStudyDurationPt,
   STUDY_PLAN_DURATIONS,
 } from "../src/lib/eltis-study-plan.ts";
 import {
   buildLocalEltisTutorResponse,
+  buildTutorSystemContext,
   textContainsAnswerLeak,
 } from "../src/lib/eltis-gemini-shared.ts";
 
@@ -25,7 +29,11 @@ test("buildDailyStudyPlan sums strictly to selected duration across 15, 30, 45, 
     const plan = buildDailyStudyPlan(state, eltisCoachBank, dur, new Date("2026-12-01T12:00:00Z"));
     assert.equal(plan.durationMinutes, dur);
     assert.equal(plan.durationLabelPt, formatStudyDurationPt(dur));
-    assert.equal(plan.blocks.length, 5);
+    assert.equal(plan.blocks.length, 6);
+    assert.equal(plan.blocks[0].id, "foundation_lesson");
+    assert.equal(plan.blocks[0].actionKind, "lesson");
+    assert.ok(plan.blocks[0].recommendedTopicId);
+    assert.ok(plan.blocks[0].recommendedVideoEpisodeId);
     const total = plan.blocks.reduce((sum, b) => sum + b.minutes, 0);
     assert.equal(total, dur, `Sum mismatch for ${dur}m`);
     assert.equal(
@@ -39,15 +47,21 @@ test("buildDailyStudyPlan sums strictly to selected duration across 15, 30, 45, 
 
     if (dur >= 90) {
       assert.equal(plan.suggestedBreaksCount, 2, `Expected 2 ergonomic breaks for ${dur}m`);
-      assert.ok(plan.blocks[1].breakAfterPt, `Expected break after grammar for ${dur}m`);
-      assert.ok(plan.blocks[2].breakAfterPt, `Expected break after reading_inference for ${dur}m`);
+      assert.ok(
+        plan.blocks.find((b) => b.id === "grammar")?.breakAfterPt,
+        `Expected break after grammar for ${dur}m`,
+      );
+      assert.ok(
+        plan.blocks.find((b) => b.id === "reading_inference")?.breakAfterPt,
+        `Expected break after reading_inference for ${dur}m`,
+      );
     } else {
       assert.equal(plan.suggestedBreaksCount, 0, `Expected 0 breaks for compact ${dur}m plan`);
     }
   }
 });
 
-test("buildDailyStudyPlan defaults to 2h30 (150 min) with exact 3-cycle baseline and adaptive rebalancing on 120m/150m", () => {
+test("buildDailyStudyPlan defaults to 2h30 (150 min) with foundation_lesson first, prerequisite ordering, and 5-block fallback when mastered", () => {
   const neutral = blankEltisCoachState("2026-12-01");
   const defaultPlan = buildDailyStudyPlan(neutral, eltisCoachBank, undefined, new Date("2026-12-01T12:00:00Z"));
   assert.equal(defaultPlan.durationMinutes, 150);
@@ -56,12 +70,52 @@ test("buildDailyStudyPlan defaults to 2h30 (150 min) with exact 3-cycle baseline
 
   const byId = Object.fromEntries(defaultPlan.blocks.map((b) => [b.id, b.minutes]));
   assert.deepEqual(byId, {
-    spaced_review: 25,
-    grammar: 35,
-    reading_inference: 40,
-    listening: 35,
+    foundation_lesson: 20,
+    spaced_review: 20,
+    grammar: 30,
+    reading_inference: 35,
+    listening: 30,
     error_review: 15,
   });
+
+  // Prerequisite ordering: simple-past must be recommended before present-perfect-vs-past / connectors / grammar
+  const recInitial = findRecommendedFoundationLesson(neutral, ["grammar", "inferential", "reading"]);
+  assert.ok(recInitial);
+  assert.equal(recInitial.topicId, "simple-past");
+  assert.equal(recInitial.videoEpisodeId, "fn01-simple-past");
+  assert.equal(defaultPlan.blocks[0].recommendedTopicId, "simple-past");
+  assert.equal(defaultPlan.blocks[0].recommendedVideoEpisodeId, "fn01-simple-past");
+
+  // After mastering simple-past & present-tenses, present-perfect-vs-past unlocks before grammar
+  let afterBasics = markTopicCompleted(markTopicCompleted(neutral, "simple-past"), "present-tenses");
+  afterBasics = {
+    ...afterBasics,
+    watchedVideos: ["fn01-simple-past", "fn02-simple-present-continuous"],
+  };
+  const recNext = findRecommendedFoundationLesson(afterBasics, ["grammar"]);
+  assert.ok(recNext);
+  assert.equal(recNext.topicId, "present-perfect-vs-past");
+  assert.equal(recNext.videoEpisodeId, "fn03-present-perfect-vs-past");
+
+  // Once all foundation topics & videos are mastered, plan cleanly uses the 5 exam-practice blocks
+  const allMastered = {
+    ...neutral,
+    completedTopics: ELTIS_STUDY_TOPICS.map((t) => t.id),
+    watchedVideos: ELTIS_VIDEO_EPISODES.map((ep) => ep.id),
+  };
+  assert.equal(findRecommendedFoundationLesson(allMastered, ["grammar"]), null);
+  const masteredPlan = buildDailyStudyPlan(allMastered, eltisCoachBank, 150, new Date("2026-12-01T12:00:00Z"));
+  assert.equal(masteredPlan.blocks.length, 5);
+  assert.deepEqual(
+    Object.fromEntries(masteredPlan.blocks.map((b) => [b.id, b.minutes])),
+    {
+      spaced_review: 25,
+      grammar: 35,
+      reading_inference: 40,
+      listening: 35,
+      error_review: 15,
+    },
+  );
 
   // 120-minute (2h) baseline exact sum and formatting
   const plan120 = buildDailyStudyPlan(neutral, eltisCoachBank, 120, new Date("2026-12-01T12:00:00Z"));
@@ -239,4 +293,31 @@ test("Pinky local tutor switches strategy on 'não entendi', uses distractorNote
       );
     }
   }
+});
+
+test("Pinky activeStudyContext formats system context and powers lesson/video-aware responses", () => {
+  const ctx = {
+    currentTab: "lessons",
+    activityLabel: "Videoaula · Simple Past na Prática",
+    screenSummary: "Estudando Simple Past na Prática",
+    activeStudyContext: {
+      kind: "video",
+      id: "fn01-simple-past",
+      title: "Simple Past na Prática",
+      summaryPt: "Quando usar verbos regulares, irregulares e did/didn't.",
+      keyPoints: ["Conceito: ações concluídas", "Armadilha BR: did + verbo no passado"],
+      studyTopicId: "simple-past",
+    },
+  };
+  const sys = buildTutorSystemContext(ctx);
+  assert.match(sys, /Videoaula ativa: "Simple Past na Prática"/);
+  assert.match(sys, /did\/didn't/);
+  assert.match(sys, /Armadilha BR/);
+
+  const trapReply = buildLocalEltisTutorResponse("Qual é a armadilha de português nessa aula?", ctx);
+  assert.match(trapReply.answer, /Simple Past na Prática/);
+  assert.match(trapReply.answer, /armadilha/i);
+
+  const easyQReply = buildLocalEltisTutorResponse("Me faz uma pergunta fácil sobre esse tema", ctx);
+  assert.match(easyQReply.answer, /Simple Past na Prática/);
 });

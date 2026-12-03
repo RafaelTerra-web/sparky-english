@@ -25,8 +25,11 @@ import {
   computeProjectedProfile,
   ELTIS_AXIS_META,
   ELTIS_BANK_VERSION,
+  markTopicCompleted,
+  saveEltisCoachState,
   selectExamBlueprint,
 } from "@/lib/eltis-coach-state";
+import { ELTIS_STUDY_TOPICS } from "@/lib/eltis-study-topics";
 import {
   computeDaysUntilExam,
   computeRealPerformanceSummary,
@@ -36,6 +39,7 @@ import { useEltisProfessorVoice } from "@/lib/eltis-professor-voice";
 import { useScrollLock } from "@/lib/use-scroll-lock";
 import type {
   EltisActiveExam,
+  EltisActiveStudyContext,
   EltisCoachItem,
   EltisCoachState,
   EltisDiagnosticAxis,
@@ -43,6 +47,8 @@ import type {
   EltisOfficialBaseline,
   EltisProfessorPrefs,
   EltisTab,
+  EltisVideoPracticeCta,
+  EltisVideoTrack,
 } from "@/lib/eltis-coach-types";
 import type {
   EltisAskProfessorOverride,
@@ -85,6 +91,7 @@ export function EltisModeShell({
   onSwitchToTraditional,
   onOpenLauncherPreview,
   onMarkVideoWatched,
+  onMarkTopicCompleted,
   externalAskProfessor,
   onConsumeExternalAsk,
   onLogout,
@@ -109,6 +116,7 @@ export function EltisModeShell({
   onSwitchToTraditional: () => void;
   onOpenLauncherPreview: () => void;
   onMarkVideoWatched?: (episodeId: string) => void;
+  onMarkTopicCompleted?: (topicId: string) => void;
   externalAskProfessor?: {
     seq: number;
     prompt: string;
@@ -120,6 +128,11 @@ export function EltisModeShell({
 }) {
   const [tab, setTab] = useState<EltisTab>("dashboard");
   const [lessonsView, setLessonsView] = useState<EltisLessonsView>("Reading");
+  const [initialTopicId, setInitialTopicId] = useState<string | null>(null);
+  const [initialEpisodeId, setInitialEpisodeId] = useState<string | null>(null);
+  const [initialVideoTrack, setInitialVideoTrack] = useState<EltisVideoTrack | undefined>(undefined);
+  const [activeStudyContext, setActiveStudyContext] = useState<EltisActiveStudyContext | null>(null);
+  const [localCompletedTopics, setLocalCompletedTopics] = useState<string[]>([]);
   const [drillPreset, setDrillPreset] = useState<DrillPreset | null>(null);
   const [drillSessionSeq, setDrillSessionSeq] = useState(0);
   const [professorPhase, setProfessorPhase] = useState<ProfessorPhase>("idle");
@@ -134,6 +147,32 @@ export function EltisModeShell({
   const professorLauncherRef = useRef<HTMLButtonElement>(null);
   const afterMinimizeRef = useRef<(() => void) | null>(null);
   const handledExternalSeqRef = useRef(0);
+
+  const completedTopicIds = useMemo(
+    () => Array.from(new Set([...(state.completedTopics ?? []), ...localCompletedTopics])),
+    [state.completedTopics, localCompletedTopics],
+  );
+  const effectiveState = useMemo<EltisCoachState>(
+    () =>
+      localCompletedTopics.length === 0
+        ? state
+        : { ...state, completedTopics: completedTopicIds },
+    [state, localCompletedTopics.length, completedTopicIds],
+  );
+
+  const handleMarkTopicCompleted = useCallback(
+    (topicId: string) => {
+      const cleanId = topicId.trim();
+      if (!cleanId) return;
+      if (onMarkTopicCompleted) {
+        onMarkTopicCompleted(cleanId);
+      } else {
+        setLocalCompletedTopics((prev) => (prev.includes(cleanId) ? prev : [...prev, cleanId]));
+        saveEltisCoachState(userId, markTopicCompleted(effectiveState, cleanId));
+      }
+    },
+    [effectiveState, onMarkTopicCompleted, userId],
+  );
 
   const professorVisible = professorPhase !== "idle" && professorPhase !== "minimized";
   const voice = useEltisProfessorVoice();
@@ -227,11 +266,21 @@ export function EltisModeShell({
         screenSummary = "Escolhendo simulado cronometrado ELTiS";
       }
     } else if (tab === "lessons") {
-      activityLabel =
-        lessonsView === "videos"
-          ? "Aulas · Vídeos de apoio"
-          : `Aulas de inglês · ${lessonsView}`;
-      screenSummary = "Estudando explicações e exemplos guiados";
+      if (activeStudyContext) {
+        activityLabel =
+          activeStudyContext.kind === "video"
+            ? `Videoaula · ${activeStudyContext.title}`
+            : `Aula de inglês · ${activeStudyContext.title}`;
+        screenSummary = activeStudyContext.summaryPt
+          ? `Estudando "${activeStudyContext.title}": ${activeStudyContext.summaryPt}`.slice(0, 160)
+          : `Estudando "${activeStudyContext.title}"`;
+      } else {
+        activityLabel =
+          lessonsView === "videos"
+            ? "Aulas · Vídeos de apoio"
+            : `Aulas de inglês · ${lessonsView}`;
+        screenSummary = "Estudando explicações e exemplos guiados";
+      }
     } else if (tab === "strategy") {
       activityLabel = "Guia Nível 5 · Estratégias";
       screenSummary =
@@ -263,9 +312,11 @@ export function EltisModeShell({
       activityLabel,
       screenSummary,
       examActive,
+      activeStudyContext: tab === "lessons" ? activeStudyContext ?? undefined : undefined,
       currentItem: contextItem,
     };
   }, [
+    activeStudyContext,
     currentItem,
     daysUntilExam,
     effectiveDrillContext,
@@ -310,6 +361,53 @@ export function EltisModeShell({
     setDrillPreset(preset);
     setDrillSessionSeq((n) => n + 1);
     setTab("drills");
+  }
+
+  function handleVideoPracticeCta(cta: EltisVideoPracticeCta) {
+    if (cta.kind === "optimal") {
+      launchDrill({ kind: "optimal" });
+      return;
+    }
+    if (cta.kind === "axis") {
+      launchDrill({ kind: "axis", axis: cta.axis, levelMode: cta.levelMode });
+      return;
+    }
+    if (cta.kind === "topic") {
+      launchDrill({ kind: "topic", topicId: cta.topicId, levelMode: cta.levelMode });
+      return;
+    }
+    if (cta.kind === "launch") {
+      launchDrill({ kind: "launch", request: cta.request });
+      return;
+    }
+    executeDirector({ startExamMode: cta.examMode });
+  }
+
+  function openFoundationLesson(target: { topicId?: string; videoEpisodeId?: string }) {
+    const { topicId, videoEpisodeId } = target;
+    const videoNotWatched = Boolean(
+      videoEpisodeId && !effectiveState.watchedVideos.includes(videoEpisodeId),
+    );
+    if (videoEpisodeId && (videoNotWatched || !topicId)) {
+      setInitialEpisodeId(videoEpisodeId);
+      setInitialTopicId(topicId ?? null);
+      setInitialVideoTrack(videoEpisodeId.startsWith("ep") ? "exam_strategy" : "english_foundations");
+      setLessonsView("videos");
+      setTab("lessons");
+      return;
+    }
+    if (topicId) {
+      const topic = ELTIS_STUDY_TOPICS.find((t) => t.id === topicId);
+      setInitialTopicId(topicId);
+      if (videoEpisodeId) {
+        setInitialEpisodeId(videoEpisodeId);
+        setInitialVideoTrack(videoEpisodeId.startsWith("ep") ? "exam_strategy" : "english_foundations");
+      }
+      setLessonsView(topic?.track ?? "Reading");
+      setTab("lessons");
+      return;
+    }
+    setTab("lessons");
   }
 
   function openProfessor() {
@@ -620,7 +718,7 @@ export function EltisModeShell({
                 <EltisDashboard
                   userName={userName}
                   mascot={mascot}
-                  state={state}
+                  state={effectiveState}
                   projected={projected}
                   onStartOptimal={() => launchDrill({ kind: "optimal" })}
                   onStartDrill={(axis: EltisDiagnosticAxis) => launchDrill({ kind: "axis", axis })}
@@ -629,6 +727,7 @@ export function EltisModeShell({
                   }
                   onStartMistakes={() => launchDrill({ kind: "mistakes" })}
                   onGoToLessons={() => setTab("lessons")}
+                  onOpenFoundationLesson={openFoundationLesson}
                   onGoToExam={() => setTab("exam")}
                   onOpenProfessor={openProfessor}
                   onAskProfessor={askProfessor}
@@ -640,10 +739,16 @@ export function EltisModeShell({
                   view={lessonsView}
                   onChangeView={setLessonsView}
                   onOpenSparkyLesson={onOpenSparkyLesson}
-                  watchedVideoIds={state.watchedVideos}
+                  initialTopicId={initialTopicId}
+                  initialEpisodeId={initialEpisodeId}
+                  initialVideoTrack={initialVideoTrack}
+                  completedTopicIds={completedTopicIds}
+                  onMarkTopicCompleted={handleMarkTopicCompleted}
+                  onActiveStudyContextChange={setActiveStudyContext}
+                  watchedVideoIds={effectiveState.watchedVideos}
                   onMarkWatched={(episodeId) => onMarkVideoWatched?.(episodeId)}
                   onLaunchDrill={launchDrill}
-                  onStartExam={(mode) => executeDirector({ startExamMode: mode })}
+                  onStartExam={(mode) => handleVideoPracticeCta({ label: "Simulado", kind: "exam", examMode: mode })}
                   onAskProfessor={askProfessor}
                 />
               )}

@@ -126,6 +126,8 @@ test("Pedagogy UX, Pinky live-context awareness, anti-spoiler guard, and 2h30 pl
   assert.match(routeSrc, /isUncheckedItem/);
   assert.match(routeSrc, /textContainsAnswerLeak/);
   assert.match(routeSrc, /examActive/);
+  assert.match(routeSrc, /activeStudyContext/);
+  assert.match(routeSrc, /buildTutorSystemContext/);
 
   const dashSrc = readFileSync(
     join(ROOT, "src/components/eltis-mode/eltis-dashboard.tsx"),

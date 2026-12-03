@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronRight, MessageCircle } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, MessageCircle, PlayCircle } from "lucide-react";
 import { getSupportLocale, localizeAttribute, supportT, t } from "@/lib/interface-language";
 import type { MascotId } from "@/lib/rewards-shared";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
@@ -49,6 +49,7 @@ export function EltisDashboard({
   onStartMicroSkill,
   onStartMistakes,
   onGoToLessons,
+  onOpenFoundationLesson,
   onGoToExam,
   onOpenProfessor,
 }: {
@@ -61,6 +62,7 @@ export function EltisDashboard({
   onStartMicroSkill?: (microSkill: string, axis: EltisDiagnosticAxis) => void;
   onStartMistakes: () => void;
   onGoToLessons?: () => void;
+  onOpenFoundationLesson?: (target: { topicId?: string; videoEpisodeId?: string }) => void;
   onGoToExam: () => void;
   onOpenProfessor: () => void;
   onAskProfessor: (prompt: string) => void;
@@ -276,40 +278,68 @@ export function EltisDashboard({
             </svg>
           </div>
           <ol className="eltis-home-list eltis-plan-blocks" role="list">
-            {dailyPlan.blocks.map((block) => (
-              <li key={block.id}>
-                <button
-                  type="button"
-                  className="eltis-home-row"
-                  onClick={() => {
-                    if (block.actionKind === "mistakes") onStartMistakes();
-                    else if (block.actionKind === "axis" && block.actionAxis) onStartDrill(block.actionAxis);
-                    else onStartOptimal();
-                  }}
-                >
-                  <span
-                    className="eltis-plan-swatch"
-                    style={{ backgroundColor: block.colorToken }}
-                    aria-hidden="true"
-                  />
-                  <span className="eltis-home-row-copy">
-                    <strong>
-                      {t(block.titlePt)} · {block.minutes} min
-                    </strong>
-                    <span className="eltis-plan-block-meta">
-                      {supportT(block.cycleLabelPt)} · ~{block.recommendedQuestions} {t("questões")}
+            {dailyPlan.blocks.map((block) => {
+              const isFoundationLesson = block.actionKind === "lesson";
+              return (
+                <li key={block.id} data-plan-block={block.id}>
+                  <button
+                    type="button"
+                    className="eltis-home-row"
+                    onClick={() => {
+                      if (isFoundationLesson) {
+                        if (onOpenFoundationLesson) {
+                          onOpenFoundationLesson({
+                            topicId: block.recommendedTopicId,
+                            videoEpisodeId: block.recommendedVideoEpisodeId,
+                          });
+                        } else {
+                          onGoToLessons?.();
+                        }
+                      } else if (block.actionKind === "mistakes") {
+                        onStartMistakes();
+                      } else if (block.actionKind === "axis" && block.actionAxis) {
+                        onStartDrill(block.actionAxis);
+                      } else {
+                        onStartOptimal();
+                      }
+                    }}
+                  >
+                    <span
+                      className="eltis-plan-swatch"
+                      style={{ backgroundColor: block.colorToken }}
+                      aria-hidden="true"
+                    />
+                    <span className="eltis-home-row-copy">
+                      <strong>
+                        {t(block.titlePt)} · {block.minutes} min
+                      </strong>
+                      <span className="eltis-plan-block-meta">
+                        {isFoundationLesson ? (
+                          <>
+                            <PlayCircle size={13} style={{ display: "inline", verticalAlign: "-2px", marginRight: 4 }} aria-hidden="true" />
+                            {supportT(block.cycleLabelPt)} ·{" "}
+                            {block.recommendedQuestions > 0
+                              ? t(`Videoaula + ${block.recommendedQuestions} exercícios fáceis`)
+                              : t("Videoaula + conceito")}
+                          </>
+                        ) : (
+                          <>
+                            {supportT(block.cycleLabelPt)} · ~{block.recommendedQuestions} {t("questões")}
+                          </>
+                        )}
+                      </span>
+                      <small>{supportT(block.descriptionPt)}</small>
                     </span>
-                    <small>{supportT(block.descriptionPt)}</small>
-                  </span>
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-                {block.breakAfterPt && (
-                  <p className="eltis-plan-break-cue" lang={getSupportLocale()}>
-                    {supportT(block.breakAfterPt)}
-                  </p>
-                )}
-              </li>
-            ))}
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                  {block.breakAfterPt && (
+                    <p className="eltis-plan-break-cue" lang={getSupportLocale()}>
+                      {supportT(block.breakAfterPt)}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </div>
       </section>

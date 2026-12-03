@@ -4,6 +4,8 @@ import type {
   EltisCoachItem,
   EltisCoachState,
   EltisDiagnosticAxis,
+  EltisDifficulty,
+  EltisDrillLevelMode,
   EltisExamMode,
   EltisExamRecord,
   EltisLevelBand,
@@ -210,6 +212,7 @@ export function blankEltisCoachState(today = localStudyDay()): EltisCoachState {
     activeExam: null,
     professorPrefs: { ...DEFAULT_PROFESSOR_PREFS },
     watchedVideos: [],
+    completedTopics: [],
   };
 }
 
@@ -346,7 +349,14 @@ export function normalizeEltisCoachState(raw: unknown, today = localStudyDay()):
   const hasPriorActivity =
     Object.keys(drillMastery).length > 0 || examHistory.length > 0 || dailyAnswered > 0;
   const watchedVideos = Array.isArray(input.watchedVideos)
-    ? Array.from(new Set(input.watchedVideos.filter((id): id is string => typeof id === "string"))).slice(0, 20)
+    ? Array.from(new Set(input.watchedVideos.filter((id): id is string => typeof id === "string"))).slice(0, 40)
+    : [];
+  const completedTopics = Array.isArray(input.completedTopics)
+    ? Array.from(
+        new Set(
+          input.completedTopics.filter((id): id is string => typeof id === "string" && id.trim().length > 0),
+        ),
+      ).slice(0, 40)
     : [];
   return {
     version: 1,
@@ -362,6 +372,18 @@ export function normalizeEltisCoachState(raw: unknown, today = localStudyDay()):
     activeExam,
     professorPrefs,
     watchedVideos,
+    completedTopics,
+  };
+}
+
+export function markTopicCompleted(state: EltisCoachState, topicId: string): EltisCoachState {
+  const cleanId = topicId.trim();
+  if (!cleanId) return state;
+  const current = Array.isArray(state.completedTopics) ? state.completedTopics : [];
+  if (current.includes(cleanId)) return state;
+  return {
+    ...state,
+    completedTopics: [...current, cleanId].slice(0, 40),
   };
 }
 
@@ -624,13 +646,39 @@ export function buildOptimalSession(
   items: EltisCoachItem[],
   count = 8,
   now = new Date(),
+  levelMode?: EltisDrillLevelMode,
 ): EltisCoachItem[] {
   if (count <= 0 || items.length === 0) return [];
-  const projected = computeProjectedProfile(state, items);
+
+  if (levelMode === "easy") {
+    const easyPool = items.filter((item) => item.difficulty <= 2);
+    const basePool = easyPool.length > 0 ? easyPool : items;
+    return selectDrillQueueByLevelMode(state, basePool, { levelMode: "easy", count });
+  }
+  if (levelMode === "progressive") {
+    const easyPool = items.filter((item) => item.difficulty <= 2);
+    const examPool = items.filter((item) => item.difficulty >= 3);
+    if (easyPool.length > 0 && examPool.length > 0) {
+      const easyTarget = Math.min(easyPool.length, Math.ceil(count / 2));
+      const easyPart = selectDrillQueueByLevelMode(state, easyPool, { levelMode: "easy", count: easyTarget });
+      const examPart = buildOptimalSession(state, examPool, count - easyPart.length, now, "exam");
+      return [...easyPart, ...examPart].slice(0, count);
+    }
+  }
+
+  const candidateItems =
+    levelMode === "exam"
+      ? (() => {
+          const examOnly = items.filter((item) => item.difficulty >= 3);
+          return examOnly.length > 0 ? examOnly : items;
+        })()
+      : items;
+
+  const projected = computeProjectedProfile(state, candidateItems);
   const topWeak1 = projected.priorityAxes[0];
   const topWeak2 = projected.priorityAxes[1];
   const nowMs = now.getTime();
-  const itemById = new Map(items.map((item) => [item.id, item]));
+  const itemById = new Map(candidateItems.map((item) => [item.id, item]));
 
   // Track transferPairIds of active mistakes and previously missed items so unseen
   // equivalent transfer partners are surfaced to verify genuine understanding.
@@ -649,7 +697,7 @@ export function buildOptimalSession(
     }
   }
 
-  const scored = items.map((item) => {
+  const scored = candidateItems.map((item) => {
     let roi = 0;
     const mastery = state.drillMastery[item.id];
     const isMistake = state.mistakeQueue.includes(item.id);
@@ -681,6 +729,179 @@ export function buildOptimalSession(
 
   scored.sort((a, b) => b.roi - a.roi || b.item.difficulty - a.item.difficulty);
   return scored.slice(0, count).map((entry) => entry.item);
+}
+
+export type DifficultyMetaPt = {
+  level: EltisDifficulty;
+  labelPt: string;
+  shortPt: string;
+  tier: "base" | "easy" | "eltis" | "strong" | "challenge";
+};
+
+export function getDifficultyMetaPt(difficulty: EltisDifficulty): DifficultyMetaPt {
+  switch (difficulty) {
+    case 1:
+      return { level: 1, labelPt: "Nível 1 · Base", shortPt: "Base", tier: "base" };
+    case 2:
+      return { level: 2, labelPt: "Nível 2 · Fácil", shortPt: "Fácil", tier: "easy" };
+    case 3:
+      return { level: 3, labelPt: "Nível 3 · ELTiS", shortPt: "ELTiS", tier: "eltis" };
+    case 4:
+      return { level: 4, labelPt: "Nível 4 · Forte", shortPt: "Forte", tier: "strong" };
+    case 5:
+      return { level: 5, labelPt: "Nível 5 · Desafio", shortPt: "Desafio", tier: "challenge" };
+  }
+}
+
+export type DrillQueueSelectionOptions = {
+  levelMode?: EltisDrillLevelMode;
+  questionIds?: string[];
+  axis?: EltisDiagnosticAxis;
+  microSkill?: string;
+  topicId?: string;
+  easyReadingOnly?: boolean;
+  count?: number;
+};
+
+function sortByMasteryAndDifficulty(
+  pool: EltisCoachItem[],
+  state: EltisCoachState,
+  ascendingDifficulty: boolean,
+): EltisCoachItem[] {
+  const mistakeSet = new Set(state.mistakeQueue);
+  return [...pool].sort((a, b) => {
+    const ma = state.drillMastery[a.id];
+    const mb = state.drillMastery[b.id];
+    const scoreA = mistakeSet.has(a.id) ? -1 : !ma ? 0 : !ma.lastCorrect ? 1 : 2 + ma.streak;
+    const scoreB = mistakeSet.has(b.id) ? -1 : !mb ? 0 : !mb.lastCorrect ? 1 : 2 + mb.streak;
+    if (scoreA !== scoreB) return scoreA - scoreB;
+    return ascendingDifficulty ? a.difficulty - b.difficulty : b.difficulty - a.difficulty;
+  });
+}
+
+/**
+ * Selects and sequences a drill queue according to `EltisDrillLevelMode`:
+ * - "easy": prioritizes difficulty 1-2 (Base & Interpretação Simples).
+ * - "progressive": sequences difficulty 1-2 FIRST, followed by difficulty 3-5 (Fácil -> ELTiS).
+ * - "exam": prioritizes difficulty 3-5 (Ritmo de Prova ELTiS 2.0).
+ * When explicit `questionIds` are passed (from a video or lesson CTA), preserves/orders those exact items cleanly.
+ */
+export function selectDrillQueueByLevelMode(
+  state: EltisCoachState,
+  items: EltisCoachItem[],
+  options: DrillQueueSelectionOptions = {},
+): EltisCoachItem[] {
+  const { levelMode, questionIds, axis, microSkill, topicId, easyReadingOnly, count = 10 } = options;
+  if (items.length === 0 || count <= 0) return [];
+
+  // Explicit questionIds (from video/lesson CTAs): resolve and order cleanly without dropping curated order
+  if (Array.isArray(questionIds) && questionIds.length > 0) {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const resolved: EltisCoachItem[] = [];
+    const seen = new Set<string>();
+    for (const id of questionIds) {
+      if (seen.has(id)) continue;
+      const found = byId.get(id);
+      if (found) {
+        seen.add(id);
+        resolved.push(found);
+      }
+    }
+    if (resolved.length === 0) return [];
+    if (!levelMode) return resolved;
+
+    const easyItems = resolved.filter((i) => i.difficulty <= 2);
+    const examItems = resolved.filter((i) => i.difficulty >= 3);
+
+    if (levelMode === "easy") {
+      if (easyItems.length > 0) {
+        return [...easyItems].sort((a, b) => a.difficulty - b.difficulty);
+      }
+      return [...resolved].sort((a, b) => a.difficulty - b.difficulty);
+    }
+    if (levelMode === "progressive") {
+      return [
+        ...[...easyItems].sort((a, b) => a.difficulty - b.difficulty),
+        ...[...examItems].sort((a, b) => a.difficulty - b.difficulty),
+      ];
+    }
+    // "exam"
+    if (examItems.length > 0) {
+      return examItems;
+    }
+    return resolved;
+  }
+
+  let pool: EltisCoachItem[];
+  if (easyReadingOnly) {
+    const easyPassages = items.filter(
+      (i) => i.section === "Reading" && i.part === "passage" && i.difficulty <= 2,
+    );
+    const easyReadingLiteral = items.filter(
+      (i) =>
+        i.section === "Reading" &&
+        i.difficulty <= 2 &&
+        (i.axes.includes("reading") || i.axes.includes("literal")),
+    );
+    const fallbackLiteralPassages = items.filter(
+      (i) => i.section === "Reading" && (i.part === "passage" || i.axes.includes("literal")),
+    );
+    pool =
+      easyPassages.length > 0
+        ? easyPassages
+        : easyReadingLiteral.length > 0
+          ? easyReadingLiteral
+          : fallbackLiteralPassages;
+    return sortByMasteryAndDifficulty(pool, state, true).slice(0, count);
+  }
+
+  if (microSkill) {
+    const matching = items.filter((i) => i.microSkill === microSkill);
+    const extras = axis
+      ? items.filter((i) => i.microSkill !== microSkill && i.axes.includes(axis))
+      : [];
+    const combined = [...matching, ...extras];
+    pool = combined.length > 0 ? combined : items;
+  } else if (topicId) {
+    const byTopic = items.filter((i) => i.topicId === topicId);
+    pool = byTopic.length > 0 ? byTopic : axis ? items.filter((i) => i.axes.includes(axis)) : items;
+  } else if (axis) {
+    pool = items.filter((i) => i.axes.includes(axis));
+  } else {
+    pool = items;
+  }
+
+  if (pool.length === 0) return [];
+
+  const easyPool = pool.filter((i) => i.difficulty <= 2);
+  const examPool = pool.filter((i) => i.difficulty >= 3);
+
+  if (levelMode === "easy") {
+    if (easyPool.length > 0) {
+      return sortByMasteryAndDifficulty(easyPool, state, true).slice(0, count);
+    }
+    return sortByMasteryAndDifficulty(pool, state, true).slice(0, count);
+  }
+
+  if (levelMode === "progressive") {
+    if (easyPool.length > 0 && examPool.length > 0) {
+      const easyTarget = Math.min(easyPool.length, Math.ceil(count / 2));
+      const easyPicked = sortByMasteryAndDifficulty(easyPool, state, true).slice(0, easyTarget);
+      const examPicked = sortByMasteryAndDifficulty(examPool, state, true).slice(
+        0,
+        Math.max(0, count - easyPicked.length),
+      );
+      return [...easyPicked, ...examPicked];
+    }
+    return sortByMasteryAndDifficulty(pool, state, true).slice(0, count);
+  }
+
+  if (levelMode === "exam") {
+    const targetPool = examPool.length > 0 ? examPool : pool;
+    return sortByMasteryAndDifficulty(targetPool, state, false).slice(0, count);
+  }
+
+  return sortByMasteryAndDifficulty(pool, state, false).slice(0, count);
 }
 
 export type MicroSkillStat = {
@@ -1071,8 +1292,11 @@ export function selectExamBlueprint(
   mode: EltisExamMode,
   options?: ExamBlueprintOptions,
 ): EltisCoachItem[] {
-  const listening = items.filter((item) => item.section === "Listening");
-  const reading = items.filter((item) => item.section === "Reading");
+  // Timed official ELTiS simulations ONLY use exam-level items (difficulty >= 3),
+  // keeping easy/guided foundation items (difficulty 1-2) strictly in study drills.
+  const examEligible = items.filter((item) => item.difficulty >= 3);
+  const listening = examEligible.filter((item) => item.section === "Listening");
+  const reading = examEligible.filter((item) => item.section === "Reading");
   const seed = options?.seed ?? `eltis-${mode}-default`;
   const rng = { s: hashSeed(seed) };
   const seenSet = new Set(options?.seenItemIds ?? []);

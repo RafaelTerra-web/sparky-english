@@ -679,20 +679,69 @@ test("Reading and Listening lessons teach separate topics and launch practice in
   await expect(dialog.locator("[data-answer-feedback]")).toContainText("Boa! Você acertou.");
 });
 
-test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustrations, motion scenes, and drill jump", async ({ page }, info) => {
-  test.setTimeout(90_000);
+test("Ana watches Pinky's ELTiS video lessons across both tracks with bright thumbnails, motion scenes, and dual drill jumps", async ({ page }, info) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await setupBaseMocks(page, { eligible: true });
   await page.goto("/");
   await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
   await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
 
-  // Navigate to Aulas via desktop sidebar
+  // Navigate to Aulas -> Vídeos de apoio
   await page.getByRole("button", { name: "Aulas", exact: true }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Vídeos de apoio" }).click();
   const lessonsView = page.locator('[data-eltis-lessons-view="true"]');
   await expect(lessonsView).toBeVisible();
   await expect(lessonsView).not.toContainText(/Gemini|Neural|Flash/i);
+
+  // Verify the two tracks exist and default is Aulas de Inglês (english_foundations)
+  const foundationsTab = lessonsView.locator('[data-video-track-tab="english_foundations"]');
+  const strategyTab = lessonsView.locator('[data-video-track-tab="exam_strategy"]');
+  await expect(foundationsTab).toHaveAttribute("aria-selected", "true");
+  await expect(strategyTab).toHaveAttribute("aria-selected", "false");
+  await expect(lessonsView.locator('button[data-episode-id="fn01-simple-past"]')).toContainText("Simple Past na Prática");
+  await expect(lessonsView.locator('button[data-episode-id="fn04-conectivos-ideias"]')).toContainText("Conectivos e Relações entre Ideias");
+
+  // Helper to assert every visible playlist thumbnail loads cleanly (naturalWidth > 200 and non-black)
+  async function assertBrightThumbnails() {
+    const thumbs = lessonsView.locator("ul img[aria-hidden='true']");
+    const count = await thumbs.count();
+    expect(count).toBeGreaterThanOrEqual(6);
+    for (let i = 0; i < count; i++) {
+      const img = thumbs.nth(i);
+      await expect(img).toHaveJSProperty("complete", true);
+      const metrics = await img.evaluate((el: HTMLImageElement) => {
+        const w = el.naturalWidth;
+        const h = el.naturalHeight;
+        const canvas = document.createElement("canvas");
+        canvas.width = 32;
+        canvas.height = 18;
+        const ctx = canvas.getContext("2d");
+        let avgLuma = 0;
+        if (ctx && w > 0 && h > 0) {
+          ctx.drawImage(el, 0, 0, 32, 18);
+          const data = ctx.getImageData(0, 0, 32, 18).data;
+          let total = 0;
+          for (let p = 0; p < data.length; p += 4) {
+            total += 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+          }
+          avgLuma = total / (data.length / 4);
+        }
+        return { src: el.getAttribute("src") ?? "", w, h, avgLuma };
+      });
+      expect(metrics.w, `Thumbnail naturalWidth for ${metrics.src}`).toBeGreaterThan(200);
+      const isNewBrightArt =
+        metrics.src.includes("fn0") ||
+        metrics.src.includes("ep03-dialogues") ||
+        metrics.src.includes("ep04-grammar");
+      expect(
+        metrics.avgLuma,
+        `Thumbnail brightness (non-black) for ${metrics.src}`,
+      ).toBeGreaterThan(isNewBrightArt ? 45 : 15);
+    }
+  }
+
+  await assertBrightThumbnails();
 
   // Verify all 5 Pinky lip-sync sprites + active editorial illustration load cleanly
   for (const sprite of ["closed", "small", "mid", "open", "blink"]) {
@@ -704,7 +753,52 @@ test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustration
   await expect(backdrop).toHaveJSProperty("complete", true);
   expect(await backdrop.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(200);
 
-  // Switch scene via segmented chapter scrubber and verify caption dock & active scene update
+  // Verify captions sit docked strictly below the 16:9 stage on desktop (never covering the diagram)
+  const stageEl = lessonsView.locator('[data-video-stage="true"]');
+  const captionDock = lessonsView.locator('[data-video-caption-dock="true"]');
+  await expect(captionDock).toBeVisible();
+  const desktopStageBox = await stageEl.boundingBox();
+  const desktopCaptionBox = await captionDock.boundingBox();
+  expect(desktopStageBox).not.toBeNull();
+  expect(desktopCaptionBox).not.toBeNull();
+  expect(desktopCaptionBox!.y).toBeGreaterThanOrEqual(desktopStageBox!.y + desktopStageBox!.height - 1);
+
+  // Play Simple Past video, jump to Scene 3, verify dual CTAs (Easy & ELTiS model)
+  await lessonsView.getByRole("button", { name: "Reproduzir aula" }).first().click();
+  await expect(lessonsView.locator('[data-pinky-playing="true"]')).toBeVisible();
+  await page.screenshot({ path: info.outputPath("eltis-lessons-desktop.png"), fullPage: false });
+  await lessonsView.getByRole("button", { name: "Pausar aula" }).click();
+  await lessonsView.getByRole("button", { name: /Ir para cena 3:/ }).click();
+  await expect(lessonsView.locator('[data-active-episode="fn01-simple-past"]')).toBeVisible();
+
+  // Open Profª Pinky directly while watching Simple Past video and verify live video context badge
+  await page.getByRole("button", { name: "Abrir Professora Pinky com voz" }).click();
+  const profSidebar = page.locator(".eltis-professor-sidebar");
+  await expect(profSidebar).toBeVisible();
+  await expect(profSidebar.locator(".eltis-prof-context-bar")).toContainText("Estudando:");
+  await expect(profSidebar.locator(".eltis-prof-context-bar")).toContainText("Simple Past");
+  await profSidebar.getByRole("button", { name: "Minimizar Professora Pinky" }).click();
+
+  // Click CTA 1: Praticar no nível fácil -> verify easy (diff 1-2) drill opens
+  await lessonsView.getByRole("button", { name: /1\. Praticar no nível fácil/ }).click();
+  const drillRunner = page.locator(".eltis-drill-runner");
+  await expect(drillRunner).toBeVisible();
+  await expect(drillRunner).toContainText(/Nível 1|Nível 2/);
+  await drillRunner.getByRole("button", { name: "Voltar às aulas" }).click();
+
+  // Click CTA 2: Fazer questões modelo ELTiS deste tema -> verify ELTiS-level (diff 3-5) drill opens
+  await expect(lessonsView).toBeVisible();
+  await lessonsView.getByRole("button", { name: /2\. Fazer questões modelo ELTiS deste tema/ }).click();
+  await expect(drillRunner).toBeVisible();
+  await expect(drillRunner).toContainText(/Nível 3|Nível 4|Nível 5/);
+  await drillRunner.getByRole("button", { name: "Voltar às aulas" }).click();
+
+  // Switch to Estratégia ELTiS 2.0 track and verify ep01..ep06 including bright ep03-dialogues & ep04-grammar
+  await strategyTab.click();
+  await expect(strategyTab).toHaveAttribute("aria-selected", "true");
+  await assertBrightThumbnails();
+
+  // Switch scene via segmented chapter scrubber on ep01 and verify caption dock & active scene update
   await lessonsView.getByRole("button", { name: /Ir para cena 3:/ }).click();
   await expect(lessonsView.locator('[data-active-scene="s3-escala"]')).toBeVisible();
   await expect(lessonsView).toContainText("704+");
@@ -738,22 +832,6 @@ test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustration
   expect(zoomLock.pinchPrevented).toBe(true);
   expect(zoomLock.gesturePrevented).toBe(true);
 
-  // Verify captions sit docked strictly below the 16:9 stage on desktop (never covering the diagram)
-  const stageEl = lessonsView.locator('[data-video-stage="true"]');
-  const captionDock = lessonsView.locator('[data-video-caption-dock="true"]');
-  await expect(captionDock).toBeVisible();
-  const desktopStageBox = await stageEl.boundingBox();
-  const desktopCaptionBox = await captionDock.boundingBox();
-  expect(desktopStageBox).not.toBeNull();
-  expect(desktopCaptionBox).not.toBeNull();
-  expect(desktopCaptionBox!.y).toBeGreaterThanOrEqual(desktopStageBox!.y + desktopStageBox!.height - 1);
-
-  // Start playback and inspect active motion presentation
-  await lessonsView.getByRole("button", { name: "Reproduzir aula" }).first().click();
-  await expect(lessonsView.locator('[data-pinky-playing="true"]')).toBeVisible();
-  await page.screenshot({ path: info.outputPath("eltis-lessons-desktop.png"), fullPage: false });
-  await lessonsView.getByRole("button", { name: "Pausar aula" }).click();
-
   // Switch to Episode 4 (Grammar) and verify illustration + motion stage update
   await lessonsView.locator('button[data-episode-id="ep04-gramatica-nivel5"]').click();
   await expect(lessonsView.locator('[data-active-episode="ep04-gramatica-nivel5"]')).toBeVisible();
@@ -783,4 +861,60 @@ test("Ana watches Pinky's ELTiS video lessons with aligned sprites, illustration
   // Jump straight from video lesson CTA into Grammar drill
   await lessonsView.getByRole("button", { name: /Treinar Gramática agora/ }).click();
   await expect(page.locator(".eltis-drill-runner")).toBeVisible();
+});
+
+test("Drills level selector, Easy Reading Comprehension filter, and Structured Lessons + Pinky context work end to end", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setupBaseMocks(page, { eligible: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
+  await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
+
+  // 1. Drills hub -> level selector (Fácil / Progressivo / Ritmo de Prova) + Easy Reading filter
+  await page.getByRole("button", { name: "Treino", exact: true }).filter({ visible: true }).click();
+  const easyBtn = page.locator('[data-level-mode="easy"]');
+  const progBtn = page.locator('[data-level-mode="progressive"]');
+  const examBtn = page.locator('[data-level-mode="exam"]');
+  await expect(easyBtn).toBeVisible();
+  await expect(progBtn).toBeVisible();
+  await expect(examBtn).toBeVisible();
+  await easyBtn.click();
+  await expect(easyBtn).toHaveAttribute("aria-pressed", "true");
+  await examBtn.click();
+  await expect(examBtn).toHaveAttribute("aria-pressed", "true");
+  await progBtn.click();
+  await expect(progBtn).toHaveAttribute("aria-pressed", "true");
+
+  // Launch Interpretação Fácil (Leitura 1–2) and verify a real difficulty 1–2 passage loads
+  const easyReadingBtn = page.locator('[data-easy-reading-filter="true"]');
+  await expect(easyReadingBtn).toBeVisible();
+  await easyReadingBtn.click();
+  const runner = page.locator(".eltis-drill-runner");
+  await expect(runner).toBeVisible();
+  await expect(runner.locator('[data-difficulty="1"], [data-difficulty="2"]')).toBeVisible();
+  await expect(runner.locator(".eltis-passage-pane")).toBeVisible();
+  await expect(runner.locator(".eltis-passage-text")).toBeVisible();
+
+  // 2. Structured Lessons -> verify simple-past, connectors, reading-basics + Pinky context badge
+  await page.getByRole("button", { name: "Aulas", exact: true }).filter({ visible: true }).click();
+  const simplePast = page.locator('[data-study-topic="simple-past"]');
+  const connectors = page.locator('[data-study-topic="connectors"]');
+  const readingBasics = page.locator('[data-study-topic="reading-basics"]');
+  await expect(simplePast).toBeVisible();
+  await expect(connectors).toBeVisible();
+  await expect(readingBasics).toBeVisible();
+  await expect(simplePast).toContainText("Explicação passo a passo");
+  await expect(simplePast).toContainText("Armadilhas de quem fala português");
+
+  // Open Profª Pinky and verify active structured lesson context
+  await page.getByRole("button", { name: "Abrir Professora Pinky com voz" }).click();
+  const profSidebar = page.locator(".eltis-professor-sidebar");
+  await expect(profSidebar).toBeVisible();
+  await expect(profSidebar.locator(".eltis-prof-context-bar")).toContainText("Estudando:");
+  await expect(profSidebar.locator(".eltis-prof-context-bar")).toContainText("Simple Past");
+  await profSidebar.getByRole("button", { name: "Minimizar Professora Pinky" }).click();
+
+  // Jump from Structured Lesson directly to its video episode
+  await simplePast.getByRole("button", { name: "Assistir videoaula deste tema" }).click();
+  await expect(page.locator('[data-active-episode="fn01-simple-past"]')).toBeVisible();
 });

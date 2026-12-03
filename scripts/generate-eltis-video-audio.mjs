@@ -248,6 +248,11 @@ async function main() {
       scenes: sceneTimings,
     };
     console.log(`  [saved] ${outPath} (${Math.round(wav.length / 1024)} KB, ${totalSec}s)`);
+    writeTimingsArtifacts({
+      generatedAt: new Date().toISOString(),
+      sampleRate: TARGET_RATE,
+      episodes: existingEpisodes,
+    });
   }
 
   writeTimingsArtifacts({

@@ -658,11 +658,30 @@ export function EltisProfessorSidebar({
 
   const isSpeaking = Boolean(voice.speakingId);
   const displayContextItem = resolveCurrentItemPayload(activeOverride ?? undefined);
+  const activeStudyContext = liveContext?.activeStudyContext ?? null;
   const contextPillLabel = buildContextPillText(
     displayContextItem,
     activeOverride?.activityLabel ?? liveContext?.activityLabel,
     currentTab,
   );
+  const shortStudyTitle = activeStudyContext ? truncateLabel(activeStudyContext.title, 34) : "";
+  const studyQuickChips =
+    activeStudyContext && !displayContextItem
+      ? [
+          {
+            label: `Me dá mais exemplos de ${shortStudyTitle}`,
+            prompt: `Me dá mais exemplos práticos de "${activeStudyContext.title}" com tradução e explicação simples.`,
+          },
+          {
+            label: `Qual é a armadilha de português em ${shortStudyTitle}?`,
+            prompt: `Qual é a armadilha de português em "${activeStudyContext.title}" que mais derruba brasileiros no ELTiS?`,
+          },
+          {
+            label: `Me faz uma pergunta fácil sobre ${shortStudyTitle}`,
+            prompt: `Me faz uma pergunta fácil sobre "${activeStudyContext.title}" para eu testar se entendi, sem revelar a resposta!`,
+          },
+        ]
+      : [];
 
   return (
     <aside
@@ -731,11 +750,22 @@ export function EltisProfessorSidebar({
       )}
 
       {!examActive && (
-        <div className="eltis-prof-context-bar eltis-context-pill" role="status" aria-live="polite">
+        <div
+          className="eltis-prof-context-bar eltis-context-pill"
+          role="status"
+          aria-live="polite"
+          data-study-context-id={activeStudyContext && !displayContextItem ? activeStudyContext.id : undefined}
+        >
           <span className="eltis-prof-context-dot" aria-hidden="true" />
-          <span>
-            {t("Vendo agora:")} <strong>{contextPillLabel}</strong>
-          </span>
+          {activeStudyContext && !displayContextItem ? (
+            <span>
+              {t("Estudando:")} <strong>{truncateLabel(activeStudyContext.title, 44)}</strong>
+            </span>
+          ) : (
+            <span>
+              {t("Vendo agora:")} <strong>{contextPillLabel}</strong>
+            </span>
+          )}
         </div>
       )}
 
@@ -979,6 +1009,32 @@ export function EltisProfessorSidebar({
           </div>
         )}
       </div>
+
+      {!examActive && studyQuickChips.length > 0 && (
+        <div
+          className="eltis-prof-quickbar"
+          role="group"
+          aria-label={localizeAttribute(`Perguntas rápidas sobre ${activeStudyContext?.title ?? "esta aula"}`)}
+          data-study-quickbar="true"
+        >
+          <span className="eltis-prof-quickbar-label">
+            <Sparkles size={13} aria-hidden="true" />
+            <span>{t("Perguntar sobre esta aula")}</span>
+          </span>
+          <div className="eltis-prof-quickbar-pills">
+            {studyQuickChips.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                disabled={loading}
+                onClick={() => void sendQuestion(chip.prompt)}
+              >
+                {t(chip.label)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {!examActive && (
         <div className="eltis-filter-pills" role="group" aria-label={localizeAttribute("Modo de explicação")}>

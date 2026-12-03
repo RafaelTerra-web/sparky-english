@@ -7,6 +7,7 @@ export const STUDY_PLAN_DURATIONS: readonly StudyPlanDuration[] = [15, 30, 45, 6
 export const FEATURED_STUDY_PLAN_DURATIONS: readonly StudyPlanDuration[] = [30, 60, 90, 120, 150];
 
 export type StudyPlanBlockId =
+  | "foundation_lesson"
   | "spaced_review"
   | "grammar"
   | "reading_inference"
@@ -23,7 +24,9 @@ export type StudyPlanBlock = {
   breakAfterPt?: string;
   colorToken: string;
   actionAxis?: EltisDiagnosticAxis;
-  actionKind: "optimal" | "axis" | "mistakes";
+  actionKind: "optimal" | "axis" | "mistakes" | "lesson";
+  recommendedTopicId?: string;
+  recommendedVideoEpisodeId?: string;
 };
 
 export type DailyStudyPlan = {
@@ -37,6 +40,7 @@ export type DailyStudyPlan = {
 };
 
 const BLOCK_COLOR_TOKENS: Record<StudyPlanBlockId, string> = {
+  foundation_lesson: "#ec4899",
   spaced_review: "#8b5cf6",
   grammar: "#3b82f6",
   reading_inference: "#14b8a6",
@@ -45,12 +49,184 @@ const BLOCK_COLOR_TOKENS: Record<StudyPlanBlockId, string> = {
 };
 
 const BLOCK_MINUTES_PER_QUESTION: Record<StudyPlanBlockId, number> = {
+  foundation_lesson: 5.0,
   spaced_review: 1.8,
   grammar: 1.75,
   reading_inference: 2.2,
   listening: 2.0,
   error_review: 2.0,
 };
+
+type FoundationTopicNode = {
+  id: string;
+  titlePt: string;
+  videoEpisodeId: string;
+  prerequisites: string[];
+  axes: EltisDiagnosticAxis[];
+};
+
+/**
+ * Canonical foundation-to-ELTiS progression graph matching the 11 study topics & 8 foundation videos.
+ * Ensures prerequisite English concepts (e.g. simple-past, reading-basics, directions) are taught
+ * before advanced ELTiS topics (present-perfect-vs-past, grammar, evidence, math, dialogue, lectures).
+ */
+const FOUNDATION_TOPIC_GRAPH: readonly FoundationTopicNode[] = [
+  {
+    id: "simple-past",
+    titlePt: "Simple Past na Prática",
+    videoEpisodeId: "fn01-simple-past",
+    prerequisites: [],
+    axes: ["grammar"],
+  },
+  {
+    id: "present-tenses",
+    titlePt: "Simple Present vs. Present Continuous",
+    videoEpisodeId: "fn02-simple-present-continuous",
+    prerequisites: [],
+    axes: ["grammar"],
+  },
+  {
+    id: "reading-basics",
+    titlePt: "Interpretação de Texto do Zero",
+    videoEpisodeId: "fn05-interpretacao-texto-zero",
+    prerequisites: [],
+    axes: ["reading", "literal"],
+  },
+  {
+    id: "directions",
+    titlePt: "Listening do Básico ao ELTiS (Instruções)",
+    videoEpisodeId: "fn08-listening-basico-eltis",
+    prerequisites: [],
+    axes: ["listening", "literal"],
+  },
+  {
+    id: "present-perfect-vs-past",
+    titlePt: "Present Perfect vs. Simple Past",
+    videoEpisodeId: "fn03-present-perfect-vs-past",
+    prerequisites: ["simple-past"],
+    axes: ["grammar"],
+  },
+  {
+    id: "connectors",
+    titlePt: "Conectivos e Relações entre Ideias",
+    videoEpisodeId: "fn04-conectivos-ideias",
+    prerequisites: ["simple-past"],
+    axes: ["grammar", "reading"],
+  },
+  {
+    id: "grammar",
+    titlePt: "Tempos no Passado e Condicionais",
+    videoEpisodeId: "fn06-passado-condicionais",
+    prerequisites: ["simple-past", "present-perfect-vs-past"],
+    axes: ["grammar"],
+  },
+  {
+    id: "evidence",
+    titlePt: "Vocabulário Acadêmico e Pistas de Contexto",
+    videoEpisodeId: "fn07-vocabulario-contexto",
+    prerequisites: ["reading-basics", "connectors"],
+    axes: ["vocabulary", "inferential", "reading"],
+  },
+  {
+    id: "math",
+    titlePt: "Quantidades e Matemática Falada",
+    videoEpisodeId: "ep02-listening-instrucoes-math",
+    prerequisites: ["directions"],
+    axes: ["listening"],
+  },
+  {
+    id: "dialogue",
+    titlePt: "Diálogos Escolares e Pedidos Indiretos",
+    videoEpisodeId: "ep03-listening-dialogos-palestras",
+    prerequisites: ["directions"],
+    axes: ["listening", "inferential"],
+  },
+  {
+    id: "lectures",
+    titlePt: "Palestras Acadêmicas e Transições",
+    videoEpisodeId: "ep06-tatica-prova-real",
+    prerequisites: ["directions", "connectors"],
+    axes: ["listening", "inferential"],
+  },
+];
+
+export type RecommendedFoundationLesson = {
+  topicId: string;
+  videoEpisodeId: string;
+  titlePt: string;
+  videoWatched: boolean;
+  topicCompleted: boolean;
+  unlocksTitlePt?: string;
+};
+
+/**
+ * Resolves the highest-priority unmastered foundation lesson respecting topic prerequisites
+ * and watched foundation video progress. Returns null only when all foundation topics and videos are complete.
+ */
+export function findRecommendedFoundationLesson(
+  state: EltisCoachState,
+  priorityAxes: EltisDiagnosticAxis[],
+): RecommendedFoundationLesson | null {
+  const completedSet = new Set(state.completedTopics ?? []);
+  const watchedSet = new Set(state.watchedVideos ?? []);
+  const byId = new Map(FOUNDATION_TOPIC_GRAPH.map((node) => [node.id, node]));
+
+  const isMastered = (node: FoundationTopicNode) =>
+    completedSet.has(node.id) && watchedSet.has(node.videoEpisodeId);
+
+  const resolveEarliestPrereq = (
+    node: FoundationTopicNode,
+    visited = new Set<string>(),
+  ): { target: FoundationTopicNode; unlocksTitlePt?: string } | null => {
+    if (visited.has(node.id)) return null;
+    visited.add(node.id);
+    for (const prereqId of node.prerequisites) {
+      const prereq = byId.get(prereqId);
+      if (prereq && !isMastered(prereq)) {
+        const deeper = resolveEarliestPrereq(prereq, visited);
+        return deeper ?? { target: prereq, unlocksTitlePt: node.titlePt };
+      }
+    }
+    if (!isMastered(node)) {
+      return { target: node };
+    }
+    return null;
+  };
+
+  // Prioritize topics aligned with the student's weakest diagnostic axes first
+  for (const axis of priorityAxes) {
+    const candidates = FOUNDATION_TOPIC_GRAPH.filter((node) => node.axes.includes(axis));
+    for (const candidate of candidates) {
+      const hit = resolveEarliestPrereq(candidate);
+      if (hit) {
+        return {
+          topicId: hit.target.id,
+          videoEpisodeId: hit.target.videoEpisodeId,
+          titlePt: hit.target.titlePt,
+          videoWatched: watchedSet.has(hit.target.videoEpisodeId),
+          topicCompleted: completedSet.has(hit.target.id),
+          unlocksTitlePt: hit.unlocksTitlePt,
+        };
+      }
+    }
+  }
+
+  for (const node of FOUNDATION_TOPIC_GRAPH) {
+    const hit = resolveEarliestPrereq(node);
+    if (hit) {
+      return {
+        topicId: hit.target.id,
+        videoEpisodeId: hit.target.videoEpisodeId,
+        titlePt: hit.target.titlePt,
+        videoWatched: watchedSet.has(hit.target.videoEpisodeId),
+        topicCompleted: completedSet.has(hit.target.id),
+        unlocksTitlePt: hit.unlocksTitlePt,
+      };
+    }
+  }
+
+  return null;
+}
 
 export function formatStudyDurationPt(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -125,12 +301,33 @@ export function buildDailyStudyPlan(
   const dueReviews = countDueReviews(state, now);
   const mistakes = state.mistakeQueue.length;
   const includeBreaks = durationMinutes >= 90;
+  const foundationLesson = findRecommendedFoundationLesson(state, projected.priorityAxes);
 
-  // Extended plans (>= 90 min) follow the 2h30 cognitive architecture (25/35/40/35/15 = 150).
-  // Short plans (<= 60 min) follow the compact 60-min architecture (10/15/15/15/5 = 60).
-  const weights: Record<StudyPlanBlockId, number> =
-    durationMinutes >= 90
+  // Extended plans (>= 90 min) follow the 2h30 cognitive architecture.
+  // Short plans (<= 60 min) follow the compact 60-min architecture.
+  // When an unmastered foundation lesson/video exists, include `"foundation_lesson"` FIRST
+  // so the student learns English concepts before timed ELTiS practice.
+  const weights: Record<StudyPlanBlockId, number> = foundationLesson
+    ? durationMinutes >= 90
       ? {
+          foundation_lesson: 20,
+          spaced_review: 20,
+          grammar: 30,
+          reading_inference: 35,
+          listening: 30,
+          error_review: 15,
+        }
+      : {
+          foundation_lesson: 10,
+          spaced_review: 8,
+          grammar: 13,
+          reading_inference: 13,
+          listening: 11,
+          error_review: 5,
+        }
+    : durationMinutes >= 90
+      ? {
+          foundation_lesson: 0,
           spaced_review: 25,
           grammar: 35,
           reading_inference: 40,
@@ -138,6 +335,7 @@ export function buildDailyStudyPlan(
           error_review: 15,
         }
       : {
+          foundation_lesson: 0,
           spaced_review: 10,
           grammar: 15,
           reading_inference: 15,
@@ -173,17 +371,28 @@ export function buildDailyStudyPlan(
   if (mistakes >= 4) weights.error_review += Math.round(4 * boostScale);
   if (dueReviews >= 4) weights.spaced_review += Math.round(3 * boostScale);
 
-  const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0);
-  const rawOrder: StudyPlanBlockId[] = [
-    "spaced_review",
-    "grammar",
-    "reading_inference",
-    "listening",
-    "error_review",
-  ];
+  const rawOrder: StudyPlanBlockId[] = foundationLesson
+    ? [
+        "foundation_lesson",
+        "spaced_review",
+        "grammar",
+        "reading_inference",
+        "listening",
+        "error_review",
+      ]
+    : [
+        "spaced_review",
+        "grammar",
+        "reading_inference",
+        "listening",
+        "error_review",
+      ];
+
+  const totalWeight = rawOrder.reduce((sum, id) => sum + weights[id], 0);
 
   // Largest-remainder proportional allocation summing strictly to durationMinutes
   const minutesMap: Record<StudyPlanBlockId, number> = {
+    foundation_lesson: 0,
     spaced_review: 0,
     grammar: 0,
     reading_inference: 0,
@@ -199,7 +408,7 @@ export function buildDailyStudyPlan(
     fractions.push({ id, frac: exact - whole });
   }
 
-  let allocated = Object.values(minutesMap).reduce((a, b) => a + b, 0);
+  let allocated = rawOrder.reduce((sum, id) => sum + minutesMap[id], 0);
   fractions.sort((a, b) => b.frac - a.frac);
   let idx = 0;
   while (allocated < durationMinutes) {
@@ -208,7 +417,7 @@ export function buildDailyStudyPlan(
     idx += 1;
   }
 
-  // Enforce >= 1 minute per block while preserving exact total
+  // Enforce >= 1 minute per active block while preserving exact total
   for (const id of rawOrder) {
     if (minutesMap[id] < 1) {
       const donor = [...rawOrder].sort((a, b) => minutesMap[b] - minutesMap[a])[0];
@@ -217,10 +426,34 @@ export function buildDailyStudyPlan(
     }
   }
 
-  const estimateQuestions = (id: StudyPlanBlockId, mins: number) =>
-    Math.max(id === "error_review" ? 1 : 2, Math.round(mins / BLOCK_MINUTES_PER_QUESTION[id]));
+  const estimateQuestions = (id: StudyPlanBlockId, mins: number) => {
+    if (id === "foundation_lesson") {
+      return Math.max(1, Math.min(4, Math.round(mins / BLOCK_MINUTES_PER_QUESTION[id]) || 1));
+    }
+    return Math.max(id === "error_review" ? 1 : 2, Math.round(mins / BLOCK_MINUTES_PER_QUESTION[id]));
+  };
 
   const blocks: StudyPlanBlock[] = [
+    ...(foundationLesson
+      ? [
+          {
+            id: "foundation_lesson" as const,
+            titlePt: "Aula de Inglês (Videoaula + Conceito)",
+            minutes: minutesMap.foundation_lesson,
+            descriptionPt: foundationLesson.unlocksTitlePt
+              ? `Pré-requisito recomendado: comece por "${foundationLesson.titlePt}" (videoaula + aula guiada) para destravar "${foundationLesson.unlocksTitlePt}".`
+              : !foundationLesson.videoWatched
+                ? `Assista à videoaula "${foundationLesson.titlePt}" e faça os exercícios fáceis antes de subir ao ritmo ELTiS.`
+                : `Conclua a aula guiada "${foundationLesson.titlePt}" com exemplos em áudio e questões fáceis de fixação.`,
+            cycleLabelPt: "Ciclo 1 · Base & Videoaula",
+            recommendedQuestions: estimateQuestions("foundation_lesson", minutesMap.foundation_lesson),
+            colorToken: BLOCK_COLOR_TOKENS.foundation_lesson,
+            actionKind: "lesson" as const,
+            recommendedTopicId: foundationLesson.topicId,
+            recommendedVideoEpisodeId: foundationLesson.videoEpisodeId,
+          },
+        ]
+      : []),
     {
       id: "spaced_review",
       titlePt: "Revisão espaçada",

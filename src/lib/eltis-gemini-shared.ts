@@ -1,4 +1,9 @@
-import type { EltisCoachItem, EltisDiagnosticAxis, EltisTab } from "./eltis-coach-types.ts";
+import type {
+  EltisActiveStudyContext,
+  EltisCoachItem,
+  EltisDiagnosticAxis,
+  EltisTab,
+} from "./eltis-coach-types.ts";
 import {
   sanitizePedagogicalHighlights,
   type PedagogicalHighlightCue,
@@ -58,6 +63,7 @@ export type EltisTutorContext = {
   screenSummary?: string;
   examActive?: boolean;
   explanationMode?: EltisExplanationMode;
+  activeStudyContext?: EltisActiveStudyContext;
   currentItem?: {
     id?: string;
     partLabel?: string;
@@ -283,6 +289,118 @@ function buildUncheckedSocraticResponse(
   };
 }
 
+export function buildTutorSystemContext(context?: EltisTutorContext): string {
+  if (!context) return "";
+  const parts: string[] = [];
+  if (context.activityLabel) {
+    parts.push(`Atividade atual na tela: ${context.activityLabel.slice(0, 120)}.`);
+  }
+  if (context.screenSummary) {
+    parts.push(`Estado factual da tela: ${context.screenSummary.slice(0, 180)}.`);
+  }
+  const study = context.activeStudyContext;
+  if (study?.title) {
+    const kindLabel = study.kind === "video" ? "Videoaula ativa" : "Aula de inglês ativa";
+    const summaryPart = study.summaryPt ? ` Resumo: ${study.summaryPt.slice(0, 220)}.` : "";
+    const pointsPart =
+      Array.isArray(study.keyPoints) && study.keyPoints.length > 0
+        ? ` Pontos-chave: ${study.keyPoints.slice(0, 5).join(" | ").slice(0, 280)}.`
+        : "";
+    parts.push(`${kindLabel}: "${study.title}".${summaryPart}${pointsPart}`);
+  }
+  return parts.join("\n");
+}
+
+function buildActiveStudyFallbackResponse(
+  question: string,
+  study: EltisActiveStudyContext,
+): EltisTutorResponse | null {
+  const q = question.toLowerCase();
+  const title = study.title.trim();
+  const summary = study.summaryPt?.trim();
+  const keyPoints = Array.isArray(study.keyPoints)
+    ? study.keyPoints.map((p) => p.trim()).filter(Boolean)
+    : [];
+  const firstPoints = keyPoints.slice(0, 2).join("; ");
+
+  const asksTrap =
+    q.includes("armadilha") || q.includes("português") || q.includes("portugues") || q.includes("erro comum");
+  if (asksTrap) {
+    const answer =
+      `Na aula "${title}", a principal armadilha de quem fala português é traduzir palavra por palavra em vez de olhar a estrutura que o inglês exige.${summary ? ` Lembre da ideia central: ${summary}` : ""}${firstPoints ? ` Fique de olho nestes pontos: ${firstPoints}.` : ""} Antes de marcar uma resposta, confira o tempo verbal e a palavra de ligação que comanda a frase.`.replace(
+        /\s+/g,
+        " ",
+      ).trim();
+    return {
+      answer,
+      memoryRule: `${title.slice(0, 36)}: observe a estrutura em inglês, não a tradução literal`,
+      highlights: keepPresentHighlights(answer, [
+        { phrase: "armadilha", tone: "trap" },
+        { phrase: "traduzir palavra por palavra", tone: "trap" },
+        { phrase: "estrutura", tone: "rule" },
+      ]),
+      source: "tutor",
+    };
+  }
+
+  const asksEasyQuestion =
+    q.includes("pergunta fácil") ||
+    q.includes("pergunta facil") ||
+    q.includes("me testa") ||
+    q.includes("mini exercício") ||
+    q.includes("mini exercicio");
+  if (asksEasyQuestion) {
+    const answer =
+      `Vamos fazer um teste rápido e tranquilo sobre "${title}"!${firstPoints ? ` Pensando em ${firstPoints}, ` : " "}tente montar ou explicar com suas palavras uma frase simples da rotina escolar aplicando esse tema. Me manda sua tentativa aqui que eu corrijo passo a passo com você!`.replace(
+        /\s+/g,
+        " ",
+      ).trim();
+    return {
+      answer,
+      memoryRule: `Prática ativa: criar 1 frase simples fixa "${title.slice(0, 30)}" muito mais rápido`,
+      highlights: keepPresentHighlights(answer, [
+        { phrase: "teste rápido", tone: "focus" },
+        { phrase: "passo a passo", tone: "rule" },
+      ]),
+      source: "tutor",
+    };
+  }
+
+  const asksExamples =
+    q.includes("exemplo") ||
+    q.includes("exemplos") ||
+    q.includes("como usar") ||
+    q.includes("explica") ||
+    q.includes("resumo") ||
+    q.includes("essa aula") ||
+    q.includes("esse tema") ||
+    q.includes("esse vídeo") ||
+    q.includes("esse video");
+  if (asksExamples) {
+    const answer =
+      `Sobre "${title}": ${summary || "esse tema aparece o tempo todo em frases escolares e textos do exame."}${firstPoints ? ` Os pontos essenciais para lembrar são: ${firstPoints}.` : ""} Comece observando um exemplo curto, identifique quem faz a ação e qual palavra marca o sentido, e depois teste nos exercícios fáceis desta aula!`.replace(
+        /\s+/g,
+        " ",
+      ).trim();
+    return {
+      answer,
+      memoryRule: `${title.slice(0, 38)}: entenda o padrão e pratique primeiro no nível fácil`,
+      highlights: keepPresentHighlights(answer, [
+        { phrase: "pontos essenciais", tone: "rule" },
+        { phrase: "exercícios fáceis", tone: "focus" },
+      ]),
+      director: {
+        openTab: "lessons",
+        actionLabel: "Continuar nesta aula",
+        highlightRule: title.slice(0, 48),
+      },
+      source: "tutor",
+    };
+  }
+
+  return null;
+}
+
 export function buildLocalEltisTutorResponse(
   question: string,
   context?: EltisTutorContext,
@@ -302,6 +420,14 @@ export function buildLocalEltisTutorResponse(
   // Anti-spoiler guard: never reveal the correct answer while a drill item is still unchecked
   if (item?.prompt && item.checked === false) {
     return buildUncheckedSocraticResponse(question, item);
+  }
+
+  const activeStudy = context?.activeStudyContext;
+  if (activeStudy?.title && !item?.prompt) {
+    const contextualReply = buildActiveStudyFallbackResponse(question, activeStudy);
+    if (contextualReply) {
+      return contextualReply;
+    }
   }
 
   const selectedDistractorNote =
@@ -691,6 +817,19 @@ export function buildLocalEltisTutorResponse(
         actionLabel: "Abrir aulas de inglês",
         highlightRule: "Aulas do ELTiS 2.0",
       },
+      source: "tutor",
+    };
+  }
+
+  if (activeStudy?.title && !item?.prompt) {
+    const summaryBit = activeStudy.summaryPt ? ` ${activeStudy.summaryPt}` : "";
+    return {
+      answer:
+        `Estou acompanhando com você a aula "${activeStudy.title}".${summaryBit} Pode me pedir mais exemplos em inglês, perguntar sobre a armadilha de português ou pedir uma pergunta fácil para testar o que acabou de ver!`.replace(
+          /\s+/g,
+          " ",
+        ).trim(),
+      memoryRule: `Foco atual: ${activeStudy.title.slice(0, 52)}`,
       source: "tutor",
     };
   }

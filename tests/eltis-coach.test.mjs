@@ -18,9 +18,11 @@ import {
   getItemReasonTagPt,
   getStrategyNudgePt,
   levelForScore,
+  markTopicCompleted,
   normalizeEltisCoachState,
   orderEltisOptions,
   recordDrillAnswer,
+  selectDrillQueueByLevelMode,
   selectExamBlueprint,
 } from "../src/lib/eltis-coach-state.ts";
 import {
@@ -68,15 +70,30 @@ test("isEltisFocusEligible enables all signed-in accounts by default and respect
   );
 });
 
-test("eltisCoachBank contains 120 unique items with valid options, audio assets, and microSkills", () => {
-  assert.equal(eltisCoachBank.length, 120);
+test("eltisCoachBank contains 169 unique items with tiered difficulties, valid options, audio assets, and microSkills", () => {
+  assert.equal(eltisCoachBank.length, 169);
   const ids = new Set(eltisCoachBank.map((i) => i.id));
-  assert.equal(ids.size, 120);
+  assert.equal(ids.size, 169);
 
   const listening = eltisCoachBank.filter((i) => i.section === "Listening");
   const reading = eltisCoachBank.filter((i) => i.section === "Reading");
-  assert.equal(listening.length, 44);
-  assert.equal(reading.length, 76);
+  assert.equal(listening.length, 57);
+  assert.equal(reading.length, 112);
+
+  // Pedagogical tiering: study items are NOT stuck at hardcoded difficulty 5
+  const diff1 = eltisCoachBank.filter((i) => i.difficulty === 1);
+  const diff2 = eltisCoachBank.filter((i) => i.difficulty === 2);
+  const easyReadingPassages = reading.filter((i) => i.part === "passage" && i.difficulty <= 2);
+  assert.ok(diff1.length >= 15, `Expected >=15 difficulty 1 items, got ${diff1.length}`);
+  assert.ok(diff2.length >= 15, `Expected >=15 difficulty 2 items, got ${diff2.length}`);
+  assert.ok(
+    easyReadingPassages.length >= 6,
+    `Expected >=6 easy reading comprehension passages (diff 1-2), got ${easyReadingPassages.length}`,
+  );
+  assert.ok(
+    listening.filter((i) => i.difficulty <= 2).length >= 10,
+    "Expected >=10 easy/guided listening items (diff 1-2)",
+  );
 
   const manifest = JSON.parse(
     readFileSync(join(process.cwd(), "src", "lib", "eltis-audio-manifest.json"), "utf8"),
@@ -112,7 +129,7 @@ test("eltisCoachBank contains 120 unique items with valid options, audio assets,
       assert.ok(existsSync(join(process.cwd(), asset.file)), `Missing file ${asset.file}`);
     }
   }
-  assert.ok(distractorNoteItemCount >= 80, `Expected >=80 items with distractorNotesPt, got ${distractorNoteItemCount}`);
+  assert.ok(distractorNoteItemCount >= 120, `Expected >=120 items with distractorNotesPt, got ${distractorNoteItemCount}`);
 
   assert.ok(
     ELTIS_LEVEL5_STRATEGIES.some((book) => book.id === "grammar-core"),
@@ -125,32 +142,68 @@ test("eltisCoachBank contains 120 unique items with valid options, audio assets,
   }
 });
 
-test("ELTiS study topics lead to harder questions in the same track with balanced, stable choices", () => {
+test("ELTiS study topics (11 full lessons) connect guided (diff 1-2) and ELTiS (diff 3-5) questions with stable choices", () => {
+  assert.equal(ELTIS_STUDY_TOPICS.length, 11);
+  assert.equal(ELTIS_STUDY_TOPICS.filter((t) => t.track === "Reading").length, 7);
+  assert.equal(ELTIS_STUDY_TOPICS.filter((t) => t.track === "Listening").length, 4);
+
+  const byId = new Map(eltisCoachBank.map((item) => [item.id, item]));
+  const episodeIds = new Set(ELTIS_VIDEO_EPISODES.map((ep) => ep.id));
+
   for (const topic of ELTIS_STUDY_TOPICS) {
-    const items = topic.questionIds.map((id) => eltisCoachBank.find((item) => item.id === id));
-    assert.equal(new Set(topic.questionIds).size, 4, topic.id);
-    assert.equal(items.filter((item) => item?.id.startsWith("ec-study-") && item.difficulty === 5).length, 2, topic.id);
-    if (topic.sparkyLessonId) assert.ok(lessons.some((lesson) => lesson.id === topic.sparkyLessonId));
-    const correctSlots = items.map((item, index) => {
-      assert.equal(item?.section, topic.track);
+    assert.ok(topic.summaryPt && topic.summaryPt.length >= 40, `${topic.id} summaryPt`);
+    assert.ok(Array.isArray(topic.sections) && topic.sections.length >= 3, `${topic.id} sections`);
+    assert.ok(Array.isArray(topic.examples) && topic.examples.length >= 4, `${topic.id} examples`);
+    assert.ok(Array.isArray(topic.ptBrTraps) && topic.ptBrTraps.length >= 2, `${topic.id} ptBrTraps`);
+    if (topic.videoEpisodeId) {
+      assert.ok(episodeIds.has(topic.videoEpisodeId), `${topic.id} invalid videoEpisodeId ${topic.videoEpisodeId}`);
+    }
+    if (topic.sparkyLessonId) assert.ok(lessons.some((lesson) => lesson.id === topic.sparkyLessonId), topic.id);
+
+    assert.ok(Array.isArray(topic.guidedQuestionIds) && topic.guidedQuestionIds.length >= 3, `${topic.id} guidedQuestionIds`);
+    assert.ok(Array.isArray(topic.eltisQuestionIds) && topic.eltisQuestionIds.length >= 2, `${topic.id} eltisQuestionIds`);
+
+    for (const qId of topic.guidedQuestionIds) {
+      const item = byId.get(qId);
+      assert.ok(item, `${topic.id} missing guided question ${qId}`);
+      assert.equal(item.section, topic.track, `${topic.id}/${qId} section mismatch`);
+      assert.ok(item.difficulty <= 2, `${topic.id}/${qId} guided question must be diff 1-2, got ${item.difficulty}`);
+    }
+    for (const qId of topic.eltisQuestionIds) {
+      const item = byId.get(qId);
+      assert.ok(item, `${topic.id} missing ELTiS question ${qId}`);
+      assert.equal(item.section, topic.track, `${topic.id}/${qId} section mismatch`);
+      assert.ok(item.difficulty >= 3, `${topic.id}/${qId} ELTiS question must be diff 3-5, got ${item.difficulty}`);
+    }
+
+    const items = topic.questionIds.map((id) => byId.get(id));
+    assert.equal(new Set(topic.questionIds).size, topic.questionIds.length, `${topic.id} duplicate questionIds`);
+    assert.ok(items.every(Boolean), `${topic.id} unresolved questionIds`);
+
+    const slotSet = new Set();
+    items.forEach((item, index) => {
+      assert.equal(item.section, topic.track);
       if (topic.track === "Listening") {
         assert.ok(item.transcript, item.id);
-        if (item.id.startsWith("ec-study-")) assert.ok(item.transcript.includes(item.evidenceCue), item.id);
+        if (item.id.startsWith("ec-study-") || item.id.startsWith("ec-g-")) {
+          assert.ok(item.transcript.includes(item.evidenceCue), item.id);
+        }
       }
       const options = orderEltisOptions(item, index, "study-session");
       assert.deepEqual(options, orderEltisOptions(item, index, "study-session"));
       assert.deepEqual([...options].sort(), [...item.options].sort());
-      return options.indexOf(item.answer);
+      slotSet.add(options.indexOf(item.answer));
     });
-    assert.deepEqual(correctSlots.sort(), [0, 1, 2, 3]);
+    assert.ok(slotSet.size >= 3, `${topic.id} answer slots should span >=3 positions, got ${slotSet.size}`);
   }
 });
 
-test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS forms", () => {
+test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS forms (never including diff < 3)", () => {
   const full50 = selectExamBlueprint(eltisCoachBank, "full-50", { seed: "seed-a" });
   assert.equal(full50.length, 50);
   assert.equal(full50.filter((i) => i.section === "Listening").length, 24);
   assert.equal(full50.filter((i) => i.section === "Reading").length, 26);
+  assert.ok(full50.every((i) => i.difficulty >= 3), "full-50 must never include difficulty < 3 items");
 
   const sprintA = selectExamBlueprint(eltisCoachBank, "sprint-24", { seed: "seed-1" });
   const sprintB = selectExamBlueprint(eltisCoachBank, "sprint-24", {
@@ -161,6 +214,8 @@ test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS
   assert.equal(sprintB.length, 24);
   assert.equal(sprintA.filter((i) => i.section === "Listening").length, 12);
   assert.equal(sprintA.filter((i) => i.section === "Reading").length, 12);
+  assert.ok(sprintA.every((i) => i.difficulty >= 3), "sprint-24 (A) must never include difficulty < 3 items");
+  assert.ok(sprintB.every((i) => i.difficulty >= 3), "sprint-24 (B) must never include difficulty < 3 items");
   assert.notDeepEqual(
     sprintA.map((i) => i.id),
     sprintB.map((i) => i.id),
@@ -179,6 +234,40 @@ test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS
       }
     }
   }
+
+  // Verify drill level modes (easy, progressive, exam, easyReadingOnly)
+  const freshState = blankEltisCoachState("2026-12-01");
+  const easyQueue = selectDrillQueueByLevelMode(freshState, eltisCoachBank, { levelMode: "easy", count: 8 });
+  assert.equal(easyQueue.length, 8);
+  assert.ok(easyQueue.every((i) => i.difficulty <= 2), "easy queue must contain only diff 1-2 items");
+
+  const easyReadingQueue = selectDrillQueueByLevelMode(freshState, eltisCoachBank, {
+    levelMode: "easy",
+    easyReadingOnly: true,
+    count: 6,
+  });
+  assert.equal(easyReadingQueue.length, 6);
+  assert.ok(
+    easyReadingQueue.every((i) => i.section === "Reading" && i.part === "passage" && i.difficulty <= 2),
+    "easyReadingOnly must return easy reading comprehension passages (diff 1-2)",
+  );
+
+  const examQueue = selectDrillQueueByLevelMode(freshState, eltisCoachBank, { levelMode: "exam", count: 8 });
+  assert.equal(examQueue.length, 8);
+  assert.ok(examQueue.every((i) => i.difficulty >= 3), "exam drill queue must contain only diff 3-5 items");
+
+  const progressiveQueue = selectDrillQueueByLevelMode(freshState, eltisCoachBank, {
+    levelMode: "progressive",
+    count: 8,
+  });
+  assert.equal(progressiveQueue.length, 8);
+  assert.ok(progressiveQueue[0].difficulty <= 2, "progressive queue should open with easy item");
+  assert.ok(progressiveQueue[progressiveQueue.length - 1].difficulty >= 3, "progressive queue should escalate to ELTiS level");
+
+  // completedTopics persistence helper
+  const completedState = markTopicCompleted(freshState, "simple-past");
+  assert.deepEqual(completedState.completedTopics, ["simple-past"]);
+  assert.deepEqual(markTopicCompleted(completedState, "simple-past").completedTopics, ["simple-past"]);
 });
 
 test("buildExamReport excludes technical failures and marks unevaluated axes as insufficient_data", () => {
@@ -491,10 +580,16 @@ test("local Professor gives study advice without repeating the score or target l
   }
 });
 
-test("ELTiS video lessons catalog, Gemini art sprites, illustrations, WAV audio, and timings are complete", () => {
-  assert.equal(ELTIS_VIDEO_EPISODES.length, 6);
+test("ELTiS video lessons catalog (8 english_foundations + 6 exam_strategy), Gemini art sprites, illustrations, WAV audio, timings, and question links are complete", () => {
+  assert.equal(ELTIS_VIDEO_EPISODES.length, 14);
+  const foundations = ELTIS_VIDEO_EPISODES.filter((ep) => ep.track === "english_foundations");
+  const strategy = ELTIS_VIDEO_EPISODES.filter((ep) => ep.track === "exam_strategy");
+  assert.equal(foundations.length, 8);
+  assert.equal(strategy.length, 6);
+
   const seenIds = new Set();
   const root = process.cwd();
+  const bankById = new Map(eltisCoachBank.map((i) => [i.id, i]));
 
   for (const frame of ["closed", "small", "mid", "open", "blink"]) {
     assert.ok(
@@ -507,7 +602,8 @@ test("ELTiS video lessons catalog, Gemini art sprites, illustrations, WAV audio,
   for (const ep of ELTIS_VIDEO_EPISODES) {
     assert.ok(!seenIds.has(ep.id), `Duplicate episode id ${ep.id}`);
     seenIds.add(ep.id);
-    assert.equal(ep.scenes.length, 4, `${ep.id} scene count`);
+    const expectedScenes = ep.track === "english_foundations" ? 5 : 4;
+    assert.equal(ep.scenes.length, expectedScenes, `${ep.id} scene count`);
     assert.ok(ep.durationSec > 10, `${ep.id} durationSec`);
     assert.ok(ep.practiceCta.label.length > 5, `${ep.id} practiceCta`);
     assert.ok(existsSync(join(root, "public", ep.illustration.replace(/^\//, ""))), ep.illustration);
@@ -518,6 +614,20 @@ test("ELTiS video lessons catalog, Gemini art sprites, illustrations, WAV audio,
     assert.equal(wavHeader.subarray(8, 12).toString("ascii"), "WAVE", `${ep.id} WAVE`);
     assert.equal(wavHeader.readUInt32LE(24), 24000, `${ep.id} 24kHz wideband`);
     assert.equal(wavHeader.readUInt16LE(34), 16, `${ep.id} 16-bit PCM`);
+
+    // Every video episode must resolve valid guided (diff 1-2) and ELTiS (diff 3-5) question IDs
+    assert.ok(Array.isArray(ep.guidedQuestionIds) && ep.guidedQuestionIds.length >= 2, `${ep.id} guidedQuestionIds`);
+    assert.ok(Array.isArray(ep.eltisQuestionIds) && ep.eltisQuestionIds.length >= 2, `${ep.id} eltisQuestionIds`);
+    for (const qId of ep.guidedQuestionIds) {
+      const q = bankById.get(qId);
+      assert.ok(q, `${ep.id} missing guided question ${qId}`);
+      assert.ok(q.difficulty <= 2, `${ep.id}/${qId} guided must be diff 1-2, got ${q.difficulty}`);
+    }
+    for (const qId of ep.eltisQuestionIds) {
+      const q = bankById.get(qId);
+      assert.ok(q, `${ep.id} missing ELTiS question ${qId}`);
+      assert.ok(q.difficulty >= 3, `${ep.id}/${qId} ELTiS must be diff 3-5, got ${q.difficulty}`);
+    }
 
     let prevEnd = 0;
     for (const scene of ep.scenes) {

@@ -1236,3 +1236,54 @@ export const ELTIS_BANK_EXPANSION: EltisCoachItem[] = [
     evidenceCue: "gives priority to equipment that can be reused across multiple school years",
   },
 ];
+
+const EXPANSION_TOPIC_ID_BY_ITEM_ID: Record<string, string> = {
+  "ec-x01": "grammar",
+  "ec-x02": "present-perfect-vs-past",
+  "ec-x03": "grammar",
+  "ec-x04": "grammar",
+  "ec-x05": "grammar",
+  "ec-x06": "grammar",
+  "ec-x07": "grammar",
+  "ec-x08": "grammar",
+  "ec-x09": "grammar",
+  "ec-x10": "grammar",
+  "ec-x11": "grammar",
+  "ec-x12": "grammar",
+  "ec-x13": "connectors",
+  "ec-x14": "present-tenses",
+  "ec-x15": "evidence",
+  "ec-x16": "evidence",
+  "ec-x17": "evidence",
+  "ec-x18": "evidence",
+  "ec-x19": "evidence",
+  "ec-x20": "evidence",
+  "ec-x21": "evidence",
+  "ec-x22": "evidence",
+  "ec-x23": "evidence",
+  "ec-x24": "evidence",
+  "ec-x25": "evidence",
+  "ec-x26": "evidence",
+  "ec-x27": "evidence",
+  "ec-x28": "evidence",
+  "ec-x29": "evidence",
+  "ec-x30": "evidence",
+  "ec-x31": "evidence",
+  "ec-x32": "reading-basics",
+  "ec-x33": "evidence",
+  "ec-x34": "evidence",
+  "ec-x35": "dialogue",
+  "ec-x36": "dialogue",
+  "ec-x37": "dialogue",
+  "ec-x38": "dialogue",
+  "ec-x39": "math",
+  "ec-x40": "lectures",
+  "ec-x41": "lectures",
+  "ec-x42": "lectures",
+};
+
+for (const item of ELTIS_BANK_EXPANSION) {
+  if (!item.topicId && EXPANSION_TOPIC_ID_BY_ITEM_ID[item.id]) {
+    item.topicId = EXPANSION_TOPIC_ID_BY_ITEM_ID[item.id];
+  }
+}

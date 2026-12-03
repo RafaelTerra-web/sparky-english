@@ -4,6 +4,7 @@ import { readSession, sameOrigin, SESSION_COOKIE } from "@/lib/auth-session";
 import { DEFAULT_ELTIS_BASELINE, ELTIS_AXIS_META } from "@/lib/eltis-coach-state";
 import {
   buildLocalEltisTutorResponse,
+  buildTutorSystemContext,
   redactGeminiSecrets,
   resolveGeminiEndpoint,
   sanitizeEltisDirector,
@@ -109,6 +110,40 @@ export async function POST(request: NextRequest) {
       const screenSummaryInfo = ctx.screenSummary
         ? `\nEstado factual da tela: ${String(ctx.screenSummary).slice(0, 160)}.`
         : "";
+      const rawStudy = ctx.activeStudyContext;
+      const sanitizedStudyContext =
+        rawStudy &&
+        typeof rawStudy === "object" &&
+        typeof rawStudy.title === "string" &&
+        rawStudy.title.trim()
+          ? {
+              kind: rawStudy.kind === "video" ? ("video" as const) : ("topic" as const),
+              id: typeof rawStudy.id === "string" ? rawStudy.id.slice(0, 80) : "",
+              title: rawStudy.title.trim().slice(0, 120),
+              summaryPt:
+                typeof rawStudy.summaryPt === "string"
+                  ? rawStudy.summaryPt.trim().slice(0, 240)
+                  : undefined,
+              keyPoints: Array.isArray(rawStudy.keyPoints)
+                ? rawStudy.keyPoints
+                    .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+                    .slice(0, 5)
+                    .map((p) => p.trim().slice(0, 100))
+                : undefined,
+              grammarTopicId:
+                typeof rawStudy.grammarTopicId === "string"
+                  ? rawStudy.grammarTopicId.slice(0, 60)
+                  : undefined,
+              studyTopicId:
+                typeof rawStudy.studyTopicId === "string"
+                  ? rawStudy.studyTopicId.slice(0, 60)
+                  : undefined,
+            }
+          : undefined;
+      const activeStudyPrompt = sanitizedStudyContext
+        ? buildTutorSystemContext({ activeStudyContext: sanitizedStudyContext })
+        : "";
+      const activeStudyInfo = activeStudyPrompt ? `\n${activeStudyPrompt}` : "";
       const studyPlanInfo =
         typeof ctx.studyPlanMinutes === "number" && ctx.studyPlanMinutes > 0
           ? `\nPlano de estudo ativo: ${ctx.studyPlanMinutes} min/dia.`
@@ -222,7 +257,7 @@ export async function POST(request: NextRequest) {
       const prompt = `Você é ${isPinky ? "a" : "o"} ${professorTitle}, ${professorRole} de ${studentFirstName} no Sparky English.
 Você tem consciência completa do que ${studentFirstName} está vendo e fazendo agora no aplicativo.
 Contexto interno (use para ensinar com precisão cirúrgica; não recite metadados técnicos nem notas sem ser perguntada):
-Habilidades prioritárias: ${studyAxes || "Gramática e leitura nas entrelinhas"}. Aba atual: ${ctx.currentTab ?? "dashboard"}.${activityInfo}${screenSummaryInfo}${studyPlanInfo}${progressContext}${examCountdownInfo}${weakSkillsInfo}${itemContext}
+Habilidades prioritárias: ${studyAxes || "Gramática e leitura nas entrelinhas"}. Aba atual: ${ctx.currentTab ?? "dashboard"}.${activityInfo}${screenSummaryInfo}${activeStudyInfo}${studyPlanInfo}${progressContext}${examCountdownInfo}${weakSkillsInfo}${itemContext}
 ${recentHistory ? `\nHistórico recente:\n${recentHistory}\n` : ""}
 Modo pedagógico solicitado: ${modeGuide}${eliteMissedGuide}${differentAngleGuide}
 Regras de comunicação e didática:
