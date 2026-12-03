@@ -57,6 +57,14 @@ function getConfig() {
   return { apiKey, provider };
 }
 
+const SCENE_TIMEOUT_MS = 90_000;
+const SCENE_MAX_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 2_500;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function synthesizeScene({ apiKey, provider, text }) {
   // CRITICAL: Send ONLY the clean spoken script with zero stage/tone preambles!
   const cleanScript = text.replace(/\s+/g, " ").trim();
@@ -65,69 +73,87 @@ async function synthesizeScene({ apiKey, provider, text }) {
   for (const model of TTS_MODELS) {
     const providers = provider === "vertex" ? ["vertex", "studio"] : ["studio"];
     for (const providerChoice of providers) {
-      try {
-        const { isVertex, url } = resolveGeminiEndpoint(model, apiKey, providerChoice);
-        const generationConfig = {
-          speechConfig: {
-            languageCode: LANGUAGE_CODE,
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE_NAME } },
-          },
-        };
-        if (!(isVertex && model === "gemini-3.1-flash-tts-preview")) {
-          generationConfig.responseModalities = ["AUDIO"];
-        }
+      for (let attempt = 1; attempt <= SCENE_MAX_ATTEMPTS; attempt++) {
+        try {
+          const { isVertex, url } = resolveGeminiEndpoint(model, apiKey, providerChoice);
+          const generationConfig = {
+            speechConfig: {
+              languageCode: LANGUAGE_CODE,
+              voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE_NAME } },
+            },
+          };
+          if (!(isVertex && model === "gemini-3.1-flash-tts-preview")) {
+            generationConfig.responseModalities = ["AUDIO"];
+          }
 
-        const res = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
-          },
-          signal: AbortSignal.timeout(60_000),
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: cleanScript }] }],
-            generationConfig,
-          }),
-        });
+          const res = await fetch(url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
+            signal: AbortSignal.timeout(SCENE_TIMEOUT_MS),
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: cleanScript }] }],
+              generationConfig,
+            }),
+          });
 
-        if (!res.ok) {
-          const errText = redactGeminiSecrets((await res.text().catch(() => "")).slice(0, 240));
-          lastError = `${model} (${providerChoice}) HTTP ${res.status}: ${errText}`;
-          if (isVertex && res.status === 403) {
+          if (!res.ok) {
+            const errText = redactGeminiSecrets((await res.text().catch(() => "")).slice(0, 240));
+            lastError = `${model} (${providerChoice}) HTTP ${res.status}: ${errText}`;
+            if (isVertex && res.status === 403) {
+              break;
+            }
+            if (res.status === 401 || res.status === 402 || res.status === 403) {
+              throw new Error(lastError);
+            }
+            const isTransient = res.status >= 500 || res.status === 429 || res.status === 408;
+            if (isTransient && attempt < SCENE_MAX_ATTEMPTS) {
+              console.warn(`    [retry ${attempt}/${SCENE_MAX_ATTEMPTS - 1}] ${lastError}`);
+              await sleep(RETRY_DELAY_MS);
+              continue;
+            }
+            break;
+          }
+
+          const data = await res.json();
+          const inline = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
+          if (!inline?.data) {
+            lastError = `${model} returned empty inlineData`;
+            if (attempt < SCENE_MAX_ATTEMPTS) {
+              console.warn(`    [retry ${attempt}/${SCENE_MAX_ATTEMPTS - 1}] ${lastError}`);
+              await sleep(RETRY_DELAY_MS);
+              continue;
+            }
+            break;
+          }
+
+          const rawBytes = Buffer.from(inline.data, "base64");
+          const mime = inline.mimeType || "audio/L16;rate=24000";
+          const extracted = extractPcm16FromGeminiAudio(rawBytes, mime);
+          if (!extracted) {
+            lastError = `${model} returned unrecognized audio payload (${mime})`;
+            break;
+          }
+          if (extracted.sampleRate !== TARGET_RATE) {
+            throw new Error(
+              `Expected ${TARGET_RATE}Hz wideband PCM from ${model}, got ${extracted.sampleRate}Hz`,
+            );
+          }
+
+          const mastered = masterStudioPcm16(extracted.pcm, extracted.sampleRate);
+          const durationSec = Number((mastered.length / 2 / TARGET_RATE).toFixed(3));
+          return { pcm24k: mastered, durationSec, model };
+        } catch (err) {
+          lastError = redactGeminiSecrets(err instanceof Error ? err.message : String(err));
+          if (/HTTP 401|HTTP 402|HTTP 403/.test(lastError)) throw err;
+          if (attempt < SCENE_MAX_ATTEMPTS) {
+            console.warn(`    [retry ${attempt}/${SCENE_MAX_ATTEMPTS - 1}] ${lastError}`);
+            await sleep(RETRY_DELAY_MS);
             continue;
           }
-          if (res.status === 401 || res.status === 402 || res.status === 403) {
-            throw new Error(lastError);
-          }
-          break;
         }
-
-        const data = await res.json();
-        const inline = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
-        if (!inline?.data) {
-          lastError = `${model} returned empty inlineData`;
-          break;
-        }
-
-        const rawBytes = Buffer.from(inline.data, "base64");
-        const mime = inline.mimeType || "audio/L16;rate=24000";
-        const extracted = extractPcm16FromGeminiAudio(rawBytes, mime);
-        if (!extracted) {
-          lastError = `${model} returned unrecognized audio payload (${mime})`;
-          break;
-        }
-        if (extracted.sampleRate !== TARGET_RATE) {
-          throw new Error(
-            `Expected ${TARGET_RATE}Hz wideband PCM from ${model}, got ${extracted.sampleRate}Hz`,
-          );
-        }
-
-        const mastered = masterStudioPcm16(extracted.pcm, extracted.sampleRate);
-        const durationSec = Number((mastered.length / 2 / TARGET_RATE).toFixed(3));
-        return { pcm24k: mastered, durationSec, model };
-      } catch (err) {
-        lastError = redactGeminiSecrets(err instanceof Error ? err.message : String(err));
-        if (/HTTP 401|HTTP 402|HTTP 403/.test(lastError)) throw err;
       }
     }
   }

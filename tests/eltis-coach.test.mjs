@@ -602,7 +602,7 @@ test("ELTiS video lessons catalog (8 english_foundations + 6 exam_strategy), Gem
   for (const ep of ELTIS_VIDEO_EPISODES) {
     assert.ok(!seenIds.has(ep.id), `Duplicate episode id ${ep.id}`);
     seenIds.add(ep.id);
-    const expectedScenes = ep.track === "english_foundations" ? 5 : 4;
+    const expectedScenes = ep.track === "english_foundations" ? 7 : 4;
     assert.equal(ep.scenes.length, expectedScenes, `${ep.id} scene count`);
     assert.ok(ep.durationSec > 10, `${ep.id} durationSec`);
     assert.ok(ep.practiceCta.label.length > 5, `${ep.id} practiceCta`);

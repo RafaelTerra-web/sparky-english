@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import styles from "./eltis-video-player.module.css";
 
 export type MouthFrame = "closed" | "small" | "mid" | "open";
@@ -16,28 +16,31 @@ const SPRITES: { key: SpriteKey; src: string }[] = [
 
 const BAR_WEIGHTS = [0.46, 0.8, 1, 0.78, 0.48];
 
-export function PinkyLipSyncMascot({
-  mouth,
-  energy,
-  isPlaying,
-  accent = "#f472b6",
-  className,
-}: {
+export interface PinkyLipSyncMascotProps {
   mouth: MouthFrame;
   energy: number;
   isPlaying: boolean;
   accent?: string;
   className?: string;
-}) {
+}
+
+export const PinkyLipSyncMascot = React.memo(function PinkyLipSyncMascot({
+  mouth,
+  energy,
+  isPlaying,
+  accent = "#f472b6",
+  className,
+}: PinkyLipSyncMascotProps) {
   const [blinking, setBlinking] = useState(false);
 
+  // Natural periodic eye blink ONLY while video is actively playing
   useEffect(() => {
     if (!isPlaying) return;
     let closeTimer: number | undefined;
     const interval = window.setInterval(() => {
       setBlinking(true);
-      closeTimer = window.setTimeout(() => setBlinking(false), 140);
-    }, 3400);
+      closeTimer = window.setTimeout(() => setBlinking(false), 145);
+    }, 3500);
     return () => {
       window.clearInterval(interval);
       if (closeTimer) window.clearTimeout(closeTimer);
@@ -45,7 +48,8 @@ export function PinkyLipSyncMascot({
   }, [isPlaying]);
 
   const activeSprite: SpriteKey = isPlaying && blinking && mouth === "closed" ? "blink" : mouth;
-  const normalizedEnergy = isPlaying ? Math.max(0.08, Math.min(1, energy)) : 0.06;
+  const normalizedEnergy = isPlaying ? Math.max(0.06, Math.min(1, energy)) : 0.05;
+  const isSpeaking = isPlaying && energy > 0.08;
 
   return (
     <div
@@ -54,7 +58,13 @@ export function PinkyLipSyncMascot({
       data-pinky-mouth={activeSprite}
       data-pinky-playing={isPlaying ? "true" : "false"}
     >
-      <div className={styles.mascotFrame}>
+      <div
+        className={
+          isSpeaking
+            ? `${styles.mascotFrame} ${styles.mascotFrameSpeaking}`
+            : styles.mascotFrame
+        }
+      >
         {SPRITES.map((sprite) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -64,6 +74,7 @@ export function PinkyLipSyncMascot({
             aria-hidden={sprite.key !== "closed"}
             loading="eager"
             decoding="sync"
+            draggable={false}
             data-sprite={sprite.key}
             className={
               activeSprite === sprite.key
@@ -88,4 +99,4 @@ export function PinkyLipSyncMascot({
       <span className={styles.mascotBadge}>Profª Pinky</span>
     </div>
   );
-}
+});

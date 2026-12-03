@@ -13,13 +13,14 @@ import {
   Play,
   RotateCcw,
   RotateCw,
-  SkipBack,
-  SkipForward,
+  Smartphone,
   Sparkles,
   Target,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
+import { claimAudioSession, releaseAudioSession } from "@/lib/audio-playback";
 import { getSupportLocale, localizeAttribute, supportT, t } from "@/lib/interface-language";
 import type { Lesson } from "@/lib/curriculum";
 import type {
@@ -35,12 +36,16 @@ import {
   type EltisVideoEpisode,
   type EltisVideoPracticeCta,
 } from "@/lib/eltis-video-episodes";
+import { getSceneTransitionSound, playEltisVideoCue } from "@/lib/eltis-video-sfx";
 import type { DrillPreset } from "./eltis-drill-studio";
 import { PinkyLipSyncMascot, type MouthFrame } from "./pinky-lip-sync-mascot";
 import { EltisVideoCanvas } from "./eltis-video-canvas";
+import { useEltisFullscreen } from "./use-eltis-fullscreen";
+import { useEltisVideoControlsFsm } from "./use-eltis-video-controls-fsm";
 import styles from "./eltis-video-player.module.css";
 
-const SPEEDS = [0.85, 1, 1.15, 1.25] as const;
+const SPEED_OPTIONS = [0.75, 1, 1.15, 1.25, 1.5] as const;
+const SYLLABLE_HOLD_MS = 85;
 
 const VIDEO_TRACKS: ReadonlyArray<{
   id: EltisVideoTrack;
@@ -60,27 +65,26 @@ const VIDEO_TRACKS: ReadonlyArray<{
 ];
 
 function formatClock(sec: number): string {
-  const safe = Math.max(0, Math.floor(sec));
+  if (!Number.isFinite(sec) || sec < 0) return "0:00";
+  const safe = Math.floor(sec);
   const mins = Math.floor(safe / 60);
   const rem = safe % 60;
   return `${mins}:${String(rem).padStart(2, "0")}`;
 }
 
-function classifyMouth(rms: number): MouthFrame {
-  if (rms < 0.025) return "closed";
-  if (rms < 0.068) return "small";
-  if (rms < 0.135) return "mid";
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+function classifySmoothedMouth(smoothed: number): MouthFrame {
+  if (smoothed < 0.075) return "closed";
+  if (smoothed < 0.22) return "small";
+  if (smoothed < 0.44) return "mid";
   return "open";
 }
 
-function syntheticLipFrame(timeSec: number): { mouth: MouthFrame; energy: number } {
-  const wave = Math.abs(Math.sin(timeSec * 8.4) * Math.cos(timeSec * 3.1));
-  const syllablePause = Math.sin(timeSec * 2.2) > -0.78;
-  const energy = syllablePause ? Math.min(1, 0.2 + wave * 0.78) : 0.05;
-  if (!syllablePause) return { mouth: "closed", energy };
-  if (energy > 0.68) return { mouth: "open", energy };
-  if (energy > 0.42) return { mouth: "mid", energy };
-  return { mouth: "small", energy };
+function formatChapterLabel(label: string, idx: number): string {
+  return /^\d+\./.test(label) ? label : `${idx + 1}. ${label}`;
 }
 
 function cancelWebSpeech(): void {
@@ -99,7 +103,7 @@ function speakPtBrFallback(text: string, rate: number): void {
     synth.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "pt-BR";
-    utterance.rate = Math.max(0.75, Math.min(1.4, rate));
+    utterance.rate = Math.max(0.75, Math.min(1.5, rate));
     const voices = synth.getVoices?.() ?? [];
     const ptVoice =
       voices.find((v) => v.lang.toLowerCase().startsWith("pt-br")) ??
@@ -111,6 +115,14 @@ function speakPtBrFallback(text: string, rate: number): void {
   }
 }
 
+interface ScrubPreviewState {
+  ratio: number;
+  time: number;
+  sceneIndex: number;
+  label: string;
+  isTouch: boolean;
+}
+
 function EltisEpisodeStage({
   episode,
   nextEpisode,
@@ -119,7 +131,7 @@ function EltisEpisodeStage({
   muted,
   captionsOn,
   watched,
-  onToggleSpeed,
+  onSelectSpeed,
   onToggleMuted,
   onToggleCaptions,
   onMarkWatched,
@@ -135,7 +147,7 @@ function EltisEpisodeStage({
   muted: boolean;
   captionsOn: boolean;
   watched: boolean;
-  onToggleSpeed: () => void;
+  onSelectSpeed: (rate: number) => void;
   onToggleMuted: () => void;
   onToggleCaptions: () => void;
   onMarkWatched: (episodeId: string) => void;
@@ -144,17 +156,33 @@ function EltisEpisodeStage({
   onAskAboutEpisode: (episode: EltisVideoEpisode) => void;
   onOpenStudyTopic?: (topicId: string) => void;
 }) {
-  const stageCardRef = useRef<HTMLDivElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const stageCardRef = useRef<HTMLDivElement | null>(null);
+  const timelineRef = useRef<HTMLDivElement | null>(null);
+  const speedMenuRef = useRef<HTMLDivElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const mixGainRef = useRef<GainNode | null>(null);
   const dataArrayRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
+
+  const audioSessionOwnerRef = useRef<{ id: string }>({ id: "eltis-video" });
+  const playbackRequestRef = useRef(0);
   const audioFailedRef = useRef(false);
   const watchedSentRef = useRef(watched);
-  const synthTimeRef = useRef(0);
+  const currentTimeRef = useRef(0);
+  const smoothEnergyRef = useRef(0);
+  const currentMouthRef = useRef<MouthFrame>("closed");
+  const lastMouthSwitchRef = useRef(0);
   const didAutoPlayRef = useRef(false);
   const lastSpokenSceneRef = useRef<string | null>(null);
+  const lastCueSceneIdRef = useRef<string | null>(null);
+  const scrubbingRef = useRef(false);
+  const pressedCenterRef = useRef(false);
+  const mutedRef = useRef(muted);
+  const effectiveDurationRef = useRef(episode.durationSec);
+  const pausePlaybackRef = useRef<() => void>(() => {});
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [syntheticMode, setSyntheticMode] = useState(false);
@@ -162,15 +190,33 @@ function EltisEpisodeStage({
   const [audioDuration, setAudioDuration] = useState<number | null>(null);
   const [mouth, setMouth] = useState<MouthFrame>("closed");
   const [energy, setEnergy] = useState(0);
-  const [expanded, setExpanded] = useState(false);
   const [nextUpCountdown, setNextUpCountdown] = useState<number | null>(null);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
+  const [scrubPreview, setScrubPreview] = useState<ScrubPreviewState | null>(null);
 
-  const effectiveDuration =
+  const effectiveDuration = Math.max(
+    1,
     audioDuration && Number.isFinite(audioDuration) && audioDuration > 1
       ? audioDuration
-      : episode.durationSec;
+      : episode.durationSec,
+  );
 
-  const { scene, sceneIndex, sceneProgress } = getEpisodeSceneAtTime(episode, currentTime);
+  const {
+    scene,
+    sceneIndex: activeSceneIndex,
+    sceneProgress,
+  } = getEpisodeSceneAtTime(episode, currentTime);
+  const sceneElapsedSec = Math.max(0, currentTime - scene.startSec);
+  const progress = clamp01(currentTime / effectiveDuration);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    effectiveDurationRef.current = effectiveDuration;
+  }, [effectiveDuration]);
 
   const hasDualCtas =
     Boolean(episode.guidedQuestionIds && episode.guidedQuestionIds.length > 0) &&
@@ -190,28 +236,20 @@ function EltisEpisodeStage({
     [effectiveDuration, episode.id, onMarkWatched],
   );
 
-  const handleEpisodeEnded = useCallback(() => {
-    cancelWebSpeech();
-    lastSpokenSceneRef.current = null;
-    setIsPlaying(false);
-    setSyntheticMode(false);
-    setMouth("closed");
-    setEnergy(0);
-    setCurrentTime(effectiveDuration);
-    if (!watchedSentRef.current) {
-      watchedSentRef.current = true;
-      onMarkWatched(episode.id);
+  const playTransitionCue = useCallback((sound: ReturnType<typeof getSceneTransitionSound>) => {
+    const ctx = audioCtxRef.current;
+    const mix = mixGainRef.current;
+    if (ctx && mix && !mutedRef.current && ctx.state === "running") {
+      playEltisVideoCue(ctx, mix, sound);
     }
-    if (nextEpisode) {
-      setNextUpCountdown(5);
-    }
-  }, [effectiveDuration, episode.id, nextEpisode, onMarkWatched]);
+  }, []);
 
-  const ensureAudioAnalyser = useCallback(() => {
+  // iOS-safe Web Audio graph: MediaElementSource -> AnalyserNode -> GainNode -> destination
+  const ensureAudioGraph = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || typeof window === "undefined") return;
-    if (sourceNodeRef.current) {
-      if (audioCtxRef.current?.state === "suspended") {
+    if (audioCtxRef.current) {
+      if (audioCtxRef.current.state === "suspended") {
         void audioCtxRef.current.resume().catch(() => undefined);
       }
       return;
@@ -220,82 +258,164 @@ function EltisEpisodeStage({
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
+
     try {
       const ctx = new AudioCtx();
       const source = ctx.createMediaElementSource(audio);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.52;
+      analyser.smoothingTimeConstant = 0.65;
+
+      const mix = ctx.createGain();
+      mix.gain.value = mutedRef.current ? 0 : 1;
+
       source.connect(analyser);
-      analyser.connect(ctx.destination);
+      analyser.connect(mix);
+      mix.connect(ctx.destination);
+
+      // Keep HTMLMediaElement at unity gain for iOS compatibility; GainNode owns attenuation
+      audio.volume = 1;
       audioCtxRef.current = ctx;
       sourceNodeRef.current = source;
       analyserRef.current = analyser;
+      mixGainRef.current = mix;
       dataArrayRef.current = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+
       if (ctx.state === "suspended") {
         void ctx.resume().catch(() => undefined);
       }
     } catch {
-      // Fallback stays smooth via synthetic energy when Web Audio cannot bind.
+      // Fallback stays smooth via synthetic lip-sync envelope when Web Audio cannot bind.
     }
   }, []);
 
-  const startPlayback = useCallback(() => {
-    setNextUpCountdown(null);
-    const restartFromStart = currentTime >= effectiveDuration - 0.15;
-    if (restartFromStart) {
-      synthTimeRef.current = 0;
-      setCurrentTime(0);
-      lastSpokenSceneRef.current = null;
-    } else {
-      synthTimeRef.current = currentTime;
+  const resetLipSync = useCallback(() => {
+    smoothEnergyRef.current = 0;
+    setEnergy(0);
+    if (currentMouthRef.current !== "closed") {
+      currentMouthRef.current = "closed";
+      setMouth("closed");
     }
-    const audio = audioRef.current;
-    if (!audio || audioFailedRef.current) {
-      setSyntheticMode(true);
-      setIsPlaying(true);
-      return;
-    }
-    if (restartFromStart) {
-      audio.currentTime = 0;
-    }
-    audio.playbackRate = speed;
-    audio.muted = muted;
-    ensureAudioAnalyser();
-    const playPromise = audio.play();
-    setIsPlaying(true);
-    if (playPromise && typeof playPromise.catch === "function") {
-      void playPromise.catch(() => {
-        audioFailedRef.current = true;
-        setSyntheticMode(true);
-        setIsPlaying(true);
-      });
-    }
-  }, [currentTime, effectiveDuration, ensureAudioAnalyser, muted, speed]);
+  }, []);
 
   const pausePlayback = useCallback(() => {
+    playbackRequestRef.current += 1;
     const audio = audioRef.current;
     if (audio && !audio.paused) {
       audio.pause();
     }
     cancelWebSpeech();
     lastSpokenSceneRef.current = null;
+    releaseAudioSession(audioSessionOwnerRef.current);
     setIsPlaying(false);
     setSyntheticMode(false);
-    setMouth("closed");
-    setEnergy(0);
-  }, []);
+    resetLipSync();
+  }, [resetLipSync]);
+
+  useEffect(() => {
+    pausePlaybackRef.current = pausePlayback;
+  }, [pausePlayback]);
+
+  const handleEpisodeEnded = useCallback(() => {
+    playbackRequestRef.current += 1;
+    cancelWebSpeech();
+    lastSpokenSceneRef.current = null;
+    releaseAudioSession(audioSessionOwnerRef.current);
+    setIsPlaying(false);
+    setSyntheticMode(false);
+    resetLipSync();
+    currentTimeRef.current = effectiveDurationRef.current;
+    setCurrentTime(effectiveDurationRef.current);
+    if (!watchedSentRef.current) {
+      watchedSentRef.current = true;
+      onMarkWatched(episode.id);
+    }
+    playTransitionCue("resolve");
+    if (nextEpisode) {
+      setNextUpCountdown(5);
+    }
+  }, [episode.id, nextEpisode, onMarkWatched, playTransitionCue, resetLipSync]);
+
+  const startPlayback = useCallback(async () => {
+    const reqId = ++playbackRequestRef.current;
+    setNextUpCountdown(null);
+
+    const restartFromStart = currentTimeRef.current >= effectiveDurationRef.current - 0.15;
+    if (restartFromStart) {
+      currentTimeRef.current = 0;
+      setCurrentTime(0);
+      lastSpokenSceneRef.current = null;
+    }
+
+    // Stop any other active audio (e.g. Profª Pinky chat TTS or listening stimuli)
+    claimAudioSession(audioSessionOwnerRef.current, () => pausePlaybackRef.current());
+
+    const audio = audioRef.current;
+    if (!episode.audioSrc || !audio || audioFailedRef.current) {
+      setSyntheticMode(true);
+      setIsPlaying(true);
+      return;
+    }
+
+    if (restartFromStart) {
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // Safe before metadata loads
+      }
+    }
+
+    audio.playbackRate = speed;
+    audio.muted = mutedRef.current;
+    ensureAudioGraph();
+
+    try {
+      await audio.play();
+      if (reqId !== playbackRequestRef.current) {
+        audio.pause();
+        return;
+      }
+      setSyntheticMode(false);
+      setIsPlaying(true);
+    } catch (error) {
+      if (reqId !== playbackRequestRef.current) return;
+      const errName = error instanceof Error ? error.name : "";
+      if (
+        !audioFailedRef.current &&
+        !audio.error &&
+        (errName === "AbortError" || errName === "NotAllowedError")
+      ) {
+        // Transient interruption or iOS autoplay gate: NEVER poison audioFailedRef!
+        releaseAudioSession(audioSessionOwnerRef.current);
+        setIsPlaying(false);
+        resetLipSync();
+        return;
+      }
+      if (audioFailedRef.current || audio.error || errName === "NotSupportedError") {
+        audioFailedRef.current = true;
+        setSyntheticMode(true);
+        setIsPlaying(true);
+      } else {
+        releaseAudioSession(audioSessionOwnerRef.current);
+        setIsPlaying(false);
+        resetLipSync();
+      }
+    }
+  }, [ensureAudioGraph, episode.audioSrc, resetLipSync, speed]);
 
   const togglePlay = useCallback(() => {
-    if (isPlaying) pausePlayback();
-    else startPlayback();
+    if (isPlaying) {
+      pausePlayback();
+    } else {
+      void startPlayback();
+    }
   }, [isPlaying, pausePlayback, startPlayback]);
 
   const seekTo = useCallback(
     (targetSec: number) => {
-      const clamped = Math.max(0, Math.min(effectiveDuration, targetSec));
+      const clamped = Math.max(0, Math.min(effectiveDurationRef.current, targetSec));
       setNextUpCountdown(null);
-      synthTimeRef.current = clamped;
+      currentTimeRef.current = clamped;
       setCurrentTime(clamped);
       lastSpokenSceneRef.current = null;
       if (syntheticMode) {
@@ -306,15 +426,62 @@ function EltisEpisodeStage({
         try {
           audio.currentTime = clamped;
         } catch {
-          // Safe before metadata loads.
+          // Safe before metadata loads
         }
       }
       reportWatchedIfNeeded(clamped);
     },
-    [effectiveDuration, reportWatchedIfNeeded, syntheticMode],
+    [reportWatchedIfNeeded, syntheticMode],
   );
 
-  // Web Speech pt-BR narration fallback whenever studio audio fails so lessons are never mute
+  const seekRelative = useCallback(
+    (deltaSec: number) => {
+      seekTo(currentTimeRef.current + deltaSec);
+    },
+    [seekTo],
+  );
+
+  const fs = useEltisFullscreen(stageCardRef);
+  const fsm = useEltisVideoControlsFsm({
+    isPlaying,
+    isFullscreen: fs.isFullscreen,
+    isScrubbing,
+    menuOpen: speedMenuOpen,
+    upNextVisible: nextUpCountdown !== null,
+    onTogglePlay: togglePlay,
+    onSeekRelative: seekRelative,
+    onToggleFullscreen: () => void fs.toggleFullscreen(),
+  });
+
+  // Sync mute & playbackRate to Web Audio GainNode and HTMLAudioElement
+  useEffect(() => {
+    const audio = audioRef.current;
+    const ctx = audioCtxRef.current;
+    const mix = mixGainRef.current;
+    if (ctx && mix) {
+      mix.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.012);
+    } else if (audio) {
+      audio.volume = muted ? 0 : 1;
+    }
+    if (audio) {
+      audio.muted = muted;
+      audio.playbackRate = speed;
+    }
+  }, [muted, speed]);
+
+  // Subtle Web Audio cue when advancing scenes while playing & unmuted
+  useEffect(() => {
+    if (!isPlaying) {
+      lastCueSceneIdRef.current = scene.id;
+      return;
+    }
+    if (lastCueSceneIdRef.current && lastCueSceneIdRef.current !== scene.id) {
+      playTransitionCue(getSceneTransitionSound(scene.id));
+    }
+    lastCueSceneIdRef.current = scene.id;
+  }, [isPlaying, playTransitionCue, scene.id]);
+
+  // Web Speech pt-BR narration fallback ONLY when audio genuinely failed / missing
   useEffect(() => {
     if (!isPlaying || !syntheticMode || muted) {
       if (syntheticMode) {
@@ -328,72 +495,86 @@ function EltisEpisodeStage({
     speakPtBrFallback(scene.narrationPt, speed);
   }, [isPlaying, muted, scene.id, scene.narrationPt, speed, syntheticMode]);
 
-  // Apply playbackRate & mute changes onto active <audio>
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.playbackRate = speed;
-    audio.muted = muted;
-  }, [muted, speed]);
-
-  // Auto-play on next-episode advance
+  // Auto-play on next-episode advance (gracefully falls back to paused state if iOS blocks)
   useEffect(() => {
     if (!autoPlay || didAutoPlayRef.current) return;
     const timer = window.setTimeout(() => {
       if (didAutoPlayRef.current) return;
       didAutoPlayRef.current = true;
-      startPlayback();
+      void startPlayback();
     }, 60);
     return () => window.clearTimeout(timer);
   }, [autoPlay, startPlayback]);
 
-  // Main 60fps animation & real-time RMS lip-sync loop
+  // Zero-idle-CPU rAF loop (runs ONLY while isPlaying) with EMA + 85ms syllable hold
   useEffect(() => {
     if (!isPlaying) return;
     let rafId = 0;
     let lastTs = performance.now();
 
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      const dt = Math.min(0.08, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
 
+      let rawScaled = 0;
+
       if (syntheticMode || !audioRef.current || audioFailedRef.current) {
-        const next = synthTimeRef.current + dt * speed;
-        if (next >= effectiveDuration) {
-          synthTimeRef.current = effectiveDuration;
+        const next = currentTimeRef.current + dt * speed;
+        if (next >= effectiveDurationRef.current) {
+          currentTimeRef.current = effectiveDurationRef.current;
           handleEpisodeEnded();
           return;
         }
-        synthTimeRef.current = next;
+        currentTimeRef.current = next;
         setCurrentTime(next);
-        const { mouth: simMouth, energy: simEnergy } = syntheticLipFrame(next);
-        setMouth(simMouth);
-        setEnergy(muted ? Math.min(0.25, simEnergy) : simEnergy);
         reportWatchedIfNeeded(next);
+
+        const wave = Math.abs(Math.sin(next * 8.4) * Math.cos(next * 3.1));
+        const activeSyllable = Math.sin(next * 2.3) > -0.74;
+        const simRaw = activeSyllable ? Math.min(1, 0.16 + wave * 0.72) : 0.04;
+        rawScaled = mutedRef.current ? Math.min(0.18, simRaw * 0.4) : simRaw;
       } else {
         const audio = audioRef.current;
-        const pos = audio.currentTime || 0;
-        synthTimeRef.current = pos;
-        setCurrentTime(pos);
-        reportWatchedIfNeeded(pos);
+        if (!audio.paused) {
+          const pos = audio.currentTime || 0;
+          currentTimeRef.current = pos;
+          setCurrentTime(pos);
+          reportWatchedIfNeeded(pos);
 
-        const analyser = analyserRef.current;
-        const buf = dataArrayRef.current;
-        if (analyser && buf && !muted) {
-          analyser.getByteTimeDomainData(buf);
-          let sumSq = 0;
-          for (let i = 0; i < buf.length; i++) {
-            const norm = (buf[i] - 128) / 128;
-            sumSq += norm * norm;
+          const analyser = analyserRef.current;
+          const buf = dataArrayRef.current;
+          let rms = 0;
+          if (analyser && buf && !mutedRef.current) {
+            analyser.getByteTimeDomainData(buf);
+            let sumSq = 0;
+            for (let i = 0; i < buf.length; i += 1) {
+              const norm = (buf[i] - 128) / 128;
+              sumSq += norm * norm;
+            }
+            rms = Math.sqrt(sumSq / buf.length);
+          } else {
+            rms =
+              0.05 +
+              Math.abs(Math.sin(now * 0.011)) * 0.12 +
+              Math.abs(Math.sin(now * 0.019)) * 0.06;
           }
-          const rms = Math.sqrt(sumSq / buf.length);
-          setMouth(classifyMouth(rms));
-          setEnergy(Math.min(1, rms * 4.2));
-        } else {
-          const { mouth: simMouth, energy: simEnergy } = syntheticLipFrame(pos);
-          setMouth(simMouth);
-          setEnergy(muted ? 0.14 : simEnergy);
+          rawScaled = mutedRef.current ? Math.min(0.16, rms * 1.2) : Math.min(1, rms * 3.4);
         }
+      }
+
+      // EMA smoothing (0.72 * prev + 0.28 * raw) + 85ms syllable hold
+      smoothEnergyRef.current = smoothEnergyRef.current * 0.72 + rawScaled * 0.28;
+      const smoothed = smoothEnergyRef.current;
+      setEnergy(smoothed);
+
+      const nextMouth = classifySmoothedMouth(smoothed);
+      if (
+        nextMouth !== currentMouthRef.current &&
+        now - lastMouthSwitchRef.current >= SYLLABLE_HOLD_MS
+      ) {
+        currentMouthRef.current = nextMouth;
+        lastMouthSwitchRef.current = now;
+        setMouth(nextMouth);
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -401,17 +582,9 @@ function EltisEpisodeStage({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [
-    effectiveDuration,
-    handleEpisodeEnded,
-    isPlaying,
-    muted,
-    reportWatchedIfNeeded,
-    speed,
-    syntheticMode,
-  ]);
+  }, [handleEpisodeEnded, isPlaying, reportWatchedIfNeeded, speed, syntheticMode]);
 
-  // End-of-episode auto-advance countdown
+  // End-of-episode 5s auto-advance countdown
   useEffect(() => {
     if (nextUpCountdown === null || !nextEpisode) return;
     if (nextUpCountdown <= 0) {
@@ -426,96 +599,178 @@ function EltisEpisodeStage({
     return () => window.clearTimeout(timer);
   }, [nextEpisode, nextUpCountdown, onSelectEpisode]);
 
-  // Clean up Web Audio node & speech fallback on unmount
+  // Dismiss speed popover on outside tap or Escape
   useEffect(() => {
-    return () => {
-      cancelWebSpeech();
-      if (audioCtxRef.current) {
-        void audioCtxRef.current.close().catch(() => undefined);
-      }
-    };
-  }, []);
-
-  const toggleFullscreen = useCallback(() => {
-    const el = stageCardRef.current;
-    if (!el) return;
-    if (document.fullscreenElement === el) {
-      void document.exitFullscreen().catch(() => setExpanded(false));
-      setExpanded(false);
-      return;
-    }
-    if (expanded) {
-      setExpanded(false);
-      return;
-    }
-    if (typeof el.requestFullscreen === "function") {
-      void el.requestFullscreen().catch(() => setExpanded(true));
-      setExpanded(true);
-    } else {
-      setExpanded(true);
-    }
-  }, [expanded]);
-
-  useEffect(() => {
-    const onFsChange = () => {
-      if (!document.fullscreenElement) {
-        setExpanded(false);
-      }
-    };
-    document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
-  }, []);
-
-  // Keyboard shortcuts when user isn't typing in a field or dialog
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (document.querySelector("dialog[open]")) return;
-      const target = event.target as HTMLElement | null;
+    if (!speedMenuOpen) return;
+    const dismiss = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key !== "Escape") return;
       if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
+        !(event instanceof KeyboardEvent) &&
+        event.target instanceof Node &&
+        speedMenuRef.current?.contains(event.target)
       ) {
         return;
       }
-      if (event.code === "Space") {
+      if (event instanceof KeyboardEvent) {
         event.preventDefault();
-        togglePlay();
-      } else if (event.key === "ArrowLeft") {
+        event.stopPropagation();
+        speedMenuRef.current?.querySelector("button")?.focus();
+      }
+      setSpeedMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", dismiss, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", dismiss, true);
+    };
+  }, [speedMenuOpen]);
+
+  // Unified keyboard shortcuts: Space/K, ArrowLeft/J, ArrowRight/L, M, C, F, 0-9, Escape
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && fs.isFullscreen) {
         event.preventDefault();
-        seekTo(currentTime - 5);
-      } else if (event.key === "ArrowRight") {
+        void fs.exitFullscreen();
+        return;
+      }
+      if (document.querySelector("dialog[open]")) return;
+
+      const target = event.target instanceof Element ? event.target : null;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        target?.closest("input, textarea, select, [contenteditable], [role=dialog]")
+      ) {
+        return;
+      }
+
+      if (event.code === "Space" || event.key === "k" || event.key === "K") {
+        if (event.code === "Space" && target?.closest("button, a")) return;
         event.preventDefault();
-        seekTo(currentTime + 5);
-      } else if (event.key.toLowerCase() === "m") {
+        fsm.revealControls();
+        if (!event.repeat) togglePlay();
+      } else if (event.key === "ArrowLeft" || event.key === "j" || event.key === "J") {
+        event.preventDefault();
+        fsm.revealControls();
+        seekRelative(-10);
+        fsm.triggerSeekFeedback("left", -10);
+      } else if (event.key === "ArrowRight" || event.key === "l" || event.key === "L") {
+        event.preventDefault();
+        fsm.revealControls();
+        seekRelative(10);
+        fsm.triggerSeekFeedback("right", 10);
+      } else if (event.key === "m" || event.key === "M") {
+        event.preventDefault();
+        fsm.revealControls();
         onToggleMuted();
-      } else if (event.key.toLowerCase() === "f") {
-        toggleFullscreen();
-      } else if (event.key === "Escape" && expanded) {
-        setExpanded(false);
+      } else if (event.key === "c" || event.key === "C") {
+        event.preventDefault();
+        fsm.revealControls();
+        onToggleCaptions();
+      } else if (event.key === "f" || event.key === "F") {
+        event.preventDefault();
+        if (!event.repeat) void fs.toggleFullscreen();
+      } else if (/^[0-9]$/.test(event.key)) {
+        event.preventDefault();
+        fsm.revealControls();
+        seekTo((Number(event.key) / 10) * effectiveDurationRef.current);
       }
     };
+
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [currentTime, expanded, onToggleMuted, seekTo, toggleFullscreen, togglePlay]);
+  }, [fs, fsm, onToggleCaptions, onToggleMuted, seekRelative, seekTo, togglePlay]);
+
+  // Release audio session, Web Audio context & speech fallback on unmount
+  useEffect(() => {
+    const owner = audioSessionOwnerRef.current;
+    return () => {
+      cancelWebSpeech();
+      releaseAudioSession(owner);
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => undefined);
+        audioCtxRef.current = null;
+        sourceNodeRef.current = null;
+        analyserRef.current = null;
+        mixGainRef.current = null;
+      }
+    };
+  }, []);
+
+  // Scrubber preview helpers
+  const updateScrubPreview = useCallback(
+    (clientX: number, isTouch: boolean) => {
+      const el = timelineRef.current;
+      if (!el || effectiveDuration <= 0) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const ratio = clamp01((clientX - rect.left) / rect.width);
+      const time = ratio * effectiveDuration;
+      const { scene: previewScene, sceneIndex: previewIdx } = getEpisodeSceneAtTime(
+        episode,
+        time,
+      );
+      setScrubPreview({
+        ratio,
+        time,
+        sceneIndex: previewIdx,
+        label: previewScene.label,
+        isTouch,
+      });
+    },
+    [effectiveDuration, episode],
+  );
+
+  const finishScrubbing = useCallback(() => {
+    if (!scrubbingRef.current) return;
+    scrubbingRef.current = false;
+    setIsScrubbing(false);
+    setScrubPreview(null);
+  }, []);
+
+  const handleAudioPlay = useCallback(() => {
+    claimAudioSession(audioSessionOwnerRef.current, () => pausePlaybackRef.current());
+    setIsPlaying(true);
+  }, []);
+
+  const handleAudioPause = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || audio.ended || syntheticMode) return;
+    releaseAudioSession(audioSessionOwnerRef.current);
+    setIsPlaying((prev) => (prev ? false : prev));
+    resetLipSync();
+  }, [resetLipSync, syntheticMode]);
+
+  const showCenterButton = (fsm.controlsVisible || !isPlaying) && nextUpCountdown === null;
+  const controlsOverlayVisible = fsm.controlsVisible || !isPlaying;
 
   return (
-    <div className={styles.playerColumn}>
+    <div
+      className={styles.playerColumn}
+      style={{ "--player-accent": episode.accent } as React.CSSProperties}
+    >
       <div
         ref={stageCardRef}
         className={styles.stageCard}
-        data-expanded={expanded ? "true" : "false"}
+        data-fullscreen={fs.isFullscreen ? "true" : undefined}
+        data-expanded={fs.isCssFullscreen ? "true" : "false"}
+        data-idle-cursor={fsm.idleCursor ? "true" : undefined}
       >
         <audio
           ref={audioRef}
           src={episode.audioSrc}
           preload="metadata"
+          playsInline
           onLoadedMetadata={(e) => {
             const dur = e.currentTarget.duration;
             if (Number.isFinite(dur) && dur > 1) setAudioDuration(dur);
           }}
+          onPlay={handleAudioPlay}
+          onPause={handleAudioPause}
           onError={() => {
             audioFailedRef.current = true;
             if (isPlaying) {
@@ -528,14 +783,14 @@ function EltisEpisodeStage({
         <div
           className={styles.stageViewport}
           data-video-stage="true"
-          onClick={togglePlay}
           data-active-episode={episode.id}
           data-active-scene={scene.id}
         >
           <EltisVideoCanvas
             episode={episode}
-            sceneIndex={sceneIndex}
+            sceneIndex={activeSceneIndex}
             sceneProgress={sceneProgress}
+            sceneSeconds={sceneElapsedSec}
             isPlaying={isPlaying}
           />
 
@@ -546,21 +801,136 @@ function EltisEpisodeStage({
             accent={episode.accent}
           />
 
-          {!isPlaying && nextUpCountdown === null && (
-            <button
-              type="button"
-              className={styles.playOverlay}
-              onClick={(event) => {
-                event.stopPropagation();
-                startPlayback();
+          {/* YouTube-Grade Gesture Surface (Touch & Mouse FSM) */}
+          {nextUpCountdown === null && (
+            <div
+              className={styles.gestureLayer}
+              data-stage-gesture-layer="true"
+              onPointerDownCapture={() => {
+                pressedCenterRef.current = false;
               }}
-              aria-label={localizeAttribute("Reproduzir aula")}
+              onPointerDown={(event) => {
+                const target = event.target as HTMLElement;
+                if (
+                  event.pointerType !== "mouse" &&
+                  !target.closest("button, input, a, [data-no-stage-tap]")
+                ) {
+                  try {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                  } catch {
+                    // Ignore capture errors in synthetic tests
+                  }
+                }
+              }}
+              onPointerMove={fsm.handleStagePointerMove}
+              onPointerUp={fsm.handleStagePointerUp}
             >
-              <Play size={18} fill="currentColor" aria-hidden="true" />
-              <span>{currentTime > 1 ? t("Continuar aula") : t("Assistir aula")}</span>
-            </button>
+              {/* Centered Play / Pause Button with Ghost-Click Guard */}
+              <div
+                className={
+                  showCenterButton
+                    ? `${styles.centerPlayWrap} ${styles.centerPlayWrapVisible}`
+                    : styles.centerPlayWrap
+                }
+              >
+                <button
+                  type="button"
+                  data-center-play-btn="true"
+                  data-no-stage-tap="true"
+                  disabled={!showCenterButton}
+                  aria-label={localizeAttribute(
+                    isPlaying ? "Pausar videoaula" : "Reproduzir videoaula",
+                  )}
+                  onPointerDown={() => {
+                    pressedCenterRef.current = true;
+                  }}
+                  onPointerCancel={() => {
+                    pressedCenterRef.current = false;
+                  }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    const startedOnButton = pressedCenterRef.current;
+                    pressedCenterRef.current = false;
+                    // Guard against mobile ghost-clicks when a surface tap just revealed this button
+                    if (event.detail > 0 && !startedOnButton) return;
+                    togglePlay();
+                    fsm.revealControls();
+                  }}
+                  style={isPlaying ? undefined : { backgroundColor: episode.accent }}
+                  className={[
+                    styles.centerPlayBtn,
+                    isPlaying ? styles.centerPlayBtnPlaying : "",
+                    !showCenterButton ? styles.centerPlayBtnHidden : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  {isPlaying ? (
+                    <Pause size={24} fill="currentColor" aria-hidden="true" />
+                  ) : (
+                    <Play
+                      size={24}
+                      fill="currentColor"
+                      className={styles.centerPlayIconShift}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              </div>
+
+              {/* Accumulating Double-Tap ±10s Visual Ripple */}
+              {fsm.seekFeedback && (
+                <div
+                  key={fsm.seekFeedback.seq}
+                  data-seek-feedback={fsm.seekFeedback.side}
+                  className={`${styles.seekRipple} ${
+                    fsm.seekFeedback.side === "left"
+                      ? styles.seekRippleLeft
+                      : styles.seekRippleRight
+                  }`}
+                >
+                  <div className={styles.seekRipplePill}>
+                    {fsm.seekFeedback.side === "left" ? (
+                      <RotateCcw size={18} aria-hidden="true" />
+                    ) : (
+                      <RotateCw size={18} aria-hidden="true" />
+                    )}
+                    <span>
+                      {fsm.seekFeedback.deltaSec > 0
+                        ? `+${fsm.seekFeedback.deltaSec}s`
+                        : `${fsm.seekFeedback.deltaSec}s`}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* iOS Safari Portrait Rotate-to-Landscape Toast */}
+              {fs.isFullscreen && fs.showRotateHint && (
+                <div
+                  className={styles.rotateToast}
+                  data-rotate-hint="true"
+                  data-no-stage-tap="true"
+                  role="status"
+                >
+                  <Smartphone size={15} className={styles.rotateToastIcon} aria-hidden="true" />
+                  <span>{t("Gire o celular para tela cheia em paisagem")}</span>
+                  <button
+                    type="button"
+                    className={styles.rotateToastClose}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      fs.dismissRotateHint();
+                    }}
+                    aria-label={localizeAttribute("Dispensar aviso de rotação")}
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
           )}
 
+          {/* Auto-Advance Next Episode Overlay */}
           {nextUpCountdown !== null && nextEpisode && (
             <div
               className={styles.nextUpOverlay}
@@ -590,150 +960,338 @@ function EltisEpisodeStage({
           )}
         </div>
 
+        {/* Captions Dock: strictly BELOW stage in inline mode; floats & auto-hides in fullscreen */}
         {captionsOn && (
           <div
             className={styles.captionDock}
             data-video-caption-dock="true"
+            data-visible={controlsOverlayVisible ? "true" : undefined}
             lang={getSupportLocale()}
           >
-            <span className={styles.captionDockTag} aria-hidden="true" style={{ color: episode.accent }}>
+            <span
+              className={styles.captionDockTag}
+              aria-hidden="true"
+              style={{ color: episode.accent }}
+            >
               {scene.label}
             </span>
             <p className={styles.captionDockText}>{supportT(scene.subtitle)}</p>
           </div>
         )}
 
-        <div className={styles.transport}>
-          <div className={styles.scrubberRow} role="group" aria-label={localizeAttribute("Capítulos da aula")}>
-            {episode.scenes.map((sc, idx) => {
-              const span = Math.max(0.5, sc.endSec - sc.startSec);
-              const fillPct =
-                currentTime >= sc.endSec
-                  ? 100
-                  : currentTime <= sc.startSec
-                    ? 0
-                    : Math.round(((currentTime - sc.startSec) / span) * 100);
-              return (
-                <button
-                  key={sc.id}
-                  type="button"
-                  className={styles.segmentBtn}
-                  style={{ flex: span }}
-                  aria-label={localizeAttribute(`Ir para cena ${idx + 1}: ${sc.label}`)}
-                  onClick={() => seekTo(sc.startSec + 0.05)}
-                >
-                  <span className={styles.scrubTooltip}>
-                    {idx + 1}. {sc.label} ({formatClock(sc.startSec)})
-                  </span>
-                  <span className={styles.segmentTrack}>
+        {/* Transport Bar: Continuous Scrubber, Chapter Pills, & Single-Row Controls */}
+        <div
+          className={styles.transport}
+          data-video-controls="true"
+          data-visible={controlsOverlayVisible ? "true" : undefined}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") fsm.setHoveringControls(true);
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") fsm.setHoveringControls(false);
+          }}
+          onPointerDown={() => fsm.revealControls()}
+        >
+          {/* Continuous Range Scrubber layered over proportional segmented chapter track */}
+          <div
+            ref={timelineRef}
+            className={styles.timeline}
+            onPointerMove={(event) => {
+              updateScrubPreview(event.clientX, event.pointerType !== "mouse");
+              fsm.revealControls();
+            }}
+            onPointerLeave={() => {
+              if (!scrubbingRef.current) setScrubPreview(null);
+            }}
+          >
+            {scrubPreview && (
+              <div
+                className={styles.scrubTooltip}
+                data-scrub-tooltip="true"
+                data-touch={scrubPreview.isTouch ? "true" : undefined}
+                style={{
+                  left: `${Math.min(82, Math.max(18, scrubPreview.ratio * 100))}%`,
+                }}
+              >
+                <span className={styles.scrubTooltipTime} style={{ color: episode.accent }}>
+                  {formatClock(scrubPreview.time)}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className={styles.scrubTooltipLabel}>
+                  {formatChapterLabel(scrubPreview.label, scrubPreview.sceneIndex)}
+                </span>
+              </div>
+            )}
+
+            <div className={styles.track} aria-hidden="true">
+              {episode.scenes.map((sc, idx) => {
+                const span = Math.max(0.2, sc.endSec - sc.startSec);
+                const widthPct = (span / Math.max(0.2, effectiveDuration)) * 100;
+                const playedInSeg = clamp01((currentTime - sc.startSec) / span) * 100;
+                const hoverInSeg = scrubPreview
+                  ? clamp01((scrubPreview.time - sc.startSec) / span) * 100
+                  : 0;
+                return (
+                  <span
+                    key={sc.id}
+                    className={styles.segment}
+                    data-hovered={scrubPreview?.sceneIndex === idx ? "true" : undefined}
+                    style={{ width: `${widthPct}%` }}
+                  >
+                    {hoverInSeg > 0 && (
+                      <span className={styles.segmentHover} style={{ width: `${hoverInSeg}%` }} />
+                    )}
                     <span
-                      className={styles.segmentFill}
-                      style={{ width: `${fillPct}%`, backgroundColor: episode.accent }}
+                      className={styles.segmentPlayed}
+                      style={{ width: `${playedInSeg}%` }}
                     />
                   </span>
-                </button>
-              );
-            })}
+                );
+              })}
+            </div>
+
+            <input
+              type="range"
+              min={0}
+              max={1000}
+              value={Math.round(progress * 1000)}
+              className={styles.scrubber}
+              aria-label={localizeAttribute("Linha do tempo da aula")}
+              aria-valuetext={`${formatClock(currentTime)} de ${formatClock(effectiveDuration)}`}
+              onPointerDown={(event) => {
+                try {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                } catch {
+                  // Ignore capture errors in synthetic tests
+                }
+                scrubbingRef.current = true;
+                setIsScrubbing(true);
+                updateScrubPreview(event.clientX, event.pointerType !== "mouse");
+                fsm.revealControls();
+              }}
+              onPointerUp={() => {
+                finishScrubbing();
+                fsm.revealControls();
+              }}
+              onPointerCancel={finishScrubbing}
+              onLostPointerCapture={finishScrubbing}
+              onClick={(event) => event.stopPropagation()}
+              onChange={(event) => {
+                seekTo((Number(event.target.value) / 1000) * effectiveDuration);
+                fsm.revealControls();
+              }}
+            />
           </div>
 
+          {/* Mobile-only clean 1-line clock + chapter counter (keeps buttons on 1 crisp row!) */}
+          <div className={styles.mobileMetaRow} aria-hidden="true">
+            <span>
+              {formatClock(currentTime)} / {formatClock(effectiveDuration)}
+            </span>
+            <span className={styles.mobileSceneTag}>
+              {activeSceneIndex + 1}/{episode.scenes.length} · {scene.label}
+            </span>
+          </div>
+
+          {/* Main Ergonomic Controls Row (>= 40px tap targets, zero wrapping) */}
           <div className={styles.controlsRow}>
             <div className={styles.controlGroup}>
               <button
                 type="button"
-                className={styles.iconBtn}
-                onClick={togglePlay}
+                className={`${styles.iconBtn} ${styles.playBtn}`}
+                onClick={() => {
+                  togglePlay();
+                  fsm.revealControls();
+                }}
                 aria-label={localizeAttribute(isPlaying ? "Pausar aula" : "Reproduzir aula")}
               >
-                {isPlaying ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+                {isPlaying ? (
+                  <>
+                    <Pause size={16} fill="currentColor" aria-hidden="true" />
+                    <span className={styles.playBtnLabel}>{t("Pausar")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play size={16} fill="currentColor" aria-hidden="true" />
+                    <span className={styles.playBtnLabel}>{t("Assistir")}</span>
+                  </>
+                )}
               </button>
+
               <button
                 type="button"
-                className={styles.iconBtn}
-                onClick={() => seekTo(currentTime - 5)}
-                aria-label={localizeAttribute("Voltar 5 segundos")}
+                className={`${styles.iconBtn} ${styles.seekStepBtn}`}
+                onClick={() => {
+                  seekRelative(-10);
+                  fsm.triggerSeekFeedback("left", -10);
+                  fsm.revealControls();
+                }}
+                title="Retroceder 10 segundos (J ou ←)"
+                aria-label={localizeAttribute("Retroceder 10 segundos")}
               >
                 <RotateCcw size={14} aria-hidden="true" />
-                <span>5s</span>
+                <span className={styles.seekStepText}>10s</span>
               </button>
+
               <button
                 type="button"
-                className={styles.iconBtn}
-                onClick={() => seekTo(currentTime + 5)}
-                aria-label={localizeAttribute("Avançar 5 segundos")}
+                className={`${styles.iconBtn} ${styles.seekStepBtn}`}
+                onClick={() => {
+                  seekRelative(10);
+                  fsm.triggerSeekFeedback("right", 10);
+                  fsm.revealControls();
+                }}
+                title="Avançar 10 segundos (L ou →)"
+                aria-label={localizeAttribute("Avançar 10 segundos")}
               >
                 <RotateCw size={14} aria-hidden="true" />
-                <span>5s</span>
+                <span className={styles.seekStepText}>10s</span>
               </button>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                disabled={sceneIndex === 0 && currentTime <= 1}
-                onClick={() => {
-                  const prevIdx = Math.max(0, sceneIndex - 1);
-                  seekTo(episode.scenes[prevIdx].startSec + 0.05);
-                }}
-                aria-label={localizeAttribute("Cena anterior")}
-              >
-                <SkipBack size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                disabled={sceneIndex >= episode.scenes.length - 1}
-                onClick={() => {
-                  const nextIdx = Math.min(episode.scenes.length - 1, sceneIndex + 1);
-                  seekTo(episode.scenes[nextIdx].startSec + 0.05);
-                }}
-                aria-label={localizeAttribute("Próxima cena")}
-              >
-                <SkipForward size={14} aria-hidden="true" />
-              </button>
-              <span className={styles.timeReadout}>
+
+              <span className={styles.timeReadoutDesktop}>
                 {formatClock(currentTime)} / {formatClock(effectiveDuration)}
               </span>
             </div>
 
             <div className={styles.controlGroup}>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                onClick={onToggleSpeed}
-                aria-label={localizeAttribute(`Velocidade da aula: ${speed}x`)}
-              >
-                {speed}x
-              </button>
-              <button
-                type="button"
-                className={captionsOn ? `${styles.iconBtn} ${styles.iconBtnActive}` : styles.iconBtn}
-                aria-pressed={captionsOn}
-                onClick={onToggleCaptions}
-                aria-label={localizeAttribute("Alternar legendas da aula")}
-              >
-                <Captions size={15} aria-hidden="true" />
-              </button>
+              {/* Speed Popover Menu (0.75× / 1× / 1.15× / 1.25× / 1.5×) */}
+              <div ref={speedMenuRef} className={styles.speedMenuWrap}>
+                <button
+                  type="button"
+                  className={`${styles.iconBtn} ${styles.speedBtn}`}
+                  aria-expanded={speedMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label={localizeAttribute(`Velocidade da aula: ${speed}x`)}
+                  onClick={() => {
+                    setSpeedMenuOpen((open) => !open);
+                    fsm.revealControls();
+                  }}
+                >
+                  {speed}×
+                </button>
+                {speedMenuOpen && (
+                  <div className={styles.speedPopover} role="menu">
+                    {SPEED_OPTIONS.map((rate) => {
+                      const active = speed === rate;
+                      return (
+                        <button
+                          key={rate}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={active}
+                          className={
+                            active
+                              ? `${styles.speedOption} ${styles.speedOptionActive}`
+                              : styles.speedOption
+                          }
+                          onClick={() => {
+                            onSelectSpeed(rate);
+                            setSpeedMenuOpen(false);
+                            fsm.revealControls();
+                          }}
+                        >
+                          <span>{rate}×</span>
+                          {active && <Check size={13} aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 className={muted ? `${styles.iconBtn} ${styles.iconBtnActive}` : styles.iconBtn}
                 aria-pressed={muted}
-                onClick={onToggleMuted}
-                aria-label={localizeAttribute(muted ? "Ativar som da aula" : "Silenciar som da aula")}
+                title={muted ? "Ativar som (M)" : "Silenciar (M)"}
+                onClick={() => {
+                  onToggleMuted();
+                  fsm.revealControls();
+                }}
+                aria-label={localizeAttribute(
+                  muted ? "Ativar som da aula" : "Silenciar som da aula",
+                )}
               >
-                {muted ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+                {muted ? (
+                  <VolumeX size={16} aria-hidden="true" />
+                ) : (
+                  <Volume2 size={16} aria-hidden="true" />
+                )}
               </button>
+
+              <button
+                type="button"
+                className={
+                  captionsOn ? `${styles.iconBtn} ${styles.iconBtnActive}` : styles.iconBtn
+                }
+                aria-pressed={captionsOn}
+                title={captionsOn ? "Ocultar legendas (C)" : "Mostrar legendas (C)"}
+                onClick={() => {
+                  onToggleCaptions();
+                  fsm.revealControls();
+                }}
+                aria-label={localizeAttribute("Alternar legendas da aula")}
+              >
+                <Captions size={16} aria-hidden="true" />
+              </button>
+
               <button
                 type="button"
                 className={styles.iconBtn}
-                onClick={toggleFullscreen}
-                aria-label={localizeAttribute(expanded ? "Sair da tela cheia" : "Tela cheia")}
+                title={fs.isFullscreen ? "Sair da tela cheia (F)" : "Tela cheia (F)"}
+                onClick={() => {
+                  void fs.toggleFullscreen();
+                  fsm.revealControls();
+                }}
+                aria-label={localizeAttribute(
+                  fs.isFullscreen ? "Sair da tela cheia" : "Tela cheia",
+                )}
               >
-                {expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+                {fs.isFullscreen ? (
+                  <Minimize2 size={16} aria-hidden="true" />
+                ) : (
+                  <Maximize2 size={16} aria-hidden="true" />
+                )}
               </button>
             </div>
+          </div>
+
+          {/* Horizontal Scrollable Chapter Jump Pills (hidden in fullscreen) */}
+          <div
+            className={styles.chapters}
+            role="group"
+            aria-label={localizeAttribute("Capítulos da aula")}
+          >
+            {episode.scenes.map((sc, idx) => {
+              const isCurrent = idx === activeSceneIndex;
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  data-active={isCurrent ? "true" : undefined}
+                  className={
+                    isCurrent
+                      ? `${styles.chapterPill} ${styles.chapterPillActive}`
+                      : styles.chapterPill
+                  }
+                  aria-label={localizeAttribute(`Ir para cena ${idx + 1}: ${sc.label}`)}
+                  onClick={() => {
+                    seekTo(sc.startSec + 0.05);
+                    fsm.revealControls();
+                  }}
+                >
+                  {formatChapterLabel(sc.label, idx)}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      <section className={styles.actionStrip} aria-label={localizeAttribute("Ação recomendada desta aula")}>
+      <section
+        className={styles.actionStrip}
+        aria-label={localizeAttribute("Ação recomendada desta aula")}
+      >
         <div className={styles.actionStripCopy}>
           <h2>{episode.title}</h2>
           <p lang={getSupportLocale()}>{supportT(episode.takeaway)}</p>
@@ -885,7 +1443,7 @@ export function EltisVideoPlayer({
   const [activeTrack, setActiveTrack] = useState<EltisVideoTrack>(initialSelection.track);
   const [activeId, setActiveId] = useState<string>(initialSelection.episodeId);
   const [autoPlayNext, setAutoPlayNext] = useState(false);
-  const [speedIdx, setSpeedIdx] = useState(1);
+  const [speed, setSpeed] = useState<number>(1);
   const [muted, setMuted] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(true);
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
@@ -934,6 +1492,14 @@ export function EltisVideoPlayer({
     [watchedVideoIds, watchedIds],
   );
   const watchedInTrack = trackEpisodes.filter((ep) => watchedSet.has(ep.id)).length;
+
+  const trackCounts = useMemo(
+    () => ({
+      english_foundations: getEpisodesByTrack("english_foundations").length,
+      exam_strategy: getEpisodesByTrack("exam_strategy").length,
+    }),
+    [],
+  );
 
   // Report live study context to Shell / Professora Pinky whenever active episode changes
   useEffect(() => {
@@ -1017,17 +1583,49 @@ export function EltisVideoPlayer({
         </div>
       </header>
 
+      {/* Top-Accessible Track Tabs: visible immediately above fold on mobile & desktop */}
+      <div
+        className={styles.trackTabs}
+        role="tablist"
+        aria-label={localizeAttribute("Trilhas de videoaulas")}
+      >
+        {VIDEO_TRACKS.map((track) => {
+          const isSelected = activeTrack === track.id;
+          return (
+            <button
+              key={track.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              data-video-track-tab={track.id}
+              className={
+                isSelected
+                  ? `${styles.trackTabBtn} ${styles.trackTabBtnActive}`
+                  : styles.trackTabBtn
+              }
+              onClick={() => handleSelectTrack(track.id)}
+            >
+              <div className={styles.trackTabTop}>
+                <strong>{t(track.label)}</strong>
+                <span className={styles.trackTabCount}>{trackCounts[track.id]}</span>
+              </div>
+              <span className={styles.trackTabSub}>{t(track.subtitle)}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className={styles.playerLayout}>
         <EltisEpisodeStage
           key={activeEpisode.id}
           episode={activeEpisode}
           nextEpisode={nextEpisode}
           autoPlay={autoPlayNext}
-          speed={SPEEDS[speedIdx]}
+          speed={speed}
           muted={muted}
           captionsOn={captionsOn}
           watched={watchedSet.has(activeEpisode.id)}
-          onToggleSpeed={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
+          onSelectSpeed={setSpeed}
           onToggleMuted={() => setMuted((m) => !m)}
           onToggleCaptions={() => setCaptionsOn((c) => !c)}
           onMarkWatched={onMarkWatched}
@@ -1038,34 +1636,6 @@ export function EltisVideoPlayer({
         />
 
         <aside className={styles.playlistPanel} aria-label={localizeAttribute("Lista de aulas")}>
-          <div
-            className={styles.trackTabs}
-            role="tablist"
-            aria-label={localizeAttribute("Trilhas de videoaulas")}
-          >
-            {VIDEO_TRACKS.map((track) => {
-              const isSelected = activeTrack === track.id;
-              return (
-                <button
-                  key={track.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  data-video-track-tab={track.id}
-                  className={
-                    isSelected
-                      ? `${styles.trackTabBtn} ${styles.trackTabBtnActive}`
-                      : styles.trackTabBtn
-                  }
-                  onClick={() => handleSelectTrack(track.id)}
-                >
-                  <strong>{t(track.label)}</strong>
-                  <span>{t(track.subtitle)}</span>
-                </button>
-              );
-            })}
-          </div>
-
           <div className={styles.playlistTop}>
             <div className={styles.playlistTopRow}>
               <h2>
@@ -1094,7 +1664,9 @@ export function EltisVideoPlayer({
                   <button
                     type="button"
                     className={
-                      isActive ? `${styles.playlistItem} ${styles.playlistItemActive}` : styles.playlistItem
+                      isActive
+                        ? `${styles.playlistItem} ${styles.playlistItemActive}`
+                        : styles.playlistItem
                     }
                     aria-current={isActive ? "true" : undefined}
                     data-episode-id={ep.id}
@@ -1150,6 +1722,10 @@ export function EltisVideoPlayer({
               );
             })}
           </ul>
+
+          <p className={styles.shortcutHint}>
+            {t("Atalhos: Espaço/K (play) · ←/→ (±10s) · C (legendas) · M (mudo) · F (tela cheia)")}
+          </p>
         </aside>
       </div>
     </div>

@@ -193,290 +193,386 @@ export const ELTIS_VIDEO_TIMINGS: Record<string, EltisEpisodeTiming> = {
     ]
   },
   "fn01-simple-past": {
-    "durationSec": 106.89,
+    "durationSec": 226.58,
     "audioSrc": "/audio/eltis-video/fn01-simple-past.wav",
     "scenes": [
       {
-        "id": "fn01-s1-conceito",
+        "id": "fn01-s1-gancho",
         "startSec": 0,
-        "endSec": 20.16,
-        "durationSec": 20.16
+        "endSec": 29.7,
+        "durationSec": 29.7
       },
       {
-        "id": "fn01-s2-formula",
-        "startSec": 20.54,
-        "endSec": 44.59,
-        "durationSec": 24.05
+        "id": "fn01-s2-mecanica",
+        "startSec": 30.08,
+        "endSec": 61.6,
+        "durationSec": 31.52
       },
       {
-        "id": "fn01-s3-exemplos",
-        "startSec": 44.97,
-        "endSec": 66.17,
-        "durationSec": 21.2
+        "id": "fn01-s3-transformacao",
+        "startSec": 61.98,
+        "endSec": 96.65,
+        "durationSec": 34.67
       },
       {
-        "id": "fn01-s4-armadilha",
-        "startSec": 66.55,
-        "endSec": 86.74,
-        "durationSec": 20.19
+        "id": "fn01-s4-contexto",
+        "startSec": 97.03,
+        "endSec": 126.36,
+        "durationSec": 29.33
       },
       {
-        "id": "fn01-s5-checagem",
-        "startSec": 87.12,
-        "endSec": 106.89,
-        "durationSec": 19.77
+        "id": "fn01-s5-armadilha",
+        "startSec": 126.74,
+        "endSec": 156.97,
+        "durationSec": 30.23
+      },
+      {
+        "id": "fn01-s6-desafio",
+        "startSec": 157.35,
+        "endSec": 193.2,
+        "durationSec": 35.85
+      },
+      {
+        "id": "fn01-s7-resumo",
+        "startSec": 193.58,
+        "endSec": 226.58,
+        "durationSec": 33
       }
     ]
   },
   "fn02-simple-present-continuous": {
-    "durationSec": 109,
+    "durationSec": 220.24,
     "audioSrc": "/audio/eltis-video/fn02-simple-present-continuous.wav",
     "scenes": [
       {
-        "id": "fn02-s1-conceito",
+        "id": "fn02-s1-gancho",
         "startSec": 0,
-        "endSec": 19.98,
-        "durationSec": 19.98
+        "endSec": 29.07,
+        "durationSec": 29.07
       },
       {
-        "id": "fn02-s2-formula",
-        "startSec": 20.36,
-        "endSec": 44.46,
-        "durationSec": 24.1
+        "id": "fn02-s2-mecanica",
+        "startSec": 29.45,
+        "endSec": 63.83,
+        "durationSec": 34.38
       },
       {
-        "id": "fn02-s3-exemplos",
-        "startSec": 44.84,
-        "endSec": 70.48,
-        "durationSec": 25.64
+        "id": "fn02-s3-transformacao",
+        "startSec": 64.21,
+        "endSec": 95.4,
+        "durationSec": 31.19
       },
       {
-        "id": "fn02-s4-armadilha",
-        "startSec": 70.86,
-        "endSec": 89.34,
-        "durationSec": 18.48
+        "id": "fn02-s4-contexto",
+        "startSec": 95.78,
+        "endSec": 124.9,
+        "durationSec": 29.12
       },
       {
-        "id": "fn02-s5-checagem",
-        "startSec": 89.72,
-        "endSec": 109,
-        "durationSec": 19.28
+        "id": "fn02-s5-armadilha",
+        "startSec": 125.28,
+        "endSec": 156.7,
+        "durationSec": 31.42
+      },
+      {
+        "id": "fn02-s6-desafio",
+        "startSec": 157.08,
+        "endSec": 186.39,
+        "durationSec": 29.31
+      },
+      {
+        "id": "fn02-s7-resumo",
+        "startSec": 186.77,
+        "endSec": 220.24,
+        "durationSec": 33.47
       }
     ]
   },
   "fn03-present-perfect-vs-past": {
-    "durationSec": 115.53,
+    "durationSec": 223.37,
     "audioSrc": "/audio/eltis-video/fn03-present-perfect-vs-past.wav",
     "scenes": [
       {
-        "id": "fn03-s1-conceito",
+        "id": "fn03-s1-gancho",
         "startSec": 0,
-        "endSec": 24.39,
-        "durationSec": 24.39
+        "endSec": 31.99,
+        "durationSec": 31.99
       },
       {
-        "id": "fn03-s2-formula",
-        "startSec": 24.77,
-        "endSec": 48.34,
-        "durationSec": 23.57
+        "id": "fn03-s2-mecanica",
+        "startSec": 32.37,
+        "endSec": 67.66,
+        "durationSec": 35.29
       },
       {
-        "id": "fn03-s3-exemplos",
-        "startSec": 48.72,
-        "endSec": 71.19,
-        "durationSec": 22.47
+        "id": "fn03-s3-transformacao",
+        "startSec": 68.04,
+        "endSec": 97.06,
+        "durationSec": 29.02
       },
       {
-        "id": "fn03-s4-armadilha",
-        "startSec": 71.57,
-        "endSec": 95.52,
-        "durationSec": 23.95
+        "id": "fn03-s4-contexto",
+        "startSec": 97.44,
+        "endSec": 126.24,
+        "durationSec": 28.8
       },
       {
-        "id": "fn03-s5-checagem",
-        "startSec": 95.9,
-        "endSec": 115.53,
-        "durationSec": 19.63
+        "id": "fn03-s5-armadilha",
+        "startSec": 126.62,
+        "endSec": 156.75,
+        "durationSec": 30.13
+      },
+      {
+        "id": "fn03-s6-desafio",
+        "startSec": 157.13,
+        "endSec": 191.06,
+        "durationSec": 33.93
+      },
+      {
+        "id": "fn03-s7-resumo",
+        "startSec": 191.44,
+        "endSec": 223.37,
+        "durationSec": 31.93
       }
     ]
   },
   "fn04-conectivos-ideias": {
-    "durationSec": 103.24,
+    "durationSec": 223.18,
     "audioSrc": "/audio/eltis-video/fn04-conectivos-ideias.wav",
     "scenes": [
       {
-        "id": "fn04-s1-conceito",
+        "id": "fn04-s1-gancho",
         "startSec": 0,
-        "endSec": 18.57,
-        "durationSec": 18.57
+        "endSec": 27.46,
+        "durationSec": 27.46
       },
       {
-        "id": "fn04-s2-formula",
-        "startSec": 18.95,
-        "endSec": 38.58,
-        "durationSec": 19.63
+        "id": "fn04-s2-mecanica",
+        "startSec": 27.84,
+        "endSec": 57.61,
+        "durationSec": 29.77
       },
       {
-        "id": "fn04-s3-exemplos",
-        "startSec": 38.96,
-        "endSec": 60.35,
-        "durationSec": 21.39
+        "id": "fn04-s3-transformacao",
+        "startSec": 57.99,
+        "endSec": 91.45,
+        "durationSec": 33.46
       },
       {
-        "id": "fn04-s4-armadilha",
-        "startSec": 60.73,
-        "endSec": 82.37,
-        "durationSec": 21.64
+        "id": "fn04-s4-contexto",
+        "startSec": 91.83,
+        "endSec": 123.49,
+        "durationSec": 31.66
       },
       {
-        "id": "fn04-s5-checagem",
-        "startSec": 82.75,
-        "endSec": 103.24,
-        "durationSec": 20.49
+        "id": "fn04-s5-armadilha",
+        "startSec": 123.87,
+        "endSec": 158.65,
+        "durationSec": 34.78
+      },
+      {
+        "id": "fn04-s6-desafio",
+        "startSec": 159.03,
+        "endSec": 191.11,
+        "durationSec": 32.08
+      },
+      {
+        "id": "fn04-s7-resumo",
+        "startSec": 191.49,
+        "endSec": 223.18,
+        "durationSec": 31.69
       }
     ]
   },
   "fn05-interpretacao-texto-zero": {
-    "durationSec": 104.41,
+    "durationSec": 206.6,
     "audioSrc": "/audio/eltis-video/fn05-interpretacao-texto-zero.wav",
     "scenes": [
       {
-        "id": "fn05-s1-conceito",
+        "id": "fn05-s1-gancho",
         "startSec": 0,
-        "endSec": 18.67,
-        "durationSec": 18.67
+        "endSec": 28.47,
+        "durationSec": 28.47
       },
       {
-        "id": "fn05-s2-formula",
-        "startSec": 19.05,
-        "endSec": 43.16,
-        "durationSec": 24.11
+        "id": "fn05-s2-mecanica",
+        "startSec": 28.85,
+        "endSec": 55.39,
+        "durationSec": 26.54
       },
       {
-        "id": "fn05-s3-exemplos",
-        "startSec": 43.54,
-        "endSec": 65.7,
-        "durationSec": 22.16
+        "id": "fn05-s3-transformacao",
+        "startSec": 55.77,
+        "endSec": 84.84,
+        "durationSec": 29.07
       },
       {
-        "id": "fn05-s4-armadilha",
-        "startSec": 66.08,
-        "endSec": 86.31,
-        "durationSec": 20.23
+        "id": "fn05-s4-contexto",
+        "startSec": 85.22,
+        "endSec": 116.33,
+        "durationSec": 31.11
       },
       {
-        "id": "fn05-s5-checagem",
-        "startSec": 86.69,
-        "endSec": 104.41,
-        "durationSec": 17.72
+        "id": "fn05-s5-armadilha",
+        "startSec": 116.71,
+        "endSec": 148.9,
+        "durationSec": 32.19
+      },
+      {
+        "id": "fn05-s6-desafio",
+        "startSec": 149.28,
+        "endSec": 175.8,
+        "durationSec": 26.52
+      },
+      {
+        "id": "fn05-s7-resumo",
+        "startSec": 176.18,
+        "endSec": 206.6,
+        "durationSec": 30.42
       }
     ]
   },
   "fn06-passado-condicionais": {
-    "durationSec": 107.69,
+    "durationSec": 224.29,
     "audioSrc": "/audio/eltis-video/fn06-passado-condicionais.wav",
     "scenes": [
       {
-        "id": "fn06-s1-conceito",
+        "id": "fn06-s1-gancho",
         "startSec": 0,
-        "endSec": 19.73,
-        "durationSec": 19.73
+        "endSec": 24.81,
+        "durationSec": 24.81
       },
       {
-        "id": "fn06-s2-formula",
-        "startSec": 20.11,
-        "endSec": 45.25,
-        "durationSec": 25.14
+        "id": "fn06-s2-mecanica",
+        "startSec": 25.19,
+        "endSec": 62.01,
+        "durationSec": 36.82
       },
       {
-        "id": "fn06-s3-exemplos",
-        "startSec": 45.63,
-        "endSec": 65.66,
-        "durationSec": 20.03
+        "id": "fn06-s3-transformacao",
+        "startSec": 62.39,
+        "endSec": 94.56,
+        "durationSec": 32.17
       },
       {
-        "id": "fn06-s4-armadilha",
-        "startSec": 66.04,
-        "endSec": 86.96,
-        "durationSec": 20.92
+        "id": "fn06-s4-contexto",
+        "startSec": 94.94,
+        "endSec": 123.74,
+        "durationSec": 28.8
       },
       {
-        "id": "fn06-s5-checagem",
-        "startSec": 87.34,
-        "endSec": 107.69,
-        "durationSec": 20.35
+        "id": "fn06-s5-armadilha",
+        "startSec": 124.12,
+        "endSec": 156.99,
+        "durationSec": 32.87
+      },
+      {
+        "id": "fn06-s6-desafio",
+        "startSec": 157.37,
+        "endSec": 191.2,
+        "durationSec": 33.83
+      },
+      {
+        "id": "fn06-s7-resumo",
+        "startSec": 191.58,
+        "endSec": 224.29,
+        "durationSec": 32.71
       }
     ]
   },
   "fn07-vocabulario-contexto": {
-    "durationSec": 104.7,
+    "durationSec": 238.44,
     "audioSrc": "/audio/eltis-video/fn07-vocabulario-contexto.wav",
     "scenes": [
       {
-        "id": "fn07-s1-conceito",
+        "id": "fn07-s1-gancho",
         "startSec": 0,
-        "endSec": 15.87,
-        "durationSec": 15.87
+        "endSec": 28.61,
+        "durationSec": 28.61
       },
       {
-        "id": "fn07-s2-formula",
-        "startSec": 16.25,
-        "endSec": 40.23,
-        "durationSec": 23.98
+        "id": "fn07-s2-mecanica",
+        "startSec": 28.99,
+        "endSec": 66.9,
+        "durationSec": 37.91
       },
       {
-        "id": "fn07-s3-exemplos",
-        "startSec": 40.61,
-        "endSec": 65.87,
-        "durationSec": 25.26
+        "id": "fn07-s3-transformacao",
+        "startSec": 67.28,
+        "endSec": 102.66,
+        "durationSec": 35.38
       },
       {
-        "id": "fn07-s4-armadilha",
-        "startSec": 66.25,
-        "endSec": 86.25,
-        "durationSec": 20
+        "id": "fn07-s4-contexto",
+        "startSec": 103.04,
+        "endSec": 135.21,
+        "durationSec": 32.17
       },
       {
-        "id": "fn07-s5-checagem",
-        "startSec": 86.63,
-        "endSec": 104.7,
-        "durationSec": 18.07
+        "id": "fn07-s5-armadilha",
+        "startSec": 135.59,
+        "endSec": 170.61,
+        "durationSec": 35.02
+      },
+      {
+        "id": "fn07-s6-desafio",
+        "startSec": 170.99,
+        "endSec": 204.43,
+        "durationSec": 33.44
+      },
+      {
+        "id": "fn07-s7-resumo",
+        "startSec": 204.81,
+        "endSec": 238.44,
+        "durationSec": 33.63
       }
     ]
   },
   "fn08-listening-basico-eltis": {
-    "durationSec": 100.88,
+    "durationSec": 208.21,
     "audioSrc": "/audio/eltis-video/fn08-listening-basico-eltis.wav",
     "scenes": [
       {
-        "id": "fn08-s1-conceito",
+        "id": "fn08-s1-gancho",
         "startSec": 0,
-        "endSec": 16.66,
-        "durationSec": 16.66
+        "endSec": 26.1,
+        "durationSec": 26.1
       },
       {
-        "id": "fn08-s2-formula",
-        "startSec": 17.04,
-        "endSec": 38.87,
-        "durationSec": 21.83
+        "id": "fn08-s2-mecanica",
+        "startSec": 26.48,
+        "endSec": 58.16,
+        "durationSec": 31.68
       },
       {
-        "id": "fn08-s3-exemplos",
-        "startSec": 39.25,
-        "endSec": 61.67,
-        "durationSec": 22.42
+        "id": "fn08-s3-transformacao",
+        "startSec": 58.54,
+        "endSec": 86.1,
+        "durationSec": 27.56
       },
       {
-        "id": "fn08-s4-armadilha",
-        "startSec": 62.05,
-        "endSec": 81.45,
-        "durationSec": 19.4
+        "id": "fn08-s4-contexto",
+        "startSec": 86.48,
+        "endSec": 116.75,
+        "durationSec": 30.27
       },
       {
-        "id": "fn08-s5-checagem",
-        "startSec": 81.83,
-        "endSec": 100.88,
-        "durationSec": 19.05
+        "id": "fn08-s5-armadilha",
+        "startSec": 117.13,
+        "endSec": 148.21,
+        "durationSec": 31.08
+      },
+      {
+        "id": "fn08-s6-desafio",
+        "startSec": 148.59,
+        "endSec": 179.54,
+        "durationSec": 30.95
+      },
+      {
+        "id": "fn08-s7-resumo",
+        "startSec": 179.92,
+        "endSec": 208.21,
+        "durationSec": 28.29
       }
     ]
   }
