@@ -1,5 +1,6 @@
 import { normalizeOrderAnswer } from "./content/order-variants.ts";
 import { quickLesson } from "./content/quick.ts";
+import { lessonOpeningFormats, type LessonOpening } from "./content/lesson-openings.ts";
 import { fluentPracticeModules } from "./content/fluent-practice.ts";
 import { conditionalModules } from "./content/conditionals.ts";
 import { a1Modules } from "./content/a1.ts";
@@ -16,7 +17,7 @@ import { authoredStepOrders, createLessonExperience, createPronunciationGuide, u
 import { fourthOptionsFor } from "./content/fourth-options.ts";
 import type { ModuleDraft, LessonExperience, PronunciationGuide, UsageContrast, ProductionSupport } from "./content/types.ts";
 
-import type { Level } from "./levels";
+import { levels, type Level } from "./levels.ts";
 import type { ListeningConversation } from "./listening-types";
 export type { Level } from "./levels";
 export type Step = {
@@ -68,6 +69,7 @@ export type Lesson = {
   steps: Step[];
   exercises?: Step[];
   support?: Step[];
+  opening?: LessonOpening;
   moduleId?: string;
   sourceIds?: string[];
   experience: LessonExperience;
@@ -352,7 +354,7 @@ const introductoryLessons: Lesson[] = [
 ];
 
 const drafts = [...a1Modules, ...a2Modules, ...a2CommunicationModules, ...b1Modules, ...b2Modules, ...c1Modules, ...c1ExtensionModules, ...c2Modules, ...c2ExtensionModules, ...fluentPracticeModules, ...conditionalModules];
-export const modules = drafts.map((module, index) => {
+const preparedModules = drafts.map((module, index) => {
   const items = module.lessons.map((draft, position) => {
     return buildLesson(draft, module, position, module.lessons[position - 1]);
   });
@@ -375,9 +377,15 @@ export const modules = drafts.map((module, index) => {
     description: module.description,
     order: index + 1,
     prerequisiteId: module.prerequisiteId ?? (index > 0 ? drafts[index - 1].id : null),
-    lessons: items.map(quickLesson),
+    lessons: items,
   };
 });
+const trailModules = [...preparedModules].sort((a, b) => levels.indexOf(a.level) - levels.indexOf(b.level) || a.order - b.order);
+const openingFormats = lessonOpeningFormats(trailModules.flatMap(module => module.lessons.map(lesson => lesson.id)));
+export const modules = preparedModules.map(module => ({
+  ...module,
+  lessons: module.lessons.map(lesson => quickLesson(lesson, openingFormats.get(lesson.id)!)),
+}));
 export type CourseModule = (typeof modules)[number];
 export const lessons: Lesson[] = modules.flatMap((module) => module.lessons);
 

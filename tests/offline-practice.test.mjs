@@ -10,19 +10,35 @@ const pack = JSON.parse(readFileSync(new URL('../public/offline/practice.json', 
 
 test('offline pack matches real course content and has exercises and support for every level', () => {
   assert.deepEqual(pack, JSON.parse(JSON.stringify(createOfflinePack())));
-  assert.equal(pack.lessons.length, 12);
+  assert.equal(pack.lessons.length, 13);
   for (const level of ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
     const lessons = pack.lessons.filter(lesson => lesson.level === level);
-    assert.equal(lessons.length, 2);
+    assert.equal(lessons.length, level === 'A1' ? 3 : 2);
     for (const lesson of lessons) {
       assert.equal(lesson.exercises.length, 6);
       assert.ok(lesson.support.length >= 2);
       assert.ok(lesson.exercises.every(step => step.options.length >= 3 && typeof step.answer === 'string'));
       assert.ok(lesson.exercises.every(step => step.bodyEnglish && step.explanationEnglish));
       assert.ok(lesson.support.every(step => step.bodyEnglish && step.titleEnglish));
+      assert.ok(lesson.opening?.examples.length >= 1);
     }
   }
   assert.doesNotMatch(JSON.stringify(pack), /"(?:receipt|sessionId|userId|coins|completed|reviews|email)":/);
+});
+
+test('coffee dialogue keeps its bilingual prompt and grades the same offline', () => {
+  const lesson = pack.lessons.find(lesson => lesson.id === 'a1-rotina-02');
+  const index = lesson.exercises.findIndex(step => step.id === 'mc-3');
+  const step = lesson.exercises[index];
+  assert.equal(step.body, 'Responda que você não bebe café.');
+  assert.equal(step.bodyEnglish, 'Reply that you do not drink coffee.');
+  const state = freshPractice(pack, lesson.id);
+  state.index = index;
+  for (const [answer, correct] of [['Yes, I do.', false], ['No, I do not.', true]]) {
+    state.choice = step.options.indexOf(answer);
+    assert.notEqual(state.choice, -1);
+    assert.equal(answerCorrect(lesson, state), correct);
+  }
 });
 
 test('offline languages only read public preferences and preserve independent interface/support modes', () => {
@@ -48,6 +64,11 @@ test('public scratch checkpoint validates choices, repeated word positions and c
     assert.ok(!('receipt' in restored));
     assert.ok(!('userId' in restored));
     assert.equal(restorePractice(pack, { ...state, contentVersion: 'old' }), null);
+    for (const previous of pack.resumeFrom) {
+      const restored = restorePractice(pack, { ...state, contentVersion: previous });
+      assert.equal(restored.contentVersion, pack.contentVersion);
+      assert.equal(selectedAnswer(lesson, restored), selectedAnswer(lesson, state));
+    }
     assert.equal(restorePractice(pack, { ...state, index: -1 }), null);
     assert.equal(restorePractice(pack, { ...state, choice: 500 }), null);
     assert.equal(restorePractice(pack, { ...state, tokens: [0, 0] }), null);

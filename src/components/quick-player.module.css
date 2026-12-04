@@ -14,6 +14,106 @@
 
 .wordBank button,.wordAnswer button{max-width:100%;overflow-wrap:anywhere}
 
+.dialog .options button[data-result="correct"] {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--foreground);
+}
+
+.dialog .options button[data-result="incorrect"] {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--foreground);
+}
+
+.options button[data-result="correct"] > svg { color: var(--success); }
+.options button[data-result="incorrect"] > svg { color: var(--warning); }
+
+.openingStage {
+  display: grid;
+  grid-template-columns: clamp(78px, 16%, 144px) minmax(0, 1fr);
+  align-items: start;
+  gap: 15px;
+}
+.openingMascot {
+  align-self: start;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+}
+.openingBubble {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 14px 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface-soft);
+  overflow-wrap: anywhere;
+}
+.openingBubble::before {
+  content: "";
+  position: absolute;
+  top: 32px;
+  left: -6px;
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  background: inherit;
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.openingHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.openingHeading h3 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  line-height: 1.25;
+}
+.openingVoice {
+  display: grid;
+  flex: 0 0 44px;
+  min-height: 44px;
+  place-items: center;
+  border-radius: 11px;
+  color: var(--foreground);
+}
+.openingVoice:is(:hover, :focus-visible) { background: var(--surface-strong); }
+.openingRule, .openingUsage, .openingExample p { margin: 0; }
+.openingRule { font-size: 1rem; line-height: 1.5; }
+.openingUsage { color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.openingExamples { display: grid; gap: 8px; }
+.openingExample {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 9px 12px;
+  border-inline-start: 2px solid var(--accent);
+  border-radius: 4px 10px 10px 4px;
+  background: var(--surface);
+}
+.openingExample [lang="en"] { font-weight: 620; line-height: 1.4; }
+.openingExample [lang="pt-BR"], .openingTranslation { color: var(--muted); font-size: .875rem; line-height: 1.4; }
+.openingTranslation summary { cursor: pointer; min-height: 36px; padding-block: 8px; }
+.openingTranslation p { margin: 0 0 8px; }
+.footer > button { margin-inline-start: auto; }
+
+@media (min-width: 660px) {
+  .openingStage[data-lesson-opening="compare"] .openingExamples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .openingStage[data-lesson-opening="compare"] .openingExample:only-child { grid-column: 1 / -1; }
+}
+@media (max-width: 440px) {
+  .openingStage { grid-template-columns: 54px minmax(0, 1fr); gap: 9px; }
+  .openingBubble { gap: 9px; padding: 7px 11px 12px; border-radius: 16px; }
+  .openingBubble::before { top: 21px; }
+  .openingExample { padding: 7px 9px; }
+}
+
 .dialog.fullScreen {
   position: fixed;
   inset: 0;

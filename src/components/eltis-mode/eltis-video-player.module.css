@@ -260,14 +260,6 @@
   border: 2px solid color-mix(in srgb, var(--mascot-accent, #f472b6) 55%, rgba(255, 255, 255, 0.32));
   background: #191326;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52);
-  transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-
-.mascotFrameSpeaking {
-  border-color: var(--mascot-accent, #f472b6);
-  box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.55),
-    0 0 0 2px color-mix(in srgb, var(--mascot-accent, #f472b6) 36%, transparent);
 }
 
 .mascotSprite {
@@ -276,13 +268,33 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
-  transition: opacity 55ms linear;
   pointer-events: none;
 }
 
-.mascotSpriteVisible {
-  opacity: 1;
+/* Each source uses the same portrait. Keep the base visible and reveal only its moving features. */
+.mascotMouth {
+  visibility: hidden;
+  mask-image: radial-gradient(ellipse 12% 9.4% at 50% 54.5%, #000 76%, transparent);
+}
+
+.mascotMouth[data-active="true"] {
+  visibility: visible;
+}
+
+.mascotEyelids {
+  opacity: 0;
+  mask-image:
+    radial-gradient(ellipse 9.5% 10.4% at 39% 39.6%, #000 78%, transparent),
+    radial-gradient(ellipse 9.3% 10.4% at 63.5% 42.4%, #000 78%, transparent);
+}
+
+.mascotEyelids[data-active="true"] {
+  animation: mascotBlink 3.65s step-end infinite;
+}
+
+@keyframes mascotBlink {
+  0%, 100% { opacity: 0; }
+  96% { opacity: 1; }
 }
 
 .mascotMeter {
@@ -1395,7 +1407,12 @@
     animation: none;
   }
 
-  .mascotSprite,
+  .mascotMouth[data-active],
+  .mascotEyelids[data-active] {
+    visibility: hidden;
+    animation: none;
+  }
+
   .mascotBar,
   .segment,
   .centerPlayWrap,

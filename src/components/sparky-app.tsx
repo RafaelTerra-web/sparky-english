@@ -604,7 +604,7 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
     .filter((lesson) => progress.completed[lesson.id])
     .sort((a, b) => Date.parse(progress.reviews[a.id] || "9999-01-01") - Date.parse(progress.reviews[b.id] || "9999-01-01"));
   const dailyDone = reward.dailyReviews?.day === studyDay(today) ? reward.dailyReviews.count : 0;
-  const reviewPlan = planReviews(studied, progress.reviews, progress.level, dailyDone, today);
+  const reviewPlan = planReviews(studied, progress.reviews, progress.level, dailyDone, today, workspace.attempts);
   const dueLessons = reviewPlan.due;
   const earlyLessons: Lesson[] = [];
   const due = dueLessons.length;

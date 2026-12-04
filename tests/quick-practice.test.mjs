@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lessons } from "../src/lib/curriculum.ts";
+import { courseTrail } from "../src/lib/course-guide.ts";
 import { startStudy, studyExercises, exerciseId, gradeAttempt, verifyCompletion, evaluationVersion } from "../src/lib/study.ts";
 import { challengeLimit, challengeScore, savePersonalRecord } from "../src/lib/quick-practice.ts";
 import { quickOnboardingStage, quickProfile } from "../src/lib/quick-onboarding.ts";
@@ -8,6 +9,38 @@ import { contentVersion } from "../src/lib/content/build.ts";
 import { completeStudy, emptyRewardState } from "../src/lib/rewards.ts";
 import { safeReleaseRefresh } from "../src/lib/release-policy.ts";
 import { normalizeOrderAnswer, orderWordBankIndices } from "../src/lib/content/order-variants.ts";
+
+test("all 178 dialogue questions have a bilingual intent and an explicit answer", () => {
+  const dialogues = lessons.flatMap(lesson => lesson.exercises.filter(step => step.id === "mc-3"));
+  assert.equal(dialogues.length, 178);
+  for (const step of dialogues) {
+    assert.ok(step.body && step.bodyEnglish && step.english);
+    assert.doesNotMatch(step.body, /Qual é a melhor resposta/);
+    assert.doesNotMatch(step.bodyEnglish, /What is the best response/);
+    assert.equal(step.options.filter(option => option === step.answer).length, 1);
+  }
+});
+
+test("the trail alternates complete bilingual openings using examples outside the answer key", () => {
+  const canonical = value => value.normalize("NFKC").toLowerCase().replace(/’/g,"'").replace(/[.!?]+$/,"").trim();
+  let previous;
+  const formats = new Set();
+  for (const lesson of courseTrail) {
+    const opening = lesson.opening;
+    assert.ok(opening?.rule.portuguese && opening.rule.english && opening.usage.portuguese && opening.usage.english, lesson.id);
+    assert.notEqual(opening.format, previous, lesson.id);
+    formats.add(opening.format);
+    previous = opening.format;
+    assert.ok(opening.examples.length >= 1 && opening.examples.length <= 2, lesson.id);
+    const answers = new Set(lesson.exercises.flatMap(step => [step.answer, ...(step.acceptedAnswers ?? [])]).map(canonical));
+    for (const example of opening.examples) {
+      assert.ok(example.portuguese && example.english, lesson.id);
+      assert.ok(!answers.has(canonical(example.english)), lesson.id + ': ' + example.english);
+    }
+  }
+  assert.equal(courseTrail.length, 178);
+  assert.deepEqual(formats, new Set(["discovery", "compare", "usage"]));
+});
 
 test("each level's representative sessions require all six correct answers and preserve IDs", () => {
  for(const level of ["A1","A2","B1","B2","C1","C2"]) for(const lesson of lessons.filter(l=>l.level===level).slice(0,2)){

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import styles from "./eltis-video-player.module.css";
 
 export type MouthFrame = "closed" | "small" | "mid" | "open";
@@ -31,40 +31,18 @@ export const PinkyLipSyncMascot = React.memo(function PinkyLipSyncMascot({
   accent = "#f472b6",
   className,
 }: PinkyLipSyncMascotProps) {
-  const [blinking, setBlinking] = useState(false);
-
-  // Natural periodic eye blink ONLY while video is actively playing
-  useEffect(() => {
-    if (!isPlaying) return;
-    let closeTimer: number | undefined;
-    const interval = window.setInterval(() => {
-      setBlinking(true);
-      closeTimer = window.setTimeout(() => setBlinking(false), 145);
-    }, 3500);
-    return () => {
-      window.clearInterval(interval);
-      if (closeTimer) window.clearTimeout(closeTimer);
-    };
-  }, [isPlaying]);
-
-  const activeSprite: SpriteKey = isPlaying && blinking && mouth === "closed" ? "blink" : mouth;
+  const [readySprites, setReadySprites] = useState<Partial<Record<SpriteKey, boolean>>>({});
+  const activeMouth = isPlaying && readySprites.closed && readySprites[mouth] ? mouth : "closed";
   const normalizedEnergy = isPlaying ? Math.max(0.06, Math.min(1, energy)) : 0.05;
-  const isSpeaking = isPlaying && energy > 0.08;
 
   return (
     <div
       className={[styles.mascotPip, className].filter(Boolean).join(" ")}
       style={{ "--mascot-accent": accent } as React.CSSProperties}
-      data-pinky-mouth={activeSprite}
+      data-pinky-mouth={activeMouth}
       data-pinky-playing={isPlaying ? "true" : "false"}
     >
-      <div
-        className={
-          isSpeaking
-            ? `${styles.mascotFrame} ${styles.mascotFrameSpeaking}`
-            : styles.mascotFrame
-        }
-      >
+      <div className={styles.mascotFrame}>
         {SPRITES.map((sprite) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -73,14 +51,21 @@ export const PinkyLipSyncMascot = React.memo(function PinkyLipSyncMascot({
             alt={sprite.key === "closed" ? "Professora Pinky" : ""}
             aria-hidden={sprite.key !== "closed"}
             loading="eager"
-            decoding="sync"
+            decoding="async"
+            onLoad={(event) => {
+              void event.currentTarget.decode().then(() => {
+                setReadySprites((ready) => ({ ...ready, [sprite.key]: true }));
+              }, () => {});
+            }}
             draggable={false}
             data-sprite={sprite.key}
-            className={
-              activeSprite === sprite.key
-                ? `${styles.mascotSprite} ${styles.mascotSpriteVisible}`
-                : styles.mascotSprite
-            }
+            data-active={sprite.key === "blink"
+              ? Boolean(isPlaying && readySprites.closed && readySprites.blink)
+              : sprite.key === activeMouth}
+            className={[
+              styles.mascotSprite,
+              sprite.key === "blink" ? styles.mascotEyelids : sprite.key !== "closed" ? styles.mascotMouth : "",
+            ].filter(Boolean).join(" ")}
           />
         ))}
         <div className={styles.mascotMeter} aria-hidden="true">

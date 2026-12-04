@@ -10,6 +10,20 @@ test('a prior-level backlog never produces more than three daily reviews',()=>{
  assert.equal(planReviews(studied,reviews,'A2',2,new Date('2026-09-09T12:00Z')).due.length,1);
  assert.equal(planReviews(studied,reviews,'A2',3,new Date('2026-09-09T12:00Z')).due.length,0);
 });
+test('recent independent answers clear a difficulty and earlier due days keep priority', () => {
+ const [old, corrected, assisted, missed] = lessons.slice(0, 4);
+ const previousDay = '2026-09-08T03:00:00Z', sameDay = '2026-09-09T03:00:00Z';
+ const queue = planReviews([corrected, assisted, missed, old], {
+  [old.id]: previousDay, [corrected.id]: sameDay, [assisted.id]: sameDay, [missed.id]: sameDay,
+ }, 'A1', 0, new Date('2026-09-09T12:00:00Z'), [
+  {lessonId: corrected.id, stepId: 'mc-2', correct: false, assisted: false},
+  {lessonId: corrected.id, stepId: 'mc-2', correct: true, assisted: false},
+  {lessonId: assisted.id, stepId: 'mc-2', correct: true, assisted: true},
+  {lessonId: missed.id, stepId: 'mc-3', correct: false, assisted: false},
+ ]);
+ assert.deepEqual(queue.due.map(lesson => lesson.id), [old.id, assisted.id, missed.id]);
+ assert.equal(queue.deferred, 1);
+});
 test('server cap survives state round-trips and resets at Sao Paulo midnight',()=>{
  let state=emptyRewardState();for(const l of lessons.slice(0,5))state=completeStudy(state,l.id,false,new Date('2026-09-01T12:00Z')).state;
  for(const l of lessons.slice(0,3))state=completeStudy(state,l.id,true,new Date('2026-09-09T12:00Z')).state;

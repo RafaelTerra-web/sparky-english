@@ -12,6 +12,7 @@ import * as classes from '../src/lib/english-classes.ts';
 import * as personalVoice from '../src/lib/personal-voice-shared.ts';
 import * as quickPractice from '../src/lib/quick-practice.ts';
 import * as orderVariants from '../src/lib/content/order-variants.ts';
+import * as professorPersona from '../src/lib/eltis-professor-persona.ts';
 
 const dictionary = JSON.parse(readFileSync(new URL('../public/locales/en.json', import.meta.url), 'utf8'));
 function compile(path, imports, globals = {}) {
@@ -121,14 +122,15 @@ test('every exercise across all 178 lessons renders immutable English targets in
     let initial;
     const Player = compile('../src/components/lesson-player.tsx', {
       'next/dynamic': { default: () => () => null },
-      'lucide-react': Object.fromEntries(['X', 'Check', 'ArrowRight', 'RotateCcw', 'Clock3'].map(name => [name, () => null])),
+      'lucide-react': Object.fromEntries(['X', 'Check', 'ArrowRight', 'RotateCcw', 'Clock3', 'AlertTriangle', 'BookOpenCheck', 'Bot', 'Compass', 'Lightbulb'].map(name => [name, () => null])),
       '@/lib/interface-language': api,
       '@/lib/learning-local': { readWorkspace: () => ({ checkpoints: { current: initial } }), checkpointKey: () => 'current' },
       '@/lib/content/build': { contentVersion: 'test' }, '@/lib/study': {},
       '@/lib/content/order-variants': orderVariants,
       '@/lib/lesson-flow': { migrateLessonCheckpoint: checkpoint => checkpoint, lessonSteps: lesson => lesson.exercises },
       '@/lib/quick-practice': { ...quickPractice, readPersonalRecord: () => null },
-      '@/lib/interface-sound': {}, '@/lib/course-guide': { lessonMetadata },
+      '@/lib/interface-sound': {}, '@/lib/course-guide': { lessonMetadata }, '@/lib/eltis-professor-persona': professorPersona,
+      './lesson-opening-card': { default: () => null },
       './mascot-moment': { default: () => null }, './quick-player.module.css': { default: {} },
     }).default;
     for (const lesson of lessons) for (const [index, step] of lesson.exercises.entries()) {

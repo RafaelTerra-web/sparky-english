@@ -5,11 +5,12 @@ const content = document.getElementById('practice-content');
 const practice = document.getElementById('practice');
 const storageStatus = document.getElementById('storage-status');
 const status = document.getElementById('connection-status');
-let pack, state = null, level = 'A1', checkingConnection = false, exerciseVisible = false;
+let pack, state = null, level = 'A1', checkingConnection = false, exerciseVisible = false, openingLesson = null;
 let languages = readOfflineLanguages({ getItem: key => localStorage.getItem(key) });
 const ui = text => offlineText(text, languages.ui);
 const support = text => offlineText(text, languages.support);
 const lessonTitle = lesson => languages.ui === 'en' ? lesson.titleEnglish : lesson.title;
+const openingLabels = { discovery: 'Você sabia?', compare: 'Compare', usage: 'Na prática' };
 
 function showStatus(node, text) { node.dataset.messageKey = text; node.textContent = ui(text); }
 function applyLanguages() {
@@ -32,7 +33,7 @@ for (const [id, property] of [['offline-interface-language', 'ui'], ['offline-su
     languages = { ...languages, [property]: event.target.value === 'en' ? 'en' : 'pt-BR' };
     try { localStorage.setItem('sparky-interface-language', languages.ui); localStorage.setItem('sparky-support-language', languages.support); } catch { /* Choices work during this visit even without storage. */ }
     applyLanguages();
-    if (pack) { if (exerciseVisible) renderExercise(); else renderLibrary(); }
+    if (pack) renderCurrent();
   });
 }
 
@@ -54,10 +55,16 @@ function persist() {
 function focusHeading() {
   content.querySelector('h3')?.focus({ preventScroll: true });
 }
+function renderCurrent() {
+  if (openingLesson) renderOpening(openingLesson);
+  else if (exerciseVisible) renderExercise();
+  else renderLibrary();
+}
 function start(lesson) {
   state = freshPractice(pack, lesson.id); persist(); renderExercise(); focusHeading();
 }
 function renderLibrary() {
+  openingLesson = null;
   exerciseVisible = false;
   content.replaceChildren();
   if (state && state.index < pack.lessons.find(item => item.id === state.lessonId).exercises.length) {
@@ -74,11 +81,63 @@ function renderLibrary() {
   content.append(levels);
   const list = element('div', undefined, 'lesson-list');
   for (const lesson of pack.lessons.filter(item => item.level === level)) {
-    const item = button('', () => start(lesson), 'lesson-card');
+    const item = button('', () => openLesson(lesson), 'lesson-card');
     const copy = element('span'); copy.append(element('strong', lessonTitle(lesson), undefined, true), element('small', `${lesson.level} · ${lesson.exercises.length} ${ui('exercícios')}`));
     item.append(copy, element('span', '→')); list.append(item);
   }
   content.append(list);
+}
+function openLesson(lesson) {
+  if (!lesson.opening) { start(lesson); return; }
+  renderOpening(lesson); focusHeading();
+}
+function renderOpening(lesson) {
+  exerciseVisible = false;
+  openingLesson = lesson;
+  const opening = lesson.opening;
+  const language = languages.support === 'en' ? 'english' : 'portuguese';
+  const heading = element('h3', lessonTitle(lesson), 'exercise-title', true);
+  heading.tabIndex = -1;
+  const stage = element('section', undefined, 'opening-stage');
+  stage.dataset.lessonOpening = opening.format;
+  stage.setAttribute('aria-labelledby', 'offline-opening-format');
+  const mascot = element('img', undefined, 'opening-mascot');
+  mascot.src = '/visuals/expressions/pinky-opening.webp';
+  mascot.alt = '';
+  mascot.width = 256;
+  mascot.height = 256;
+  const bubble = element('div', undefined, 'opening-bubble');
+  const title = element('h4', openingLabels[opening.format]);
+  title.id = 'offline-opening-format';
+  const rule = element('p', opening.rule[language], 'opening-rule', true);
+  rule.lang = languages.support;
+  const usage = element('p', opening.usage[language], 'opening-usage', true);
+  usage.lang = languages.support;
+  bubble.append(title, rule);
+  if (opening.format === 'usage') bubble.append(usage);
+  const examples = element('div', undefined, 'opening-examples');
+  for (const example of opening.examples) {
+    const row = element('div', undefined, 'opening-example');
+    const phrase = element('p', example.english, undefined, true); phrase.lang = 'en';
+    const translation = element('p', example.portuguese, undefined, true); translation.lang = 'pt-BR';
+    row.append(phrase);
+    if (languages.support === 'pt-BR') row.append(translation);
+    examples.append(row);
+  }
+  bubble.append(examples);
+  if (opening.format !== 'usage') bubble.append(usage);
+  if (languages.support === 'en') {
+    const detail = element('details', undefined, 'opening-translation');
+    const translation = element('div'); translation.lang = 'pt-BR';
+    for (const text of [opening.rule.portuguese, ...opening.examples.map(example => example.portuguese), opening.usage.portuguese]) {
+      translation.append(element('p', text, undefined, true));
+    }
+    detail.append(element('summary', 'Ver tradução em português'), translation);
+    bubble.append(detail);
+  }
+  stage.append(mascot, bubble);
+  content.replaceChildren(button('← Escolher outra prática', renderLibrary, 'small-button'), heading,
+    stage, button('Praticar', () => start(lesson), 'primary'));
 }
 function renderSupport(lesson) {
   if (!lesson.support?.length) return;
@@ -96,6 +155,7 @@ function renderSupport(lesson) {
   content.append(details);
 }
 function renderExercise() {
+  openingLesson = null;
   exerciseVisible = true;
   const lesson = pack.lessons.find(item => item.id === state.lessonId);
   const step = lesson.exercises[state.index];
@@ -106,7 +166,7 @@ function renderExercise() {
   const heading = element('h3', step ? lessonTitle(lesson) : ui('Prática terminada!'), 'exercise-title', true); heading.tabIndex = -1; content.append(heading);
   if (!step) {
     const finished = element('p', support('Bom trabalho. Você praticou inglês mesmo durante a pausa na conexão. Ao voltar ao Sparky, retome sua trilha com a conta conectada.'), undefined, true); finished.lang = languages.support;
-    content.append(finished, button('Praticar de novo', () => start(lesson)));
+    content.append(finished, button('Praticar de novo', () => openLesson(lesson)));
     return;
   }
   const prompt = element('p', languages.support === 'en' ? step.bodyEnglish : step.body, 'exercise-prompt', true); prompt.lang = languages.support; content.append(prompt);
@@ -181,7 +241,7 @@ window.addEventListener('storage', event => {
   if (event.key === scratchKey && event.newValue === null) { state = null; if (pack && !practice.hidden) renderLibrary(); }
   if (['sparky-interface-language', 'sparky-support-language'].includes(event.key)) {
     languages = readOfflineLanguages({ getItem: key => localStorage.getItem(key) }); applyLanguages();
-    if (pack) { if (exerciseVisible) renderExercise(); else renderLibrary(); }
+    if (pack) renderCurrent();
   }
 });
 if (!navigator.onLine) showStatus(status, 'Sem internet no momento. Você pode continuar a prática salva.');

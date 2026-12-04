@@ -1,0 +1,1121 @@
+{
+  "a1-1-1": {
+    "rule": ["Use I’m ou I am seguido do seu nome. Para apresentar alguém, diga This is my friend. Para dizer o nome dela, use Her name is.","Use I’m or I am before your name. To introduce someone, say This is my friend. To give her name, use Her name is."],
+    "examples": [["Hi, I’m Maya.","Oi, eu sou a Maya."],["This is my friend. Her name is Júlia.","Esta é minha amiga. O nome dela é Júlia."]],
+    "usage": ["Em uma apresentação, Hi, I’m… é curto e natural, mesmo quando vocês acabaram de se conhecer.","Hi, I’m… is a natural, brief introduction when you first meet someone."],
+    "feedback": {"order-2":["This is apresenta alguém. My friend diz sua relação com a pessoa.","This is introduces someone. My friend gives your relationship to that person."],"order-3":["Her vem antes de name para mostrar que é o nome dela. Use is com o substantivo singular.","Her comes before name to show whose name it is. Use is with the singular noun."]},
+    "gapFeedbackEnglish": "I'm combines the subject I and the verb am. Just I leaves the sentence without a verb."
+  },
+  "a1-identidade-01": {
+    "rule": ["Pergunte What is your name? usando your para a pessoa com quem você fala. Responda com My name is. Use Her name is para falar do nome de outra pessoa.","Use What is your name? with your for the person you’re speaking to. Answer with My name is. Use Her name is when giving another person’s name."],
+    "examples": [["Hi, what’s your name? I’m Daniel.","Oi, qual é seu nome? Eu sou o Daniel."],["My name is Laila. Her name is Eva.","Meu nome é Laila. O nome dela é Eva."]],
+    "usage": ["Em conversa, What’s é a forma curta de What is. Para se apresentar, My name is… e I’m… funcionam.","In conversation, What’s is short for What is. Both My name is… and I’m… work for introductions."],
+    "feedback": {"order-2":["My name is introduz o seu próprio nome na resposta.","My name is introduces your own name in the reply."],"order-3":["Her name fala do nome dela. My name falaria do seu próprio nome.","Her name refers to her name. My name would refer to your own."]},
+    "gapFeedbackEnglish": "Your indicates possession before name. You is the pronoun 'you', not 'your'."
+  },
+  "a1-identidade-02": {
+    "rule": ["Para dizer origem, use be + from. I vai com am, you com are e she com is. Para dizer onde mora hoje, use live in + lugar.","Use be + from to say where someone is from. Pair I with am, you with are, and she with is. Use live in for where someone lives now."],
+    "examples": [["Where are you from? I’m from Peru.","De onde você é? Sou do Peru."],["She is from Japan, but she lives in Canada.","Ela é do Japão, mas mora no Canadá."]],
+    "usage": ["Where are you from? normalmente pergunta a origem. Where do you live? pergunta onde você mora.","Where are you from? normally asks about origin. Where do you live? asks about your current home."],
+    "feedback": {"order-2":["Live in informa a cidade onde você mora. Be from indica origem.","Live in gives the city where you live. Be from gives your origin."],"order-3":["Com she, use is from para dizer de onde ela é.","With she, use is from to tell where she is from."]},
+    "gapFeedbackEnglish": "The subject you pairs with are; am is used with I."
+  },
+  "a1-identidade-03": {
+    "rule": ["Diga a idade com be. I am, she is ou he is + número. Use years old se quiser dizer a idade por extenso. Para perguntar, use How old + be.","Give an age with be. I am, she is, or he is + the number. Add years old for the full form. To ask, use How old + be."],
+    "examples": [["How old is your sister? She’s twenty-five.","Quantos anos sua irmã tem? Ela tem vinte e cinco."],["I’m nineteen years old.","Tenho dezenove anos."]],
+    "usage": ["Em uma resposta informal, dizer só o número depois de be é natural. O inglês usa be onde o português usa ter.","In an informal reply, the number alone after be sounds natural. English uses be where Portuguese uses ter."],
+    "feedback": {"order-2":["Use she is, com o número antes de years old.","Use she is, with the number before years old."],"order-3":["Com he, a idade vem depois de is.","With he, the age comes after is."]},
+    "gapFeedbackEnglish": "My brother is third person singular and requires is for age."
+  },
+  "a1-identidade-04": {
+    "rule": ["Para apresentar alguém, use This is + nome ou relação. Depois, use he is ou she is para dizer quem a pessoa é ou o que faz.","Introduce someone with This is + their name or relationship to you. Then use he is or she is to say who they are or what they do."],
+    "examples": [["This is my friend Bruno. He’s a nurse.","Este é meu amigo Bruno. Ele é enfermeiro."],["This is my colleague Rosa. She’s an architect.","Esta é minha colega Rosa. Ela é arquiteta."]],
+    "usage": ["This is… apresenta alguém que está ali ou participa da conversa, inclusive numa chamada.","This is… introduces someone who is present or taking part in the conversation, including on a call."],
+    "feedback": {"order-2":["Use she is e a antes da profissão no singular.","Use she is and put a before the singular job title."],"order-3":["He is identifica a pessoa. My colleague explica a relação.","He is identifies the person. My colleague gives the relationship."]},
+    "gapFeedbackEnglish": "This functions as a singular subject and matches with is."
+  },
+  "a1-identidade-05": {
+    "rule": ["Com be, coloque not depois de am, is ou are para negar. Em perguntas, ponha be antes do sujeito. Na resposta curta, mantenha o verbo. No, we aren’t.","With be, put not after am, is, or are to make a negative. In questions, put be before the subject. Keep the verb in short replies. No, we aren’t."],
+    "examples": [["Are you ready? No, we aren’t.","Vocês estão prontos? Não, ainda não."],["She is not at work. They are at home.","Ela não está no trabalho. Eles estão em casa."]],
+    "usage": ["Contrações como isn’t e aren’t são naturais na fala. Em respostas afirmativas curtas, diga Yes, we are.","Contractions like isn’t and aren’t are natural in speech. For a short positive reply, say Yes, we are."],
+    "feedback": {"order-2":["They combina com are. Sem not, a frase afirma onde eles estão.","They takes are. Without not, the sentence states where they are."],"order-3":["Em uma negativa com she, coloque not depois de is.","In a negative with she, put not after is."]},
+    "gapFeedbackEnglish": "The negation of she is is she is not. Does does not accompany be in this structure."
+  },
+  "a1-identidade-06": {
+    "rule": ["Use How do you spell…? para pedir as letras de uma palavra. First name é o primeiro nome e surname é o sobrenome. Em um pedido direto, use Please spell….","Use How do you spell…? to ask for the letters of a word. First name is the given name, and surname is the family name. Please spell… is a direct request."],
+    "examples": [["How do you spell Lima? L-I-M-A.","Como se soletra Lima? L-I-M-A."],["Please spell your surname.","Por favor, soletre seu sobrenome."]],
+    "usage": ["Last name é outra forma comum de dizer surname. Em ligações e cadastros, vale soletrar devagar.","Last name is another common term for surname. On calls and when filling in forms, spelling it slowly helps."],
+    "feedback": {"order-2":["Surname é sobrenome. My surname is é uma forma natural de informá-lo.","Surname means family name. My surname is is a natural way to give it."],"order-3":["Depois de please, use spell na forma base para dar a instrução.","After please, use the base verb spell to give the instruction."]},
+    "gapFeedbackEnglish": "After do you, use the base form spell, without -s or -ing. The question asks for the letters of the name."
+  },
+  "a1-pessoas-01": {
+    "rule": ["Use a ou an antes de um substantivo contável no singular. A vem antes de som de consoante e an antes de som de vogal. Com plural, dispense os dois.","Use a or an before a singular countable noun. Use a before a consonant sound and an before a vowel sound. Leave both out with plurals."],
+    "examples": [["He’s an artist. She’s a pilot.","Ele é artista. Ela é piloto."],["They are our neighbours.","Eles são nossos vizinhos."]],
+    "usage": ["O som manda. An hour começa com som de vogal, mas a university começa com som de y.","The sound matters. An hour starts with a vowel sound, but a university starts with a y sound."],
+    "feedback": {"order-2":["A vem antes do som de consoante no início de doctor.","Use a before the consonant sound at the start of doctor."],"order-3":["Friends está no plural e combina com they are. My indica a relação.","Friends is plural and fits with they are. My shows the relationship."]},
+    "gapFeedbackEnglish": "Apple starts with a vowel sound and is a singular countable noun: an apple."
+  },
+  "a1-pessoas-02": {
+    "rule": ["No plural, muitos nomes recebem -s. Depois de x, use -es. Child vira children. Combine there is com um item e there are com vários.","Many nouns add -s in the plural. After x, add -es. Child becomes children. Use there is for one item and there are for several."],
+    "examples": [["There is one bus here. There are two taxis there.","Há um ônibus aqui. Há dois táxis ali."],["Three children are carrying backpacks.","Três crianças estão carregando mochilas."]],
+    "usage": ["O inglês usa o plural em contagens como two glasses, mas one glass fica no singular.","English uses a plural in counts like two glasses, while one glass stays singular."],
+    "feedback": {"order-2":["One book está no singular e combina com there is.","One book is singular and fits with there is."],"order-3":["Box termina em x e vira boxes no plural, que combina com are.","Box ends in x and becomes boxes in the plural, which takes are."]},
+    "gapFeedbackEnglish": "The irregular plural of child is children. Two requires plural."
+  },
+  "a1-pessoas-03": {
+    "rule": ["Use my e our antes de palavras da família. My sister ou my brother vão com has. Child é singular e children é plural. Com parents, use o verbo no plural, como live.","Use my and our before family words. My sister or my brother takes has. Child is singular and children is plural. With parents, use the plural verb form, as in live."],
+    "examples": [["My brother has two cousins.","Meu irmão tem dois primos."],["Our parents live nearby.","Nossos pais moram perto."]],
+    "usage": ["Em uma conversa sobre família, dizer has one child ou has two children fala dos filhos. Cousin é primo ou prima.","In a family conversation, has one child or has two children tells you about someone’s children. Cousin can refer to any gender."],
+    "feedback": {"order-2":["One pede child no singular. My brother, uma pessoa, combina com has.","One takes the singular child. My brother, one person, takes has."],"order-3":["Parents é plural, então o verbo fica live. Our indica nossos pais.","Parents is plural, so the verb is live. Our shows whose parents they are."]},
+    "gapFeedbackEnglish": "She is third-person singular, so use has."
+  },
+  "a1-pessoas-04": {
+    "rule": ["Mostre posse com ’s depois do nome de quem tem o objeto. Use my antes do objeto para dizer que é seu. Belongs to indica a quem algo pertence.","Show possession with ’s after the owner’s name. Use my before an object to say it is yours. Belongs to identifies the owner."],
+    "examples": [["This is Maya’s umbrella.","Este é o guarda-chuva da Maya."],["These are my gloves. The blue scarf belongs to Tom.","Estas são minhas luvas. O cachecol azul pertence ao Tom."]],
+    "usage": ["Para achar o dono, pergunte Whose is this? A resposta pode ser simplesmente It’s mine.","To find the owner, ask Whose is this? A reply can be as simple as It’s mine."],
+    "feedback": {"order-3":["Belongs to liga o objeto ao dono. That bag é singular, então use belongs.","Belongs to connects an object to its owner. That bag is singular, so use belongs."]},
+    "gapFeedbackEnglish": "Before the noun keys, the correct possessive is my."
+  },
+  "a1-pessoas-05": {
+    "rule": ["Use this e these para indicar algo perto. This é singular e these é plural. Para algo mais longe, use that no singular e those no plural.","Use this and these for things close by. This is singular and these is plural. For things farther away, use that in the singular and those in the plural."],
+    "examples": [["This hat is mine, and these gloves are mine too.","Este chapéu é meu, e estas luvas também são minhas."],["Those coats by the door are wet.","Aqueles casacos perto da porta estão molhados."]],
+    "usage": ["Em uma loja, this e that ajudam a indicar qual item você está mostrando, sem repetir o nome da peça.","In a shop, this and that let you point out an item without repeating its name."],
+    "feedback": {"order-3":["This aponta para um item próximo e singular. Com coat, use is.","This points to one nearby item. With coat, use is."]},
+    "gapFeedbackEnglish": "Books is plural and here indicates proximity; use these."
+  },
+  "a1-pessoas-06": {
+    "rule": ["Antes do substantivo, o adjetivo fica na mesma forma no singular e no plural. Também pode vir depois de be. Use very antes dele para reforçar a descrição.","Before a noun, the adjective keeps the same form in the singular and plural. It can also follow be. Put very before it for emphasis."],
+    "examples": [["We have two quiet offices.","Temos dois escritórios silenciosos."],["Our office is very bright.","Nosso escritório é muito claro."]],
+    "usage": ["Para contrastar o tamanho, troque small por large e deixe o resto da estrutura igual.","To contrast size, swap small for large and keep the rest of the structure the same."],
+    "feedback": {"order-3":["Depois de is, coloque very antes do adjetivo large.","After is, place very before the adjective large."]},
+    "gapFeedbackEnglish": "Adjectives do not vary in number. Rooms takes -s; small remains the same."
+  },
+  "a1-2-1": {
+    "rule": ["Para hábitos, use o presente simples. Com she ou he, o verbo geralmente recebe -s. Com I e we, fica na forma base. Use at antes de um horário.","Use the simple present for routines. With she or he, the verb usually adds -s. With I and we, use the base form. Put at before a clock time."],
+    "examples": [["I leave home at seven.","Saio de casa às sete."],["She starts class at ten.","Ela começa a aula às dez."]],
+    "usage": ["Com start work e finish work, dá para falar do início e fim do expediente sem dizer hour.","Start work and finish work express when your working day begins and ends."],
+    "feedback": {"order-2":["Com she, use starts. At introduz a hora.","With she, use starts. At introduces the time."],"order-3":["Com we, use finish na forma base. At five marca o horário.","With we, use the base verb finish. At five gives the time."]},
+    "gapFeedbackEnglish": "For 'às sete', use at seven. On accompanies days; in, months and longer periods."
+  },
+  "a1-rotina-01": {
+    "rule": ["Em hábitos, he, she ou my friend pedem verbo com -s ou -es. Work vira works, go vira goes e study vira studies. Com I e they, use a forma base.","For habits with he, she, or my friend, the verb adds -s or -es. Work becomes works, go becomes goes, and study becomes studies. With I and they, use the base form."],
+    "examples": [["He goes to school by bike.","Ele vai à escola de bicicleta."],["They study together, but she studies alone on Fridays.","Eles estudam juntos, mas ela estuda sozinha às sextas."]],
+    "usage": ["Depois de Does em uma pergunta, volte à forma base. Na resposta completa, use a forma do sujeito de novo.","After Does in a question, use the base verb again. A full answer returns to the form that matches its subject."],
+    "feedback": {"order-2":["I combina com study na forma base. Every morning indica o hábito.","I takes the base form study. Every morning signals the routine."],"order-3":["Com they, work fica na forma base.","With they, work stays in its base form."]},
+    "gapFeedbackEnglish": "My friend equals he/she. Go becomes goes in the third person singular."
+  },
+  "a1-rotina-02": {
+    "rule": ["Negue um hábito com do not depois de I ou they e does not depois de she ou he. O verbo seguinte fica na forma base. Em resposta curta, fique com No, I don’t ou No, I do not.","Use do not after I or they, and does not after she or he, to deny a habit. Keep the next verb in its base form. A short reply can be No, I don’t or No, I do not."],
+    "examples": [["He doesn’t eat meat.","Ele não come carne."],["They drink tea, but I don’t drink tea.","Eles tomam chá, mas eu não tomo chá."]],
+    "usage": ["Don’t e doesn’t são comuns na conversa. Yes, I do afirma o hábito. No, I don’t nega.","Don’t and doesn’t are common in conversation. Yes, I do confirms the habit. No, I don’t denies it."],
+    "feedback": {"order-2":["She pede does not. Depois desse auxiliar, drink fica na forma base.","She takes does not. After that auxiliary, drink stays in its base form."],"order-3":["They drink é uma afirmação sobre um hábito. Com they, use drink na forma base.","They drink states a habit. Use the base form drink with they."]},
+    "gapFeedbackEnglish": "After doesn't, use the infinitive without to: drink."
+  },
+  "a1-rotina-03": {
+    "rule": ["Comece perguntas sobre hábitos com Do para I, you, we e they ou Does para he e she. Depois do sujeito, use o verbo na forma base. Respostas curtas podem repetir do ou does.","Start habit questions with Do for I, you, we, and they, or Does for he and she. Follow the subject with the base verb. Short replies can repeat do or does."],
+    "examples": [["Do you walk to work? Yes, I do.","Você vai ao trabalho a pé? Sim."],["Does he play tennis on Fridays? No, he doesn’t.","Ele joga tênis às sextas? Não."]],
+    "usage": ["Depois de uma pergunta com Do you…?, No, I don’t é uma resposta completa na conversa.","After a Do you…? question, No, I don’t is a complete conversational answer."],
+    "feedback": {"order-2":["Para perguntar sobre she, comece com Does e deixe work na forma base.","To ask about she, begin with Does and keep work in its base form."],"order-3":["I work é a ordem de uma afirmação. Na pergunta, do vem antes de I.","I work uses statement order. In a question, do comes before I."]},
+    "gapFeedbackEnglish": "Your sister is singular; questions with study in the present use does."
+  },
+  "a1-rotina-04": {
+    "rule": ["Always é sempre. Usually é geralmente. Sometimes é às vezes. Never é nunca. Coloque essas palavras antes do verbo principal ou depois de be.","Always means every time. Usually means most times. Sometimes means on some occasions. Never means at no time. Put these words before the main verb or after be."],
+    "examples": [["I sometimes take the train.","Às vezes vou de trem."],["He is always on time.","Ele sempre chega na hora."]],
+    "usage": ["Use How often…? para perguntar com que frequência algo acontece. Uma resposta com usually + verbo soa natural.","Use How often…? to ask how frequently something happens. A reply with usually + verb sounds natural."],
+    "feedback": {"order-2":["Never indica que ela nunca faz isso e vem antes de takes.","Never means she does not do it at any time and comes before takes."],"order-3":["Sometimes indica que acontece às vezes e vem antes de cycle.","Sometimes means it happens on some occasions and comes before cycle."]},
+    "gapFeedbackEnglish": "Always means always and, with is, comes after the verb."
+  },
+  "a1-rotina-05": {
+    "rule": ["Use at com horários e com noon. Half past é meia hora depois. Quarter past é quinze minutos depois. Quarter to é quinze minutos antes da hora citada.","Use at with clock times and noon. Half past means thirty minutes after. Quarter past means fifteen minutes after. Quarter to means fifteen minutes before the hour named."],
+    "examples": [["The film starts at half past four.","O filme começa às quatro e meia."],["Let’s meet at quarter to nine.","Vamos nos encontrar às quinze para as nove."]],
+    "usage": ["Em horários e avisos, 7:45 também pode ser dito seven forty-five. Em conversa, quarter to eight é natural.","In schedules and announcements, 7:45 can be read as seven forty-five. In conversation, quarter to eight is natural."],
+    "feedback": {"order-2":["Quarter past seven é sete e quinze. At introduz o horário.","Quarter past seven is 7:15. At introduces the time."],"order-3":["Quarter to eight são quinze minutos antes das oito, ou seja, sete e quarenta e cinco.","Quarter to eight is fifteen minutes before eight, or 7:45."]},
+    "gapFeedbackEnglish": "Use at with times and with noon: at noon means at midday, a specific point in the day."
+  },
+  "a1-rotina-06": {
+    "rule": ["Use in para meses, on para dias e datas, e at para horários. Escreva os nomes de dias e meses em inglês com inicial maiúscula.","Use in with months, on with days and dates, and at with clock times. Capitalize the names of days and months in English."],
+    "examples": [["We travel in August.","Viajamos em agosto."],["The shop opens at eleven on Friday.","A loja abre às onze na sexta-feira."]],
+    "usage": ["Tomorrow já indica o dia. Você pode combinar at + horário com tomorrow sem pôr on antes de tomorrow.","Tomorrow already identifies the day. Combine at + time with tomorrow without adding on before tomorrow."],
+    "feedback": {"order-2":["On introduz o dia da semana. Monday começa com maiúscula.","On introduces the day of the week. Monday is capitalised."],"order-3":["Use at com nine. Tomorrow já indica o dia e vem sem on.","Use at with nine. Tomorrow already gives the day and takes no on."]},
+    "gapFeedbackEnglish": "Tuesday is a day of the week; use on Tuesday. In is used with months and at with times."
+  },
+  "a1-casa-01": {
+    "rule": ["Use there is para apresentar um item e there are para vários. Quando o lugar já é conhecido, passe a the + lugar + is para dizer onde fica.","Use there is to introduce one item and there are for several. Once the place is known, use the + place + is to locate it."],
+    "examples": [["There are two cafés near here.","Há dois cafés perto daqui."],["There is a pharmacy on this street. The pharmacy is behind the market.","Há uma farmácia nesta rua. A farmácia fica atrás do mercado."]],
+    "usage": ["Em resposta a Is there…?, Yes, there is resolve sem repetir o nome do lugar.","In reply to Is there…?, Yes, there is works without repeating the name of the place."],
+    "feedback": {"order-2":["Two shops está no plural, por isso usamos there are.","Two shops is plural, so use there are."],"order-3":["The library indica o lugar já identificado. Behind posiciona a biblioteca atrás do banco.","The library refers to a place already identified. Behind locates the library at the back of the bank."]},
+    "gapFeedbackEnglish": "Three chairs is plural, so the structure is there are."
+  },
+  "a1-casa-02": {
+    "rule": ["Use on para cima ou contato com uma superfície, under para abaixo e beside para ao lado. Use is para um objeto e are para vários.","Use on for contact with a surface, under for a position below, and beside for next to. Use is for one object and are for several."],
+    "examples": [["The clock is on the wall.","O relógio está na parede."],["The shoes are under the bench beside the door.","Os sapatos estão embaixo do banco ao lado da porta."]],
+    "usage": ["Quadros e relógios ficam on the wall, mesmo em uma superfície vertical.","Pictures and clocks are on the wall even though the surface is vertical."],
+    "feedback": {"order-2":["On indica que a bolsa está apoiada sobre a mesa.","On says the bag is resting on the table."],"order-3":["Beside localiza a cadeira ao lado da janela.","Beside locates the chair next to the window."]},
+    "gapFeedbackEnglish": "A frame hung on the wall surface is on the wall."
+  },
+  "a1-casa-03": {
+    "rule": ["Use kitchen para cozinha e bedroom para quarto. Depois de is, junte descrições com and se as ideias se somam ou but se contrastam. Para contar objetos no cômodo, use there are.","Kitchen means cozinha and bedroom means quarto. After is, join descriptions with and if they add up or but if they contrast. Use there are to count objects in a room."],
+    "examples": [["The kitchen is tiny but clean.","A cozinha é bem pequena, mas está limpa."],["The bedroom is calm and bright. There are two chairs by the door.","O quarto é tranquilo e claro. Há duas cadeiras perto da porta."]],
+    "usage": ["But ajuda a apontar um contraste útil. Um cômodo pode ser pequeno e ainda assim agradável.","But helps express a useful contrast. A room can be small and still be pleasant."],
+    "feedback": {"order-2":["And soma duas características do quarto, large e quiet.","And combines two descriptions of the bedroom, large and quiet."],"order-3":["Use there are porque two windows é plural.","Use there are because two windows is plural."]},
+    "gapFeedbackEnglish": "Kitchen is the room where you normally cook; bedroom and bathroom have other functions."
+  },
+  "a1-casa-04": {
+    "rule": ["Dê direções com o verbo na forma base. Turn left ou right, e go straight. Use at para o ponto onde vai virar e past para algo por onde vai passar.","Give directions with the base verb. Turn left or right and go straight. Use at for the turning point and past for a landmark you pass."],
+    "examples": [["Go straight past the bakery.","Siga reto e passe pela padaria."],["Turn right at the bridge.","Vire à direita na ponte."]],
+    "usage": ["Um ponto fácil de ver costuma ser mais útil que um nome de rua numa orientação rápida.","An easy-to-spot landmark is often more useful than a street name for quick directions."],
+    "feedback": {"order-2":["Go straight orienta a seguir reto. Past indica o lugar por onde passar.","Go straight tells you to keep going straight. Past marks the landmark to go by."],"order-3":["Turn right pede uma virada à direita. At identifica o ponto da virada.","Turn right directs a right turn. At identifies where to turn."]},
+    "gapFeedbackEnglish": "The imperative uses the base form Go and does not require you before it."
+  },
+  "a1-casa-05": {
+    "rule": ["Use by + transporte sem artigo, como by bus. Para dizer que vai a pé, use on foot ou walk. Com take, diga take the + transporte.","Use by + transport without an article, as in by bus. For walking, use on foot or the verb walk. With take, say take the + form of transport."],
+    "examples": [["I go to work by subway.","Vou ao trabalho de metrô."],["She takes the bus, and we go on foot.","Ela pega o ônibus, e nós vamos a pé."]],
+    "usage": ["By train descreve o meio de transporte. Take the train descreve a ação de pegar o trem.","By train describes the means of transport. Take the train describes the action of catching it."],
+    "feedback": {"order-2":["Walk to school significa ir a pé à escola. Com she, use walks.","Walk to school means go to school on foot. With she, use walks."],"order-3":["Use take the bus para falar de pegar o ônibus, com the depois de take.","Use take the bus to talk about catching a bus, with the after take."]},
+    "gapFeedbackEnglish": "On foot is a fixed expression, with foot in the singular."
+  },
+  "a1-casa-06": {
+    "rule": ["Em avisos, use o verbo na forma base para instruir. Para proibir, use Don’t ou Do not + verbo. Keep + objeto + adjetivo diz como algo deve ficar.","In signs, use the base verb for instructions. For a prohibition, use Don’t or Do not + verb. Keep + object + adjective tells you how something should stay."],
+    "examples": [["Please keep the gate open.","Por favor, mantenha o portão aberto."],["Do not park by the entrance.","Não estacione perto da entrada."]],
+    "usage": ["Please suaviza a instrução, mas em um aviso ela ainda indica o que se espera que você faça.","Please softens an instruction, but on a sign it still tells you what you’re expected to do."],
+    "feedback": {"order-2":["Please torna a instrução mais cordial. Open fica na forma base.","Please makes the instruction more courteous. Open stays in its base form."],"order-3":["Do not + leave dá uma instrução negativa. Leave permanece na forma base.","Do not + leave gives a negative instruction. Leave stays in its base form."]},
+    "gapFeedbackEnglish": "After Don't, use the base form park. No parking is another warning construction."
+  },
+  "a1-consumo-01": {
+    "rule": ["Para pedir algo com educação, use I would like ou I’d like + pedido. A acompanha um item contável e some pode indicar uma porção indefinida. I like diz do que você gosta.","For a polite order, use I would like or I’d like + what you want. A goes with one countable item, and some can describe an unspecified amount. I like states a preference."],
+    "examples": [["I’d like a tea, please.","Eu gostaria de um chá, por favor."],["I’d like some soup. I like spicy food.","Eu gostaria de um pouco de sopa. Gosto de comida apimentada."]],
+    "usage": ["Ao ouvir What would you like?, dizer o nome do item seguido de please já funciona como pedido.","When asked What would you like?, naming the item and adding please is enough to order."],
+    "feedback": {"order-3":["She likes fala de um gosto da pessoa. Com she, like recebe -s.","She likes states someone’s preference. With she, like takes -s."]},
+    "gapFeedbackEnglish": "I'd contract I would; after would, use a base form like."
+  },
+  "a1-consumo-02": {
+    "rule": ["Use like + atividade em -ing para dizer o que gosta de fazer. Com he ou she, use likes. Na negativa, does not like. Enjoy também aceita a atividade em -ing.","Use like + an -ing activity to say what you like doing. With he or she, use likes. In negatives, use does not like. Enjoy also takes an -ing activity."],
+    "examples": [["She likes painting on Saturdays.","Ela gosta de pintar aos sábados."],["We enjoy walking, but he doesn’t like cycling.","Gostamos de caminhar, mas ele não gosta de pedalar."]],
+    "usage": ["I like cooking fala de uma preferência geral. Num convite ou pedido, I’d like… indica algo que você quer agora.","I like cooking gives a general preference. In an invitation or request, I’d like… introduces something you want now."],
+    "feedback": {"order-2":["Com she, use does not like. Swimming diz qual atividade ela não gosta de fazer.","With she, use does not like. Swimming names the activity she does not enjoy."],"order-3":["Enjoy vem antes da forma em -ing, aqui reading.","Enjoy takes the -ing form, here reading."]},
+    "gapFeedbackEnglish": "Reading is the -ing form that can be used after likes."
+  },
+  "a1-consumo-03": {
+    "rule": ["Conte itens como apples diretamente. Para água e pão, conte unidades como bottles of water e slices of bread. Use some para uma quantidade indefinida.","Count items like apples directly. For water and bread, count units such as bottles of water and slices of bread. Use some for an unspecified amount."],
+    "examples": [["We bought three oranges and two cartons of juice.","Compramos três laranjas e duas caixinhas de suco."],["Can I have a slice of cake and some water?","Posso pegar uma fatia de bolo e um pouco de água?"]],
+    "usage": ["How much pergunta a quantidade de algo como water. A resposta pode trazer uma unidade, como one glass.","How much asks about the quantity of something like water. A reply can give a unit, such as one glass."],
+    "feedback": {"order-2":["Apples é contável. Conte diretamente com three + plural.","Apples are countable. Count them directly with three + the plural."],"order-3":["Bread é incontável nesse uso. Some indica uma quantidade sem precisar de unidade.","Bread is uncountable in this use. Some gives an unspecified amount without a unit."]},
+    "gapFeedbackEnglish": "A slice of bread counts as one slice. Slice functions as a countable unit."
+  },
+  "a1-consumo-04": {
+    "rule": ["Use some em afirmações e any em perguntas neutras e negativas. Funciona tanto com itens no plural quanto com coisas não contáveis, como sugar.","Use some in statements and any in neutral questions and negatives. They work with plural items and with uncountable things such as sugar."],
+    "examples": [["There is some juice, but we don’t have any tea.","Tem um pouco de suco, mas não temos chá."],["Are there any tomatoes? Yes, there are some.","Tem tomates? Sim, tem alguns."]],
+    "usage": ["Em ofertas, some pode aparecer numa pergunta, como Would you like some tea? Essa pergunta oferece algo.","In offers, some can appear in a question, as in Would you like some tea? The question offers something."],
+    "feedback": {"order-2":["Na negativa do not have, use any com eggs.","In the negative do not have, use any with eggs."],"order-3":["Em pergunta neutra, any combina com o plural apples.","In a neutral question, any works with the plural apples."]},
+    "gapFeedbackEnglish": "Any pairs with negatives and with uncountable sugar. A/an do not accompany sugar in this sense."
+  },
+  "a1-consumo-05": {
+    "rule": ["How much pergunta preço ou quantidade de algo não contável. How many pergunta quantos itens contáveis há. Para informar o preço, use It’s… ou It costs….","How much asks about price or the amount of something uncountable. How many asks how many countable items there are. Use It’s… or It costs… to give a price."],
+    "examples": [["How much is that hat? It costs twelve dollars.","Quanto custa aquele chapéu? Custa doze dólares."],["How many pears do you want?","Quantas peras você quer?"]],
+    "usage": ["Mostrando um produto, How much is this? já indica que você quer saber o preço.","While pointing to a product, How much is this? makes it clear that you’re asking for the price."],
+    "feedback": {"order-2":["Shirts é plural contável, então a pergunta usa how many.","Shirts is a countable plural, so the question uses how many."],"order-3":["Com a peça no singular, use costs seguido do preço.","With one item as the subject, use costs followed by the price."]},
+    "gapFeedbackEnglish": "Apples is plural countable, so the quantity question uses many."
+  },
+  "a1-consumo-06": {
+    "rule": ["Use too + adjetivo para um tamanho excessivo. Para experimentar uma roupa, use try it on. Se serve, diga It fits ou It’s the right size.","Use too + adjective for a size that goes beyond what you want. To try a garment, say try it on. If it fits, say It fits or It’s the right size."],
+    "examples": [["These boots are too tight.","Estas botas estão apertadas demais."],["Can I try this sweater on? It looks like the right size.","Posso experimentar este suéter? Parece ser do tamanho certo."]],
+    "usage": ["Com it, coloque o pronome no meio. Try it on. Com o nome da roupa, try this on ou try on this jacket funcionam.","With it, put the pronoun in the middle. Try it on. With a noun, both try this on and try on this jacket work."],
+    "feedback": {"order-3":["The right size indica que o casaco é do tamanho certo.","The right size says the coat is the correct size."]},
+    "gapFeedbackEnglish": "Try on is the expression used to try on clothes."
+  },
+  "a1-interacao-01": {
+    "rule": ["Use can + verbo na forma base para falar de capacidade. Cannot ou can’t faz a negativa. Para perguntar, coloque Can antes do sujeito.","Use can + the base verb to talk about ability. Cannot or can’t makes the negative. For a question, put Can before the subject."],
+    "examples": [["She can dance, but she can’t skate yet.","Ela sabe dançar, mas ainda não sabe patinar."],["Can your cousin play the piano? Yes, he can.","Seu primo sabe tocar piano? Sim, sabe."]],
+    "usage": ["Em fala informal, can’t é comum. Yet numa negativa indica que a habilidade ainda pode ser aprendida.","Can’t is common in informal speech. Yet in a negative suggests the ability could still be learned."],
+    "feedback": {"order-2":["Cannot combina com o verbo base swim. Yet acrescenta a ideia de ainda.","Cannot takes the base verb swim. Yet adds the idea of not being able to do it so far."],"order-3":["Para perguntar sobre a habilidade, coloque Can antes de you e use ride na forma base.","To ask about the ability, put Can before you and use the base form ride."]},
+    "gapFeedbackEnglish": "Can requires the verb without to and without -s: speak. The form does not change when the subject is she."
+  },
+  "a1-interacao-02": {
+    "rule": ["Use Can I + verbo para pedir permissão. Can you + verbo pede que a outra pessoa faça algo. Yes, you can concede permissão.","Use Can I + verb to ask permission. Can you + verb asks the other person to do something. Yes, you can gives permission."],
+    "examples": [["Can I sit here? Yes, you can.","Posso sentar aqui? Sim, pode."],["Can you turn down the music?","Você pode abaixar a música?"]],
+    "usage": ["O pronome identifica quem vai agir. Can I…? também pode falar de capacidade quando o contexto é uma habilidade.","The pronoun tells you who will act. Can I…? can also be about ability when the context is a skill."],
+    "feedback": {"order-2":["Can you pede que a outra pessoa feche a porta.","Can you asks the other person to close the door."],"order-3":["Na afirmação I can speak, can indica habilidade. Speak fica na forma base.","In the statement I can speak, can shows ability. Speak stays in the base form."]},
+    "gapFeedbackEnglish": "I is the subject who will use the pen. Me is the object; my is possessive."
+  },
+  "a1-interacao-03": {
+    "rule": ["Para uma ação acontecendo agora, use be + verbo em -ing. I am, she is, they are. Para hábitos, use o presente simples.","For an action happening now, use be + the -ing form. I am, she is, they are. For routines, use the simple present."],
+    "examples": [["I’m writing an email now.","Estou escrevendo um e-mail agora."],["They are walking to school today. They usually take the train.","Hoje eles estão indo a pé para a escola. Normalmente vão de trem."]],
+    "usage": ["Now costuma indicar o que está acontecendo neste momento. Every day costuma marcar uma rotina.","Now often identifies what is happening at this moment. Every day usually signals a routine."],
+    "feedback": {"order-2":["She pede is antes do verbo em -ing, porque a ação acontece agora.","She takes is before the -ing verb because the action is happening now."],"order-3":["Every day indica um hábito. Use we take no presente simples.","Every day signals a habit. Use we take in the simple present."]},
+    "gapFeedbackEnglish": "I combines with am. Reading provides the -ing form."
+  },
+  "a1-interacao-04": {
+    "rule": ["Para perguntar sobre o que está acontecendo, ponha am, is ou are antes do sujeito e use verbo em -ing. Para perguntar sobre um hábito, use Do ou Does + verbo base.","To ask about an action in progress, put am, is, or are before the subject and use an -ing verb. For a routine, use Do or Does + the base verb."],
+    "examples": [["Is he getting dressed? Yes, he is.","Ele está se vestindo? Sim."],["What are you reading now? Do you read every evening?","O que você está lendo agora? Você lê todas as noites?"]],
+    "usage": ["Em resposta curta, use a forma de be da resposta. Are you…? combina com Yes, I am.","In a short reply, use the form of be that fits your answer. Are you…? pairs with Yes, I am."],
+    "feedback": {"order-2":["Para fazer a pergunta sobre a ação em andamento, coloque Is antes de she.","To ask about the action in progress, put Is before she."],"order-3":["Daily indica rotina. A pergunta usa Do you e listen na forma base.","Daily signals a routine. The question uses Do you and the base verb listen."]},
+    "gapFeedbackEnglish": "Doing combines with are for they. Do does not replace be in the continuous."
+  },
+  "a1-interacao-05": {
+    "rule": ["Para descrever o tempo, comece com It is ou It’s e diga como está, como cold ou windy. Para falar da roupa necessária, use I need + peça.","To describe the weather, start with It is or It’s and say what it is like, such as cold or windy. To mention clothing you need, use I need + the item."],
+    "examples": [["It’s rainy and cool today.","Hoje está chuvoso e fresco."],["I need a waterproof jacket.","Preciso de uma jaqueta impermeável."]],
+    "usage": ["Em inglês, It’s raining precisa de it mesmo quando o português diz apenas Está chovendo.","English needs it in It’s raining, even though Portuguese can simply say Está chovendo."],
+    "feedback": {"order-3":["I need vem antes do que é necessário. Warm descreve coat antes do substantivo.","I need comes before the item you need. Warm describes coat before the noun."]},
+    "gapFeedbackEnglish": "It functions as an impersonal subject when describing the weather."
+  },
+  "a1-interacao-06": {
+    "rule": ["Em mensagens, See you… marca uma despedida ou um encontro combinado. Use at com horário e lugares de encontro. Meet me… pede que a pessoa vá ao lugar combinado.","In messages, See you… can say goodbye or confirm a meeting. Use at with a time and a meeting point. Meet me… asks the other person to come to the agreed place."],
+    "examples": [["See you at the station at eight.","Até as oito na estação."],["Meet me at the café before lunch.","Encontre-me no café antes do almoço."]],
+    "usage": ["Ao confirmar uma mensagem, there pode substituir o lugar que vocês acabaram de mencionar.","When confirming a message, there can replace a place you have just mentioned."],
+    "feedback": {"order-2":["Meet me é um pedido. At indica o ponto de encontro e a hora.","Meet me makes a request. At marks the meeting point and time."],"order-3":["Com a biblioteca como sujeito singular, use closes. At six indica a hora.","With the library as the singular subject, use closes. At six gives the time."]},
+    "gapFeedbackEnglish": "Exact times use at: at four. On accompanies days; in usually accompanies months or parts of the day."
+  },
+  "a2-passado-01": {
+    "rule": ["Use was no passado de be com I, he, she e it. Use were com you, we e they. Em perguntas, ponha Was ou Were antes do sujeito.","Use was for the past of be with I, he, she, and it. Use were with you, we, and they. In questions, put Was or Were before the subject."],
+    "examples": [["The café was open yesterday.","O café estava aberto ontem."],["Were you at the concert? Yes, we were.","Vocês estavam no show? Sim, estávamos."]],
+    "usage": ["Na resposta curta, use a forma de quem responde. Depois de Were you…?, uma pessoa pode dizer Yes, I was.","In a short reply, match the verb to the person answering. After Were you…?, one person can say Yes, I was."],
+    "gapFeedbackEnglish": "The museum is singular, so use was. Were goes with plural subjects and you."
+  },
+  "a2-passado-02": {
+    "rule": ["Em ações terminadas, acrescente -ed ao verbo regular, como called e watched. Se ele já termina em e, acrescente só -d, como lived.","For completed actions, add -ed to a regular verb, as in called and watched. If it already ends in e, add only -d, as in lived."],
+    "examples": [["They stayed in Bahia last year.","Eles ficaram na Bahia no ano passado."],["He played basketball yesterday.","Ele jogou basquete ontem."]],
+    "usage": ["Depois de Did, o verbo volta à forma base. Na resposta completa, o passado aparece de novo.","After Did, use the base verb. In a full reply, the past form returns."],
+    "gapFeedbackEnglish": "Last year closes the period; live only takes d because it already ends in e."
+  },
+  "a2-passado-03": {
+    "rule": ["Alguns verbos têm passado irregular. Buy vira bought, see vira saw, take vira took e eat vira ate. Depois de did, use a forma base.","Some verbs have irregular past forms. Buy becomes bought, see becomes saw, take becomes took, and eat becomes ate. Use the base form after did."],
+    "examples": [["I saw a dolphin yesterday.","Vi um golfinho ontem."],["We took a taxi and ate at the airport.","Pegamos um táxi e comemos no aeroporto."]],
+    "usage": ["What did you buy? pergunta por uma compra já feita. Na resposta completa, volte a bought.","What did you buy? asks about a completed purchase. In a full reply, switch back to bought."],
+    "gapFeedbackEnglish": "Saw is the past tense of see; seed is not a past form of this verb."
+  },
+  "a2-4-1": {
+    "rule": ["Use passado simples para contar fatos concluídos. Go vira went. Verbos regulares como stay e walk recebem -ed. Com did, use a forma base.","Use the simple past to tell completed events. Go becomes went. Regular verbs such as stay and walk add -ed. Use the base form after did."],
+    "examples": [["Did you go to the market? I went on Friday.","Você foi ao mercado? Fui na sexta."],["We stayed in town and walked to the beach.","Ficamos na cidade e fomos a pé à praia."]],
+    "usage": ["Yesterday e last night situam o relato no passado. Mencione a hora só se ela fizer diferença.","Yesterday and last night place the story in the past. Give a clock time only if it matters."],
+    "gapFeedbackEnglish": "Yesterday places the action in the past. In the affirmative, the past of go is went."
+  },
+  "a2-passado-04": {
+    "rule": ["Faça perguntas com Did + sujeito + verbo base e negativas com did not ou didn’t + verbo base. Em afirmações, use o passado do verbo, como travelled.","Use Did + subject + base verb for questions, and did not or didn’t + base verb for negatives. Use the past form in statements, as in travelled."],
+    "examples": [["Did Leo book a seat? No, he didn’t.","Leo reservou um lugar? Não."],["He didn’t book in advance. He booked at the station.","Ele não fez a reserva antes. Reservou na estação."]],
+    "usage": ["O passado já está em did. Numa resposta curta, No, they didn’t basta.","Did already marks the past. In a short reply, No, they didn’t is enough."],
+    "gapFeedbackEnglish": "After did, buy stays in the base form, even if the action is past."
+  },
+  "a2-passado-05": {
+    "rule": ["Use first para a primeira ação e then para o que vem depois. Before vem antes de um evento e after vem depois. After that retoma um evento já mencionado.","Use first for the first action and then for what comes next. Before precedes an event and after follows it. After that refers back to an event you already mentioned."],
+    "examples": [["First we checked in. Then we left our bags upstairs.","Primeiro fizemos o check-in. Depois deixamos as malas no andar de cima."],["Before the game, we had dinner. After the game, we took a taxi.","Antes do jogo, jantamos. Depois do jogo, pegamos um táxi."]],
+    "usage": ["Numa conversa, after that evita repetir a ação anterior quando a ordem já está clara.","In conversation, after that avoids repeating the previous action when the sequence is clear."],
+    "gapFeedbackEnglish": "After that means 'after that' and maintains the sequence breakfast → departure."
+  },
+  "a2-passado-06": {
+    "rule": ["Use was ou were + verbo em -ing para uma ação que estava acontecendo. Use passado simples para o fato que a interrompeu ou para uma ação já concluída.","Use was or were + an -ing verb for an action that was underway. Use the simple past for an interruption or a completed action."],
+    "examples": [["We were walking when it started to rain.","Estávamos caminhando quando começou a chover."],["She was reading when I called. She finished the book after lunch.","Ela estava lendo quando liguei. Terminou o livro depois do almoço."]],
+    "usage": ["Numa história, a forma em -ing dá o pano de fundo e o passado simples faz os acontecimentos avançarem.","In a story, the -ing form supplies the background and the simple past moves events forward."],
+    "gapFeedbackEnglish": "They requires were; waiting provides the ongoing action."
+  },
+  "a2-escolhas-01": {
+    "rule": ["Compare duas coisas com um adjetivo em -er ou more + adjetivo e use than antes da segunda. Short vira shorter. Expensive vira more expensive.","Compare two things with an -er adjective or more + adjective, and use than before the second one. Short becomes shorter. Expensive becomes more expensive."],
+    "examples": [["This route is shorter than that one.","Este caminho é mais curto que aquele."],["The sofa is more comfortable than the chair.","O sofá é mais confortável que a cadeira."]],
+    "usage": ["Quando as duas opções já foram mencionadas, você pode dizer só The first one is cheaper.","When both options have already been mentioned, The first one is cheaper is enough."],
+    "gapFeedbackEnglish": "'Than' links compared elements; 'then' indicates temporal sequence."
+  },
+  "a2-escolhas-02": {
+    "rule": ["Use the + adjetivo em -est ou the most + adjetivo para destacar um item no grupo. Good vira best. Para comparar só dois, use o comparativo com than.","Use the + an -est adjective or the most + adjective to pick out one item in a group. Good becomes best. Use the comparative with than for two items."],
+    "examples": [["That was the best deal in the shop.","Aquela foi a melhor oferta da loja."],["This is the smallest desk. That desk is larger than this one.","Esta é a menor mesa. Aquela mesa é maior que esta."]],
+    "usage": ["Para falar só da localização, near indica perto, como em near the park.","To describe location alone, use near, as in near the park."],
+    "gapFeedbackEnglish": "Best is the irregular superlative of good. Better compares, but it is not the requested form."
+  },
+  "a2-escolhas-03": {
+    "rule": ["Use as + adjetivo + as para dizer que duas coisas se igualam. Use not as…as para dizer que a primeira fica abaixo. Com cheaper, a comparação usa than.","Use as + adjective + as to say two things are equal. Use not as…as to say the first falls short. With cheaper, use than."],
+    "examples": [["This jacket is as warm as mine.","Esta jaqueta é tão quente quanto a minha."],["The ferry isn’t as quick as the train.","A balsa não é tão rápida quanto o trem."]],
+    "usage": ["Numa resposta curta, você pode parar em not as fast se a segunda opção já está clara.","In a short answer, you can stop at not as fast if the second option is already clear."],
+    "gapFeedbackEnglish": "As…as requires heavy in the basic form. Heavier and heaviest belong to other comparison structures."
+  },
+  "a2-escolhas-04": {
+    "rule": ["Coloque too antes do adjetivo para indicar excesso. Coloque enough depois do adjetivo para indicar que basta. Use to + verbo para dizer o que dá ou não dá para fazer.","Put too before an adjective to show excess. Put enough after it to show something is sufficient. Use to + verb to say what can or cannot be done."],
+    "examples": [["The shelf is too high to reach.","A prateleira é alta demais para alcançar."],["This blanket is thick enough for winter.","Este cobertor é grosso o suficiente para o inverno."]],
+    "usage": ["Too cold costuma indicar um problema. Very cold só descreve a intensidade do frio.","Too cold usually signals a problem. Very cold simply describes how cold it is."],
+    "gapFeedbackEnglish": "Enough comes after warm. Too would have to come before the adjective."
+  },
+  "a2-escolhas-05": {
+    "rule": ["Use many com substantivos contáveis no plural e much com incontáveis. A lot of funciona com os dois.","Use many with plural countable nouns and much with uncountable nouns. A lot of works with both."],
+    "examples": [["Do we have many tickets? We don’t have much rice.","Temos muitos ingressos? Não temos muito arroz."],["We have a lot of boxes and a lot of tea.","Temos muitas caixas e bastante chá."]],
+    "usage": ["Em conversa, much é comum em perguntas e negativas. Em afirmações, a lot of costuma soar mais natural que much. Many também é natural com contáveis.","In conversation, much is common in questions and negatives. In statements, a lot of usually sounds more natural than much. Many also works naturally with countables."],
+    "feedback": {"order-2":["People é um plural contável, por isso usamos many. There are apresenta o grupo no plural.","People is a countable plural, so use many. There are introduces the group in the plural."],"order-3":["A lot of funciona com o plural books e soa natural nesta afirmação.","A lot of works with the plural books and sounds natural in this statement."],"mc-3":["Very little time responde que resta pouco tempo. Time é incontável nesse sentido, por isso many time não funciona.","Very little time answers that little time remains. Time is uncountable in this sense, so many time does not work."]},
+    "gapFeedbackEnglish": "Chairs is a plural countable noun and requires many in quantity questions."
+  },
+  "a2-escolhas-06": {
+    "rule": ["Use a few com um plural contável e a little com algo incontável. Few sem a dá a ideia de que a quantidade é pequena demais para a situação.","Use a few with plural countables and a little with something uncountable. Few without a makes the small quantity sound insufficient for the situation."],
+    "examples": [["We have a few chairs for the guests.","Temos algumas cadeiras para os convidados."],["Add a little salt. We have few other ingredients.","Coloque um pouco de sal. Temos poucos ingredientes além desse."]],
+    "usage": ["A few minutes pode tranquilizar. Few minutes left chama atenção para a falta de tempo.","A few minutes can reassure someone. Few minutes left draws attention to the shortage of time."],
+    "feedback": {"order-2":["Milk é incontável. A little indica que ainda resta um pouco.","Milk is uncountable. A little says that some still remains."],"order-3":["Few sem a enfatiza a escassez. Por isso a frase é seguida da necessidade de se apressar.","Few without a emphasises the shortage. That is why the sentence adds that we must hurry."]},
+    "gapFeedbackEnglish": "Sugar is uncountable in this situation; use a little sugar."
+  },
+  "a2-experiencias-01": {
+    "rule": ["Use have ou has + particípio para experiências sem data. Com he ou she, use has. Para uma ação com data encerrada, use passado simples. Um compromisso futuro pode usar be + -ing com uma data futura.","Use have or has + past participle for experiences with no date given. Use has with he or she. Use the simple past with a finished time, and be + -ing for a future arrangement."],
+    "examples": [["She has visited Greece twice.","Ela já visitou a Grécia duas vezes."],["She visited Spain last July. She’s visiting Morocco next May.","Ela visitou a Espanha em julho passado. Em maio que vem, vai visitar o Marrocos."]],
+    "usage": ["Have you ever…? abre o assunto pela experiência. Uma data como last summer costuma vir quando se conta o episódio.","Have you ever…? opens the topic by asking about experience. A date like last summer usually comes when you tell the story."],
+    "feedback": {"order-2":["Last summer indica um período encerrado. Por isso usamos visited no passado simples.","Last summer is a finished time, so use visited in the simple past."],"order-3":["Next month situa o compromisso no futuro. Are visiting funciona aqui como um plano combinado.","Next month places the arrangement in the future. Are visiting expresses an arranged plan here."]},
+    "gapFeedbackEnglish": "She takes has in the present perfect. Visited is the past participle."
+  },
+  "a2-experiencias-02": {
+    "rule": ["Ever pergunta se algo aconteceu alguma vez. Never diz que jamais aconteceu, sem acrescentar not. Use have + particípio. Com data passada específica, use passado simples.","Ever asks if something has happened at any time. Never means it has not happened, without adding not. Use have + past participle. Use the simple past with a specific past date."],
+    "examples": [["Have you ever baked bread? No, I’ve never baked it.","Você já fez pão? Não, nunca fiz."],["We baked bread last Sunday.","Fizemos pão no domingo passado."]],
+    "usage": ["Have you ever…? funciona bem para descobrir uma experiência em comum numa conversa.","Have you ever…? is useful for discovering a shared experience in conversation."],
+    "gapFeedbackEnglish": "Never expresses absence of this experience until now."
+  },
+  "a2-experiencias-03": {
+    "rule": ["No present perfect, ponha just para algo feito há instantes ou already para algo já feito entre have ou has e o particípio. Yet costuma ir no fim de perguntas e negativas.","In the present perfect, place just for something very recent or already for something done between have or has and the participle. Yet usually comes at the end of questions and negatives."],
+    "examples": [["I’ve just sent the email. She’s already read it.","Acabei de enviar o e-mail. Ela já leu."],["Have they called yet? They haven’t called yet.","Eles já ligaram? Ainda não ligaram."]],
+    "usage": ["Yet pergunta ou comenta se algo esperado já aconteceu. Just destaca que acabou de acontecer.","Yet follows up on something expected. Just emphasizes that it happened very recently."],
+    "feedback": {"order-2":["Already vai entre has e packed e informa que a ação já aconteceu.","Already goes between has and packed and indicates that the action has happened."],"order-3":["Em uma negativa, yet vai no fim e indica que algo esperado ainda não aconteceu.","In a negative, yet goes at the end and shows something expected has not happened so far."]},
+    "gapFeedbackEnglish": "Yet can be placed at the end of a question to ask if the action has already finished."
+  },
+  "a2-experiencias-04": {
+    "rule": ["Use since para o início de algo que continua e for para a duração. Use have ou has + particípio. Para contar quando uma mudança aconteceu, use passado simples.","Use since for the starting point of something that continues and for for its duration. Use have or has + past participle. Use the simple past to tell when a change happened."],
+    "examples": [["She’s worked here since March.","Ela trabalha aqui desde março."],["We’ve known him for six months. He moved here in January.","Nós o conhecemos há seis meses. Ele se mudou para cá em janeiro."]],
+    "usage": ["How long pode ser respondido com um tempo decorrido ou com a data de início.","How long can be answered with either a length of time or a starting date."],
+    "gapFeedbackEnglish": "Ten years is a duration, so it requires 'for.' 'Since' would require a starting point, like 2016."
+  },
+  "a2-experiencias-05": {
+    "rule": ["Have been to fala de um lugar visitado quando a pessoa já voltou. Have gone to indica que ela foi e ainda está fora. Went conta uma ida no passado.","Have been to refers to a visit completed with a return. Have gone to means someone went and is still away. Went reports a past trip."],
+    "examples": [["Mia has been to Lisbon twice.","Mia já esteve em Lisboa duas vezes."],["Mia has gone to the café. She went there yesterday too.","Mia foi ao café e ainda está lá ou a caminho. Ela foi lá ontem também."]],
+    "usage": ["Se alguém ainda está fora, has gone to ajuda a dizer onde procurar. Been to é comum ao falar de viagens que já terminaram.","If someone is still away, has gone to tells you where to look. Been to is common when talking about completed visits."],
+    "gapFeedbackEnglish": "Been to expresses two visits with return; went does not combine directly with has."
+  },
+  "a2-experiencias-06": {
+    "rule": ["Use passado simples com tempos encerrados, como yesterday ou last Friday. Use have + particípio para uma experiência sem data. Uma ação de agora usa be + -ing.","Use the simple past with finished times such as yesterday or last Friday. Use have + past participle for an experience without a date. Use be + -ing for an action happening now."],
+    "examples": [["I’ve read that book before. I read it last year.","Já li esse livro. Li no ano passado."],["She’s reading it now.","Ela está lendo agora."]],
+    "usage": ["Quando você ouve When did…?, a resposta costuma trazer uma data ou um período já encerrado.","When you hear When did…?, the reply usually gives a date or a finished time."],
+    "gapFeedbackEnglish": "Yesterday requires simple past here: called. The period of yesterday is already over."
+  },
+  "a2-3-1": {
+    "rule": ["Use Let’s + verbo base para propor algo em conjunto. Use on para dias, at para horas ou locais combinados, e instead para sugerir outra opção.","Use Let’s + the base verb to propose something together. Use on for days, at for times or meeting places, and instead to suggest another option."],
+    "examples": [["Let’s have lunch on Sunday.","Vamos almoçar no domingo."],["Can we meet at three instead?","Podemos nos encontrar às três em vez disso?"]],
+    "usage": ["Sounds good aceita a proposta de forma informal. See you… confirma a despedida ou o próximo encontro.","Sounds good accepts a suggestion informally. See you… says goodbye or confirms the next meeting."],
+    "gapFeedbackEnglish": "Use on with days of the week: on Friday, on Saturday."
+  },
+  "a2-planos-01": {
+    "rule": ["Use be going to + verbo para uma intenção já formada. Will pode marcar uma oferta na hora. O presente contínuo pode indicar um compromisso organizado.","Use be going to + verb for an intention already formed. Will can signal an offer made on the spot. The present continuous can signal an arranged appointment."],
+    "examples": [["We’re going to buy a new desk this year.","Pretendemos comprar uma mesa nova neste ano."],["I’m seeing the dentist tomorrow. I’ll give you a lift if you like.","Tenho dentista amanhã. Posso te dar uma carona, se quiser."]],
+    "usage": ["Em conversa, I’m going to… conta um plano mesmo quando você ainda não acertou os detalhes.","In conversation, I’m going to… gives an intention even when the details aren’t settled yet."],
+    "feedback": {"order-2":["I'll carry é uma oferta feita na hora.","I'll carry is an offer made on the spot."],"order-3":["Tomorrow torna claro que is visiting indica um compromisso futuro.","Tomorrow signals that is visiting refers to a future arrangement."]},
+    "gapFeedbackEnglish": "The structure is be going to + base verb. To connects going to the planned action, study."
+  },
+  "a2-planos-02": {
+    "rule": ["Use will ou ’ll + verbo base para uma decisão imediata, oferta ou promessa. Won’t é a forma negativa. Going to expressa plano anterior. Helped descreve uma ajuda que já aconteceu.","Use will or ’ll + the base verb for an immediate decision, offer, or promise. Won’t is the negative. Going to expresses an earlier plan. Helped describes help already given."],
+    "examples": [["You look busy. I’ll answer the phone.","Você parece ocupado. Eu atendo o telefone."],["I won’t tell anyone.","Não vou contar para ninguém."]],
+    "usage": ["Quando alguém precisa de ajuda, I’ll… pode soar como uma oferta espontânea. Don’t worry, I won’t… tranquiliza.","When someone needs help, I’ll… can sound like an offer made on the spot. Don’t worry, I won’t… is reassuring."],
+    "gapFeedbackEnglish": "Won't + forget is a promise about the future. The other options do not form this construction."
+  },
+  "a2-planos-03": {
+    "rule": ["Use be + verbo em -ing e um marcador futuro para um compromisso combinado. Going to indica intenção. Will pode indicar uma decisão ou promessa.","Use be + an -ing verb and a future time expression for an arrangement. Going to gives an intention. Will can express a decision or promise."],
+    "examples": [["I’m meeting Nina at ten tomorrow.","Vou encontrar a Nina amanhã às dez."],["We’re going to study more. I’ll send a reminder tonight.","Pretendemos estudar mais. Vou mandar um lembrete hoje à noite."]],
+    "usage": ["Em compromissos combinados, horário ou local deixam claro que o presente contínuo fala do futuro.","For arrangements, a time or place helps make it clear the present continuous refers to the future."],
+    "gapFeedbackEnglish": "Are + meeting forms the continuous tense with a sense of future commitment in this context."
+  },
+  "a2-planos-04": {
+    "rule": ["Use Would you like to + verbo para convidar. I’d love to aceita com entusiasmo. Acrescente but e um motivo para recusar com cuidado. Let’s + verbo faz uma sugestão.","Use Would you like to + verb to invite someone. I’d love to accepts warmly. Add but and a reason to decline tactfully. Let’s + verb makes a suggestion."],
+    "examples": [["Would you like to see a film on Friday? I’d love to.","Quer assistir a um filme na sexta? Adoraria."],["I’d love to, but I’m working. Let’s go on Saturday.","Adoraria, mas vou trabalhar. Vamos no sábado."]],
+    "usage": ["O to pode ficar sozinho em I’d love to quando a atividade já foi mencionada.","The to can stand alone in I’d love to when the activity has already been mentioned."],
+    "gapFeedbackEnglish": "Would like is followed by to + verb when the invitation involves an action."
+  },
+  "a2-planos-05": {
+    "rule": ["Para uma possibilidade futura, use if + presente simples e will + verbo base no resultado. Para um fato que acontece sempre, use presente nas duas partes.","For a future possibility, use if + simple present and will + base verb for the result. For something that always happens, use the present in both parts."],
+    "examples": [["If the shop is open, I’ll buy some bread.","Se a loja estiver aberta, vou comprar pão."],["When ice gets warm, it melts.","Quando o gelo esquenta, ele derrete."]],
+    "usage": ["If indica que ainda não sabemos se a condição vai acontecer. When trata o acontecimento como esperado.","If signals that we don’t know whether the condition will happen. When treats the event as expected."],
+    "gapFeedbackEnglish": "Will answer presents the possible result of the present calls condition."
+  },
+  "a2-planos-06": {
+    "rule": ["Para hábitos e regras, use presente nos dois lados de if ou when. Para um caso possível no futuro, use will no resultado. Took conta uma viagem já acabada.","For habits and rules, use the present on both sides of if or when. For a future possibility, use will in the result. Took reports a ride that already happened."],
+    "examples": [["When I miss the bus, I walk.","Quando perco o ônibus, vou a pé."],["If I miss the last bus tonight, I’ll take a taxi.","Se eu perder o último ônibus hoje à noite, vou pegar um táxi."]],
+    "usage": ["Usually ou uma rotina que se repete ajuda a identificar o hábito. Tonight pode situar uma decisão específica no futuro.","Usually or a repeated routine helps identify a habit. Tonight can set a specific future decision."],
+    "gapFeedbackEnglish": "Feel is in the present tense, matching go in a habitual relationship."
+  },
+  "a2-servicos-01": {
+    "rule": ["Use should ou shouldn’t + verbo base para dar conselho. Have to indica obrigação, e must not proíbe.","Use should or shouldn’t + the base verb to give advice. Have to signals an obligation, and must not gives a prohibition."],
+    "examples": [["You should bring an umbrella.","Você deveria levar um guarda-chuva."],["You must not feed the animals here.","Você não pode alimentar os animais aqui."]],
+    "usage": ["You should costuma soar como uma recomendação. Num aviso oficial, must é mais forte.","You should usually sounds like a recommendation. On an official sign, must has more force."],
+    "gapFeedbackEnglish": "After shouldn't, use the base form share, without -s and without to. The recommendation is not to share."
+  },
+  "a2-servicos-02": {
+    "rule": ["Have to + verbo indica obrigação. Com he ou she, use has to na afirmação. Don’t have to quer dizer que é opcional. Should dá um conselho.","Have to + verb gives an obligation. Use has to in a statement with he or she. Don’t have to means it’s optional. Should gives advice."],
+    "examples": [["He has to show his ID.","Ele precisa mostrar o documento."],["We don’t have to book. We should arrive early.","Não precisamos reservar. É melhor chegar cedo."]],
+    "usage": ["Have to é comum quando a obrigação vem de uma regra externa, como a exigência de uma credencial.","Have to is common when the obligation comes from an outside rule, such as needing a pass."],
+    "gapFeedbackEnglish": "Use has to wear with she. Use have with I, you, and plural subjects."
+  },
+  "a2-servicos-03": {
+    "rule": ["Must not significa que algo é proibido. Don’t have to significa que é opcional. Should sugere a melhor opção sem exigir.","Must not means something is prohibited. Don’t have to means it is optional. Should suggests the best option without requiring it."],
+    "examples": [["You must not open this door.","Você não pode abrir esta porta."],["You don’t have to sign up. You should arrive early, though.","Não precisa se inscrever. Mesmo assim, é melhor chegar cedo."]],
+    "usage": ["Um formulário com optional permite deixar um campo vazio. Um aviso com must not pede que você evite uma ação.","A form marked optional lets you leave a field blank. A sign with must not tells you to avoid an action."],
+    "feedback": {"order-2":["Do not have to indica que pode reservar depois, sem obrigação de fazer isso hoje.","Do not have to means you may book later and have no obligation to do so today."],"order-3":["Should expressa uma recomendação de onde estacionar.","Should makes a recommendation about where to park."]},
+    "gapFeedbackEnglish": "Optional indicates that it is not mandatory: don't have to."
+  },
+  "a2-servicos-04": {
+    "rule": ["Peça um quarto com I’d like a room. Use for + duração para dizer quantas noites. Could I…? faz outro pedido, e check out é liberar o quarto ao sair.","Ask for a room with I’d like a room. Use for + length of stay for the number of nights. Could I…? makes another request, and check out means to leave the room at the end of the stay."],
+    "examples": [["I’d like a double room for four nights.","Eu gostaria de um quarto de casal por quatro noites."],["Could I check out at noon?","Posso fazer o check-out ao meio-dia?"]],
+    "usage": ["How long would you like to stay? pergunta a duração. For one night, please é uma resposta completa.","How long would you like to stay? asks for the duration. For one night, please is a complete reply."],
+    "gapFeedbackEnglish": "For indicates the planned duration of the stay: for three nights. Since would indicate the start."
+  },
+  "a2-servicos-05": {
+    "rule": ["Descreva a compra com I bought… e diga o defeito com it doesn’t work ou they don’t work. Receipt é o comprovante. Could I…? introduz pedidos de troca ou prova.","Describe the purchase with I bought… and the fault with it doesn’t work or they don’t work. Receipt is proof of purchase. Could I…? introduces requests to exchange or try something."],
+    "examples": [["I bought this lamp yesterday, but it doesn’t work.","Comprei esta luminária ontem, mas ela não funciona."],["Here’s my receipt. Could I exchange it?","Aqui está meu comprovante. Posso trocar?"]],
+    "usage": ["Ao pedir ajuda na loja, informar o que comprou e o que deu errado deixa o pedido simples de entender.","When asking for help in a shop, saying what you bought and what went wrong makes the request clear."],
+    "gapFeedbackEnglish": "Receipt is the proof of purchase. Recipe is a cooking recipe."
+  },
+  "a2-servicos-06": {
+    "rule": ["Appointment é um compromisso marcado, como uma consulta. Available significa disponível. Reschedule é remarcar e cancel é cancelar. Use Could we…? para propor outra hora.","An appointment is an arranged slot, such as a consultation. Available means free, reschedule means move to another time, and cancel means call it off. Use Could we…? to suggest another time."],
+    "examples": [["Are you available on Tuesday? Could we reschedule for three?","Você tem horário na terça? Podemos remarcar para as três?"],["I need to cancel my appointment at noon.","Preciso cancelar minha consulta do meio-dia."]],
+    "usage": ["Ao remarcar, dar uma nova hora concreta facilita a confirmação. Use on com o dia e at ou for com a hora.","When rescheduling, offering a specific new time makes it easier to confirm. Use on with the day and at or for with a time."],
+    "gapFeedbackEnglish": "Available asks if the person is available that day."
+  },
+  "a2-textos-01": {
+    "rule": ["Use her, him, them, us ou it como objeto. Com send, use send + pessoa + coisa ou send + coisa + to + pessoa.","Use her, him, them, us, or it as an object. With send, use send + person + thing or send + thing + to + person."],
+    "examples": [["Please send us the menu.","Por favor, mande o cardápio para nós."],["I know Maya. I’ll send it to her.","Conheço a Maya. Vou mandar isso para ela."]],
+    "usage": ["Quando a coisa já é conhecida e vira it, send it to her costuma soar mais natural.","When the thing is already known and becomes it, send it to her usually sounds more natural."],
+    "gapFeedbackEnglish": "After call, use the object pronoun her. She is subject and hers indicates possession without a noun."
+  },
+  "a2-textos-02": {
+    "rule": ["Because apresenta a causa. So apresenta o resultado. But marca contraste. Com so, a causa vem primeiro. Com because, a explicação pode vir depois do resultado.","Because introduces the reason. So introduces the result. But marks a contrast. With so, the reason comes first. With because, the reason can follow the result."],
+    "examples": [["It was raining, so I took the bus.","Estava chovendo, então peguei o ônibus."],["I took the bus because it was raining, but I walked home later.","Peguei o ônibus porque estava chovendo, mas depois voltei a pé."]],
+    "usage": ["Numa resposta à pergunta Why?, because introduz o motivo diretamente.","In a reply to Why?, because introduces the reason directly."],
+    "gapFeedbackEnglish": "\"It was cold\" explains the reason for bringing a coat; \"because\" links this cause to the action."
+  },
+  "a2-textos-03": {
+    "rule": ["Em confirmações, começa em starts at, duração em lasts e antecedência em arrive… before ou early. Booking email é o e-mail da reserva. Bring pede que você leve algo.","In confirmations, starts at tells you the start time, lasts gives the duration, and arrive… before or early gives the lead time. A booking email is the reservation email. Bring asks you to take something along."],
+    "examples": [["The tour starts at two. Please arrive ten minutes early.","O passeio começa às duas. Chegue dez minutos antes."],["Bring your booking email to the side entrance.","Leve o e-mail da reserva à entrada lateral."]],
+    "usage": ["Se algo começa às duas e pede dez minutos de antecedência, a chegada é às 1h50. Separe início, chegada e duração.","If something starts at two and asks for ten minutes’ notice, arrive at 1:50. Keep the start time, arrival time, and duration separate."],
+    "gapFeedbackEnglish": "The instruction asks for the reservation email, which works as service confirmation."
+  },
+  "a2-textos-04": {
+    "rule": ["Em avaliações, but contrapõe pontos. And soma descrições. Friendly descreve atendimento simpático, noisy fala de barulho, e busy diz que o lugar é movimentado.","In reviews, but contrasts points and and adds descriptions. Friendly describes welcoming service, noisy refers to noise, and busy describes an active or crowded place."],
+    "examples": [["The staff were friendly, but the café was noisy.","Os funcionários foram simpáticos, mas o café estava barulhento."],["The room was bright and quiet.","O quarto era claro e silencioso."]],
+    "usage": ["Leia o que se descreve antes e depois de but. Um elogio ao quarto pode vir junto de uma crítica à rua.","Read what is described on each side of but. Praise for the room can come with criticism of the street."],
+    "gapFeedbackEnglish": "Friendly describes nice people; expensive deals with price and closed with closing."
+  },
+  "a2-textos-05": {
+    "rule": ["Faça um pedido por e-mail com Could you send me…? Information é incontável e aceita some. Use interested in para dizer o que despertou interesse.","Make an email request with Could you send me…? Information is uncountable and works with some. Use interested in to say what has drawn your interest."],
+    "examples": [["Could you send me some information about your summer classes?","Você poderia me enviar informações sobre suas aulas de verão?"],["I’m interested in the weekend course. Thank you for your reply.","Tenho interesse no curso de fim de semana. Agradeço pela resposta."]],
+    "usage": ["Dizer qual informação precisa e agradecer pela resposta costuma bastar num e-mail curto e profissional.","Saying what information you need and thanking the reader is often enough for a brief professional email."],
+    "gapFeedbackEnglish": "Information does not take plural or a/an in this usage."
+  },
+  "a2-textos-06": {
+    "rule": ["Em regras de evento, can indica permissão e must ou required indica obrigação. After marca a hora a partir da qual algo começa. Bring pede que você leve algo.","In event rules, can indicates permission and must or required indicates a requirement. After marks the time after which something is allowed. Bring asks you to take something along."],
+    "examples": [["You can enter after seven, but you must show your pass.","Você pode entrar depois das sete, mas precisa mostrar o passe."],["Please bring your pass. The doors close at eleven.","Por favor, leve seu passe. As portas fecham às onze."]],
+    "usage": ["Em uma placa, Ticket required é uma forma curta de dizer que o ingresso é obrigatório.","On a sign, Ticket required is a short way to say that a ticket is mandatory."],
+    "gapFeedbackEnglish": "Must expresses the requirement indicated in the notice. Might would be possibility; don't have to would negate the obligation."
+  },
+  "a2-comunicacao-01": {
+    "rule": ["Use Could you give me directions to…? ou Could you tell me how to get to…? Para entender a resposta, localize turn left, after e opposite.","Use Could you give me directions to…? or Could you tell me how to get to…? In the reply, listen for turn left, after, and opposite."],
+    "examples": [["Could you tell me how to get to the post office?","Você poderia me dizer como chegar aos correios?"],["Turn left at the lights. It’s opposite the bakery.","Vire à esquerda no semáforo. Fica em frente à padaria."]],
+    "usage": ["Em instruções, traffic lights são os semáforos. Opposite indica o outro lado, de frente para algo.","In directions, traffic lights are the signals at an intersection. Opposite means directly across from something."],
+    "gapFeedbackEnglish": "After how to we use the base verb get. Getting would require another structure, and got puts the question in the past without reason."
+  },
+  "a2-comunicacao-02": {
+    "rule": ["Para conferir o destino, pergunte Does this bus go to…? Get off significa descer. Use at antes da parada e in + tempo para dizer quanto falta.","Check the destination with Does this bus go to…? Get off means leave the vehicle. Use at before the stop and in + time to say how long remains."],
+    "examples": [["Does this train go to the airport?","Este trem vai para o aeroporto?"],["Get off at City Hall. The next bus leaves in five minutes.","Desça na prefeitura. O próximo ônibus sai daqui a cinco minutos."]],
+    "usage": ["Perguntar o destino antes de embarcar e confirmar onde descer evitam confundir linhas com trechos em comum.","Checking the destination before boarding and where to get off helps distinguish routes that share part of the journey."],
+    "gapFeedbackEnglish": "The fixed expression for getting off a transport is get off. Go and take may appear in other contexts but do not form this instruction."
+  },
+  "a2-comunicacao-03": {
+    "rule": ["Ao pedir um prato, use Could I have…? Com with você inclui um ingrediente. Com without você pede que retire. Instead apresenta uma alternativa.","Use Could I have…? to order. With includes an ingredient. Without asks to leave it out. Instead introduces an alternative."],
+    "examples": [["Could I have the salad without olives?","Posso pedir a salada sem azeitonas?"],["I’d like soup with bread. Could I have rice instead?","Queria sopa com pão. Pode ser arroz no lugar?"]],
+    "usage": ["Quando a pergunta cita um ingrediente, No onions, please já deixa o pedido claro.","When the question names an ingredient, No onions, please makes the request clear."],
+    "gapFeedbackEnglish": "Without introduces the ingredient that should be left out. Not needs another structure, and except is not the natural form for this request."
+  },
+  "a2-comunicacao-04": {
+    "rule": ["Use Could you + verbo base para pedir ajuda. Say that again, say that more slowly ou write it down. Use but para indicar a parte que ainda faltou entender.","Use Could you + base verb to ask for help. Say that again, say that more slowly, or write it down. Use but to flag the part you still missed."],
+    "examples": [["Could you repeat the room number, please?","Você poderia repetir o número da sala, por favor?"],["I heard the date, but I missed the time.","Ouvi a data, mas não entendi o horário."]],
+    "usage": ["Pedir só o número ou o endereço que você perdeu deixa a conversa mais fácil de retomar.","Asking only for the number or address you missed makes it easier to continue."],
+    "gapFeedbackEnglish": "After could, the verb is in the base form: say. Says is third person present, and saying would require a different structure."
+  },
+  "a2-comunicacao-05": {
+    "rule": ["Use Would you mind + verbo em -ing para pedir um favor. Not at all aceita o pedido. Para pedir permissão para você agir, use Could I + verbo base.","Use Would you mind + an -ing verb to ask for a favour. Not at all accepts the request. Use Could I + base verb to ask permission to act yourself."],
+    "examples": [["Would you mind turning the music down? Not at all.","Você se importaria de abaixar a música? Claro, eu abaixo."],["Could I open the door instead? The window is already open.","Posso abrir a porta então? A janela já está aberta."]],
+    "usage": ["Em resposta a Would you mind…?, No problem é uma forma clara de aceitar. Um Yes sozinho pode soar como objeção.","In reply to Would you mind…?, No problem is a clear acceptance. A bare Yes can sound like an objection."],
+    "gapFeedbackEnglish": "Mind is followed by a verb in -ing in this structure: mind closing. Close and closed do not complete the question with the requested form."
+  },
+  "a2-comunicacao-06": {
+    "rule": ["I’m running late avisa que você vai se atrasar. Could we meet at… instead? propõe outra hora. Would… work for you? verifica se a opção serve.","I’m running late tells someone you’ll be late. Could we meet at… instead? offers a new time. Would… work for you? checks if it suits them."],
+    "examples": [["I’m running late. Could we meet at half past four instead?","Vou me atrasar. Podemos nos encontrar às quatro e meia?"],["Would the café near the station work for you?","O café perto da estação serve para você?"]],
+    "usage": ["On time significa no horário. Se você vai se atrasar, oferecer uma nova hora ou um novo local ajuda a combinar.","On time means at the agreed time. If you’re running late, offering a new time or place helps settle the arrangement."],
+    "gapFeedbackEnglish": "After would we use the base form work. Works would be third person present, and working would require another auxiliary or a different construction."
+  },
+  "b1-narrativas-01": {
+    "rule": ["Use used to + verbo para um hábito que ficou no passado. Depois de did, escreva use to. Para hábitos atuais, use presente simples. Para um fato datado, use passado simples.","Use used to + verb for a habit that is no longer current. After did, write use to. Use the simple present for current habits and the simple past for a dated event."],
+    "examples": [["I used to take the train, but now I drive.","Eu costumava ir de trem, mas agora vou de carro."],["Did you use to live nearby?","Você morava perto antigamente?"]],
+    "usage": ["O contraste com now deixa claro que a situação mudou. Depois de citar a ação, I used to pode aparecer sozinho.","A contrast with now makes the change clear. Once the action has been named, I used to can stand alone."],
+    "gapFeedbackEnglish": "Did already marks the past; the standard written form is Did you use to…?"
+  },
+  "b1-narrativas-02": {
+    "rule": ["Use had + particípio para mostrar que um fato aconteceu antes de outro momento passado. O passado simples situa o segundo fato. Was ou were + -ing mostra o que estava em andamento.","Use had + past participle to show that one event happened before another point in the past. The simple past locates the second event. Was or were + -ing gives the action in progress."],
+    "examples": [["By the time I got to the station, the train had left.","Quando cheguei à estação, o trem já tinha partido."],["They were waiting at the gate when the bus arrived.","Estavam esperando no portão quando o ônibus chegou."]],
+    "usage": ["Already costuma vir entre had e o particípio. Com before ou after, o passado simples também pode ficar claro pela própria ordem.","Already often goes between had and the participle. With before or after, the simple past can also work when the order is already clear."],
+    "gapFeedbackEnglish": "Left is the past participle of leave and can follow had."
+  },
+  "b1-narrativas-03": {
+    "rule": ["Use was ou were + verbo em -ing para o cenário de uma história. Use passado simples para um novo acontecimento. While pode abrir o pano de fundo. After indica o que veio depois.","Use was or were + an -ing verb for the background of a story. Use the simple past for a new event. While can introduce the background. After gives what came later."],
+    "examples": [["While I was cooking, someone knocked on the door.","Enquanto eu cozinhava, alguém bateu à porta."],["After I opened the door, the dog ran outside.","Depois que abri a porta, o cachorro correu para fora."]],
+    "usage": ["A alternância diz ao ouvinte o que já estava ocorrendo e qual ação fez a história avançar.","Switching forms tells the listener what was already happening and which action moved the story forward."],
+    "gapFeedbackEnglish": "Were sleeping gives the action in progress. Rang is the event that interrupted it."
+  },
+  "b1-narrativas-04": {
+    "rule": ["Use have ou has been + verbo em -ing para uma atividade que começou antes e continua ou tem efeito agora. For dá a duração e since dá o início. Passado simples e will marcam outros tempos.","Use have or has been + an -ing verb for an activity that began earlier and continues or matters now. For gives the duration and since the starting point. The simple past and will mark other times."],
+    "examples": [["He’s been practising since noon.","Ele está praticando desde o meio-dia."],["I worked for an hour yesterday. I’ll work for another hour tomorrow.","Trabalhei por uma hora ontem. Vou trabalhar mais uma hora amanhã."]],
+    "usage": ["Ao perguntar How long have you been…?, a duração ainda se relaciona com o presente.","With How long have you been…?, the duration still connects to the present."],
+    "gapFeedbackEnglish": "Has been requires the -ing form for this continuous aspect."
+  },
+  "b1-narrativas-05": {
+    "rule": ["Use said + oração para relatar uma fala. Use told + pessoa + oração ou to + verbo. Para relatar pergunta de sim ou não, use asked whether. Ajuste tempos e pronomes ao novo ponto de vista.","Use said + clause to report a statement. Use told + person + clause or to + verb. For a reported yes/no question, use asked whether. Adjust tenses and pronouns to the new viewpoint."],
+    "examples": [["He said he was ready.","Ele disse que estava pronto."],["She told me to wait and asked whether I needed a chair.","Ela me disse para esperar e perguntou se eu precisava de uma cadeira."]],
+    "usage": ["Told normalmente informa quem recebeu a fala. Com said, dá para apresentar só o que foi dito.","Told normally identifies the person addressed. With said, you can report just what was said."],
+    "gapFeedbackEnglish": "Told can receive me directly. Said would require said to me in this structure."
+  },
+  "b1-narrativas-06": {
+    "rule": ["Use could para uma capacidade geral no passado. Para um sucesso específico, use managed to + verbo. Couldn’t pode indicar que uma tentativa não deu certo.","Use could for a general past ability. For a specific success, use managed to + verb. Couldn’t can indicate that an attempt failed."],
+    "examples": [["My aunt could run fast as a child.","Minha tia corria rápido quando criança."],["We managed to find a lift, but they couldn’t get a taxi.","Conseguimos uma carona, mas eles não conseguiram pegar um táxi."]],
+    "usage": ["Managed to sugere esforço ou dificuldade superada. Say I could swim para falar de uma habilidade que você já tinha.","Managed to suggests effort or difficulty overcome. Say I could swim to describe an ability you already had."],
+    "gapFeedbackEnglish": "Manage is followed by to + verb: managed to open."
+  },
+  "b1-5-1": {
+    "rule": ["Use I think para deixar claro que é sua avaliação. Because liga a opinião ao motivo. Uma frase que descreve o que um relatório contém pode ser verificada como fato.","Use I think to flag your assessment. Because connects an opinion with its reason. A sentence reporting what a document contains can be checked as a fact."],
+    "examples": [["I think this route is better because it’s safer.","Acho que este caminho é melhor porque é mais seguro."],["The guide lists two routes. I prefer the shorter one.","O guia lista dois caminhos. Prefiro o mais curto."]],
+    "usage": ["Ao justificar uma opinião, dê um motivo específico, como custo ou tempo, para facilitar a decisão.","When giving a reason for an opinion, name something specific, such as cost or time, to make the decision easier."],
+    "gapFeedbackEnglish": "Because introduces the reason. But and although introduce contrast, which is not the relation asked for here."
+  },
+  "b1-argumentos-01": {
+    "rule": ["I see your point reconhece uma parte da ideia. But introduz a ressalva. Agree with combina com pessoa ou argumento. Agree that vem antes da ideia inteira.","I see your point acknowledges part of an idea. But introduces a reservation. Use agree with for a person or argument and agree that before a full idea."],
+    "examples": [["I see your point, but that route takes longer.","Entendo seu ponto, mas esse caminho demora mais."],["I agree that it’s faster. I disagree with the estimate.","Concordo que é mais rápido. Discordo da estimativa."]],
+    "usage": ["Em reuniões, diga qual parte você aceita e qual ainda preocupa. Completely agree indica concordância total.","In meetings, say which part you accept and which still concerns you. Completely agree signals full agreement."],
+    "gapFeedbackEnglish": "Agree works as a verb and does not need am."
+  },
+  "b1-argumentos-02": {
+    "rule": ["Use although + oração para introduzir um obstáculo que não impediu o resultado. But também marca contraste. Because dá a causa. Instead of indica substituição.","Use although + clause to introduce an obstacle that did not prevent the result. But also marks contrast. Because gives the reason. Instead of marks a substitution."],
+    "examples": [["Although it was raining, we went for a walk.","Embora estivesse chovendo, saímos para caminhar."],["It was cold, but we stayed outside. We chose tea instead of coffee.","Estava frio, mas ficamos lá fora. Escolhemos chá em vez de café."]],
+    "usage": ["Em conversa, o contraste com but e anyway soa direto. Although é útil para juntar as ideias numa frase.","In conversation, but and anyway express the contrast directly. Although is useful for combining the ideas in one sentence."],
+    "gapFeedbackEnglish": "\"It rained\" is a complete sentence, compatible with although; despite would require another construction."
+  },
+  "b1-argumentos-03": {
+    "rule": ["Depois de uma categoria, use such as + exemplos que pertencem a ela. Because explica a causa. Outdoor e indoor distinguem o local da atividade.","After a category, use such as + examples that belong to it. Because gives a reason. Outdoor and indoor distinguish where an activity happens."],
+    "examples": [["We play outdoor sports such as volleyball and cycling.","Praticamos esportes ao ar livre, como vôlei e ciclismo."],["I enjoy indoor activities because I don’t like the cold.","Gosto de atividades em ambientes fechados porque não gosto do frio."]],
+    "usage": ["Such as apresenta alguns exemplos. Para uma lista completa, diga explicitamente all ou dê o total.","Such as introduces some examples. To signal a complete list, say all or give the total."],
+    "gapFeedbackEnglish": "Such as introduces examples from the sports category."
+  },
+  "b1-argumentos-04": {
+    "rule": ["Advantage nomeia um ponto a favor e drawback, um ponto contra. Explique o critério. Low cost fala de preço. Lack of space aponta falta de espaço.","Advantage names a point in favour, and drawback names a point against. Explain the criterion. Low cost is about price, and lack of space points to too little room."],
+    "examples": [["One advantage of the library is the free entry.","Uma vantagem da biblioteca é a entrada gratuita."],["A drawback of driving is the cost during rush hour.","Uma desvantagem de ir de carro é o custo no horário de pico."]],
+    "usage": ["Ao comparar opções, detalhe a consequência. Low cost indica por que algo favorece quem precisa economizar.","When comparing options, explain the consequence. Low cost shows why something helps someone on a budget."],
+    "gapFeedbackEnglish": "Drawback corresponds to a limitation, while advantage and benefit indicate positive points."
+  },
+  "b1-argumentos-05": {
+    "rule": ["Use recommend + verbo em -ing para sugerir uma ação. Use to + verbo para explicar a finalidade. Compare decide to leave com regret leaving.","Use recommend + an -ing verb to suggest an action. Use to + verb to give the purpose. Compare decide to leave with regret leaving."],
+    "examples": [["I recommend taking the bus to avoid traffic.","Recomendo ir de ônibus para evitar o trânsito."],["We decided to leave early and regretted missing the party.","Decidimos sair cedo e nos arrependemos de perder a festa."]],
+    "usage": ["Uma recomendação fica mais convincente quando você diz qual custo, risco ou esforço a ação evita.","A recommendation is more persuasive when you explain what cost, risk, or effort the action avoids."],
+    "gapFeedbackEnglish": "Recommend can take the -ing form directly: reading."
+  },
+  "b1-argumentos-06": {
+    "rule": ["According to atribui uma informação à fonte. In my opinion marca opinião. I think e might deixam espaço para incerteza.","According to attributes information to a source. In my opinion marks an opinion. I think and might leave room for uncertainty."],
+    "examples": [["According to the notice, the doors open at seven.","Segundo o aviso, as portas abrem às sete."],["In my opinion, that’s too early. They might change it.","Na minha opinião, isso é cedo demais. Talvez mudem o horário."]],
+    "usage": ["Citar a fonte ajuda a verificar uma informação. Uma previsão com might continua sendo uma possibilidade.","Naming the source helps someone verify information. A prediction with might remains a possibility."],
+    "gapFeedbackEnglish": "The conventional expression is In my opinion. According to is used to attribute information to another source."
+  },
+  "b1-hipoteses-01": {
+    "rule": ["May e might + verbo base indicam possibilidade. Must pode indicar obrigação. O passado simples relata uma mudança já ocorrida.","May and might + the base verb indicate possibility. Must can express obligation. The simple past reports a change that already happened."],
+    "examples": [["We might miss the first bus.","Talvez percamos o primeiro ônibus."],["The date may change. We moved it last week too.","A data pode mudar. Também a mudamos na semana passada."]],
+    "usage": ["Just in case combina com um risco possível e uma medida de precaução. Não indica que o risco é certo.","Just in case pairs a possible risk with a precaution. It leaves the outcome uncertain."],
+    "gapFeedbackEnglish": "Might expresses the possibility of rain in this cautious warning."
+  },
+  "b1-hipoteses-02": {
+    "rule": ["Use must be para uma dedução forte, might be para uma hipótese e can’t be quando a evidência torna algo impossível. Have to + verbo costuma indicar obrigação.","Use must be for a strong deduction, might be for a possibility, and can’t be when evidence rules something out. Have to + verb usually signals obligation."],
+    "examples": [["All the lights are off. They must be asleep.","As luzes estão todas apagadas. Eles devem estar dormindo."],["That can’t be our train. Ours leaves from another platform.","Aquele não pode ser o nosso trem. O nosso sai de outra plataforma."]],
+    "usage": ["Dê o indício antes ou depois da dedução. Isso distingue uma conclusão forte de um palpite.","Give the clue before or after your deduction. It distinguishes a strong conclusion from a guess."],
+    "feedback": {"order-2":["Might admite uma possibilidade com pouca evidência.","Might leaves open a possibility with little evidence."],"order-3":["Has to finish indica obrigação de terminar a tarefa.","Has to finish describes an obligation to complete the task."]},
+    "gapFeedbackEnglish": "The color difference supports the negative conclusion can't be."
+  },
+  "b1-hipoteses-03": {
+    "rule": ["Imagine algo diferente da realidade com if + passado e would + verbo base no resultado. Use if + presente e will para uma possibilidade real. Passado simples sozinho conta um fato passado.","Imagine something different from reality with if + past and would + the base verb in the result. Use if + present and will for a real possibility. The simple past alone recounts a past fact."],
+    "examples": [["If I lived near the sea, I’d swim every morning.","Se eu morasse perto do mar, nadaria todas as manhãs."],["If I get off work early tomorrow, I’ll go swimming.","Se eu sair cedo do trabalho amanhã, vou nadar."]],
+    "usage": ["Em If I had more time, had marca a situação imaginada. O assunto pode ser o presente.","In If I had more time, had marks an imagined situation. It can still be about the present."],
+    "gapFeedbackEnglish": "Lived in the imaginary condition pairs with would walk in the result."
+  },
+  "b1-hipoteses-04": {
+    "rule": ["Use if + presente e will para um futuro possível. Use if + passado e would para imaginar uma situação diferente. Sem condição, o passado simples pode só relatar o que aconteceu.","Use if + present and will for a possible future. Use if + past and would to imagine a different situation. Without a condition, the simple past can simply tell what happened."],
+    "examples": [["If I get there early today, I’ll save you a seat.","Se eu chegar cedo hoje, vou guardar um lugar para você."],["If I had a car, I would drive to the mountains.","Se eu tivesse carro, iria de carro para a serra."]],
+    "usage": ["Hoje ou amanhã podem situar uma possibilidade real. O contexto mostra se você está planejando ou imaginando.","Today or tomorrow can locate a real possibility. The context tells you whether you are planning or imagining."],
+    "gapFeedbackEnglish": "The realistic present condition uses will in the future result."
+  },
+  "b1-hipoteses-05": {
+    "rule": ["Unless equivale a if…not. Use o presente simples na condição, mesmo falando do futuro. No passado, because explica por que algo aconteceu.","Unless is equivalent to if…not. Use the simple present in the condition even when talking about the future. In a past account, because gives the reason something happened."],
+    "examples": [["We’ll start without Leo unless he calls soon.","Vamos começar sem Leo, a menos que ele ligue logo."],["If Leo doesn’t call soon, we’ll start without him.","Se Leo não ligar logo, vamos começar sem ele."]],
+    "usage": ["Ao reescrever unless com if, inverta a condição e mantenha o resultado.","When rewriting unless with if, reverse the condition and keep the result."],
+    "gapFeedbackEnglish": "Just like if in this structure, unless uses present for the future condition."
+  },
+  "b1-hipoteses-06": {
+    "rule": ["Use would rather + verbo base para preferência. Para comparar duas ações, acrescente than + verbo base. Prefer pode vir antes de verbo em -ing e decide pede to + verbo.","Use would rather + the base verb for a preference. To compare two actions, add than + the base verb. Prefer can take an -ing verb, and decide takes to + verb."],
+    "examples": [["I’d rather read than watch TV.","Prefiro ler a assistir à TV."],["I prefer driving, but we decided to take a taxi.","Prefiro dirigir, mas decidimos pegar um táxi."]],
+    "usage": ["Would you rather…? oferece uma escolha. Na resposta curta, basta repetir a opção que você prefere.","Would you rather…? offers a choice. In a short reply, simply repeat the option you prefer."],
+    "gapFeedbackEnglish": "Would rather is followed by the base verb stay, without to or -ing, to express this preference."
+  },
+  "b1-precisao-01": {
+    "rule": ["Use who para identificar uma pessoa e that ou which para identificar uma coisa. Em who lives, who é o sujeito. Em that I bought, I é o sujeito e that retoma a coisa.","Use who to identify a person and that or which to identify a thing. In who lives, who is the subject. In that I bought, I is the subject and that refers to the thing."],
+    "examples": [["That’s the neighbour who fixed my bike.","Aquele é o vizinho que consertou minha bicicleta."],["Here’s the book that I borrowed.","Aqui está o livro que peguei emprestado."]],
+    "usage": ["Ao responder Which one?, the one who… ajuda a identificar alguém sem repetir o substantivo.","When answering Which one?, the one who… identifies someone without repeating the noun."],
+    "gapFeedbackEnglish": "Who refers to person and is the subject of lives."
+  },
+  "b1-precisao-02": {
+    "rule": ["Na voz passiva, use be + particípio e coloque quem ou o que recebe a ação como sujeito. Use is ou are para o presente e was ou were para o passado.","In the passive, use be + past participle and make whoever or whatever receives the action the subject. Use is or are for the present and was or were for the past."],
+    "examples": [["The keys are kept at reception.","As chaves são guardadas na recepção."],["The shop was closed for a week. A technician fixed the door.","A loja ficou fechada por uma semana. Um técnico consertou a porta."]],
+    "usage": ["A passiva é útil em instruções quando o processo importa e o nome de quem faz a ação é dispensável.","The passive is useful in instructions when the process matters and you do not need to name who performs it."],
+    "gapFeedbackEnglish": "The passive requires are + past participle made. Make is the verb base, and making is the -ing form."
+  },
+  "b1-precisao-03": {
+    "rule": ["Para relatar um fato passado na passiva, use was ou were + particípio. Para um processo atual, use is ou are + particípio. Na voz ativa, they will + verbo marca uma ação futura.","To report a past event in the passive, use was or were + past participle. For an ongoing process, use is or are + past participle. In the active voice, they will + verb marks a future action."],
+    "examples": [["The roads were repaired last spring.","As estradas foram reparadas na primavera passada."],["The tunnel is checked monthly. They will inspect it again on Friday.","O túnel é inspecionado todo mês. Vão inspecioná-lo de novo na sexta."]],
+    "usage": ["Em notícias, a passiva põe a obra ou acontecimento em primeiro plano quando o agente é pouco relevante.","In news reports, the passive foregrounds the project or event when the actor is less relevant."],
+    "gapFeedbackEnglish": "Windows is plural and yesterday places it in the past: were replaced."
+  },
+  "b1-precisao-04": {
+    "rule": ["Use decide + to + verbo. Use enjoy e avoid + verbo em -ing. Cada verbo pede seu próprio padrão quando outro verbo vem depois.","Use decide + to + verb. Use enjoy and avoid + an -ing verb. Each verb has its own pattern when another verb follows it."],
+    "examples": [["We decided to stay another night.","Decidimos ficar mais uma noite."],["I enjoy walking, but I avoid walking alone at night.","Gosto de caminhar, mas evito caminhar só à noite."]],
+    "usage": ["Aprenda os padrões em pares como decide to go e avoid going. Eles aparecem como blocos na conversa.","Learn patterns in pairs like decide to go and avoid going. They appear as chunks in conversation."],
+    "feedback": {"order-2":["Enjoy é seguido pelo verbo em -ing, aqui cooking.","Enjoy takes an -ing verb, here cooking."],"order-3":["Avoid costuma vir antes de um verbo em -ing, aqui travelling.","Avoid typically takes an -ing verb, here travelling."]},
+    "gapFeedbackEnglish": "Avoid is followed by -ing: avoids arriving. The infinitive with to is not the complement of this verb here."
+  },
+  "b1-precisao-05": {
+    "rule": ["Com turn on, turn off e turn down, um pronome como it fica entre o verbo e a partícula. Um substantivo pode vir no meio ou no fim.","With turn on, turn off, and turn down, a pronoun such as it goes between the verb and the particle. A noun can go in the middle or at the end."],
+    "examples": [["Please turn the radio on. Turn it off when you leave.","Ligue o rádio, por favor. Desligue-o quando sair."],["Can you turn down the heating?","Pode diminuir o aquecimento?"]],
+    "usage": ["Turn down geralmente reduz intensidade, como som ou calor. Turn off desliga por completo.","Turn down usually lowers the intensity of sound or heat. Turn off switches it off completely."],
+    "gapFeedbackEnglish": "Music is singular/uncountable and is resumed by it, in the middle of turn…down."
+  },
+  "b1-precisao-06": {
+    "rule": ["Aprenda os pares interested in, good at e worried about. Se vier uma ação depois da preposição, use verbo em -ing.","Learn the pairs interested in, good at, and worried about. If an action follows the preposition, use an -ing verb."],
+    "examples": [["He’s interested in learning to bake.","Ele tem interesse em aprender a fazer pão."],["She’s good at planning and worried about arriving late.","Ela sabe planejar bem e está preocupada com o atraso."]],
+    "usage": ["Aprender o adjetivo junto com a preposição evita traduzir literalmente expressões do português.","Learning the adjective with its preposition helps you avoid translating expressions literally from Portuguese."],
+    "gapFeedbackEnglish": "The combination is interested in, followed here by joining."
+  },
+  "b1-6-1": {
+    "rule": ["Use Could you + verbo base para pedir uma nova explicação. Do you mean…? checa se você entendeu. I understood… indica a parte que ficou clara.","Use Could you + base verb to ask for another explanation. Do you mean…? checks your understanding. I understood… names the part that was clear."],
+    "examples": [["Could you repeat the last step, please?","Você poderia repetir o último passo, por favor?"],["I understood the date. Do you mean we start at noon?","Entendi a data. Você quer dizer que começamos ao meio-dia?"]],
+    "usage": ["Para retomar uma conversa, diga o que você entendeu e pergunte só pelo trecho que ficou em dúvida.","To pick up a conversation, say what you understood and ask about the part that is still unclear."],
+    "gapFeedbackEnglish": "With the auxiliary do, we use the base form mean: 'Do you mean…?'"
+  },
+  "b1-colaboracao-01": {
+    "rule": ["Em pergunta direta, o verbo auxiliar pode vir antes do sujeito. Where is the bank? Depois de Could you tell me ou Do you know, use a ordem sujeito + verbo.","A direct question can put the verb before the subject. Where is the bank? After Could you tell me or Do you know, use subject + verb order."],
+    "examples": [["Do you know where her brother works?","Você sabe onde o irmão dela trabalha?"],["Could you tell me where the bank is? It’s beside the station.","Você poderia me dizer onde fica o banco? Fica ao lado da estação."]],
+    "usage": ["Para perguntar a alguém na rua, Could you tell me…? suaviza o pedido. Mantenha a ordem da oração interna.","On the street, Could you tell me…? makes the request more polite. Keep the word order inside the embedded clause."],
+    "gapFeedbackEnglish": "The indirect question uses subject + verb: she works."
+  },
+  "b1-colaboracao-02": {
+    "rule": ["Use So, you mean…? para confirmar uma interpretação. Let me check avisa que você quer conferir. Before é antes do limite. Until indica até quando algo se estende.","Use So, you mean…? to confirm an interpretation. Let me check signals that you want to verify it. Before means earlier than a limit. Until tells how far something extends."],
+    "examples": [["So, you mean the train leaves before noon?","Então você quer dizer que o trem sai antes do meio-dia?"],["Can we extend the offer until Friday? Let me check.","Podemos estender a oferta até sexta? Vou verificar."]],
+    "usage": ["Se before the weekend deixar margem, proponha uma data concreta e peça confirmação.","If before the weekend leaves room for interpretation, propose a specific date and ask for confirmation."],
+    "gapFeedbackEnglish": "Let me is followed by the base verb: check. The sentence announces a check of understanding, not automatic agreement."
+  },
+  "b1-colaboracao-03": {
+    "rule": ["Use Could we extend… until + nova data para sugerir prorrogação. By + data dá o último momento para entregar. Whether introduz uma confirmação indireta.","Use Could we extend… until + a new date to propose an extension. By + date gives the latest time to submit. Whether introduces an indirect confirmation."],
+    "examples": [["Could we extend the deadline until Wednesday?","Poderíamos estender o prazo até quarta?"],["Please confirm whether I should send the draft by noon.","Confirme, por favor, se devo enviar o rascunho até o meio-dia."]],
+    "usage": ["By Friday permite a entrega antes de sexta. Até sexta no sentido de manter algo disponível costuma pedir until Friday.","By Friday allows delivery before Friday. Keeping something available through Friday usually calls for until Friday."],
+    "gapFeedbackEnglish": "By marks the deadline for a delivery; at the latest reinforces this limit."
+  },
+  "b1-colaboracao-04": {
+    "rule": ["Peça ajuda específica com Could you show me how to + verbo. Diga o que já tentou com I’ve already tried + verbo em -ing. Em perguntas indiretas, mantenha a ordem de afirmação.","Ask for specific help with Could you show me how to + verb. Say what you already tried with I’ve already tried + an -ing verb. Keep statement order in indirect questions."],
+    "examples": [["Could you show me how to reset my password?","Pode me mostrar como redefinir minha senha?"],["I uploaded a photo by mistake. I’ve already tried deleting it.","Enviei uma foto por engano. Já tentei apagá-la."]],
+    "usage": ["Dizer o que você tentou antes ajuda a outra pessoa a evitar sugestões que você já testou.","Saying what you have already tried helps the other person avoid repeating suggestions."],
+    "gapFeedbackEnglish": "Have tried uses the past participle. Restarting describes the attempt made."
+  },
+  "b1-colaboracao-05": {
+    "rule": ["Compare pedido e entrega com I ordered… but received…. Use passado simples para a chegada concluída, como arrived. Could you…? pede o próximo passo de forma clara.","Compare the order and delivery with I ordered… but received…. Use the simple past for a completed arrival, as in arrived. Could you…? makes a clear request for the next step."],
+    "examples": [["I ordered a large shirt but received a small one.","Pedi uma camisa grande, mas recebi uma pequena."],["The parcel arrived this morning. Could you send the return label?","A encomenda chegou hoje cedo. Você pode mandar a etiqueta de devolução?"]],
+    "usage": ["Foque na divergência verificável. Cor, tamanho ou quantidade. Assim o atendente consegue agir.","Focus on a discrepancy that can be checked. Colour, size, or quantity. That lets customer service act."],
+    "gapFeedbackEnglish": "Arrived reports the delivery event in the past."
+  },
+  "b1-colaboracao-06": {
+    "rule": ["Use agreed to + verbo para uma decisão, suggested + verbo em -ing para uma ideia e asked whether para uma pergunta ainda aberta. By introduz o prazo decidido.","Use agreed to + verb for a decision, suggested + an -ing verb for an idea, and asked whether for an open question. By introduces a deadline you agreed on."],
+    "examples": [["We agreed to publish the agenda by Monday.","Combinamos publicar a pauta até segunda."],["Maya suggested meeting weekly. She asked whether the room was free.","Maya sugeriu reuniões semanais. Ela perguntou se a sala estava livre."]],
+    "usage": ["Numa ata, separe o que foi decidido do que ainda depende de aprovação.","In meeting notes, distinguish decisions from matters that still need approval."],
+    "feedback": {"order-2":["Suggested sending relata uma ideia proposta, ainda sem compromisso.","Suggested sending reports a proposal without a commitment."],"order-3":["Asked whether introduz uma pergunta indireta de sim ou não.","Asked whether introduces an indirect yes-or-no question."]},
+    "gapFeedbackEnglish": "Agree to + verb expresses agreement to perform an action."
+  },
+  "b1-leitura-01": {
+    "rule": ["A ideia principal liga o assunto ao propósito ou motivo do texto. Nomes e endereços são detalhes. Increased indica que algo subiu. Fell indica que caiu.","The main idea connects the topic with the purpose or reason in the text. Names and addresses are details. Increased means something went up. Fell means it went down."],
+    "examples": [["Membership fell, so the gym extended its opening hours.","O número de sócios caiu, então a academia ampliou o horário."],["Attendance increased after the new schedule.","A frequência aumentou depois do novo horário."]],
+    "usage": ["Para resumir um aviso, diga primeiro o que mudou e por quê. Acrescente endereço ou nomes só se forem úteis.","In a summary of a notice, start with what changed and why. Add the address or names only if useful."],
+    "gapFeedbackEnglish": "Increased indicates the growth of presence mentioned in the text."
+  },
+  "b1-leitura-02": {
+    "rule": ["Use seems e suggests para uma interpretação apoiada por indícios. Definitely indica certeza bem maior. Um fato datado, como submitted yesterday, precisa aparecer no texto.","Use seems and suggests for an interpretation supported by clues. Definitely expresses much greater certainty. A dated fact, such as submitted yesterday, needs to appear in the text."],
+    "examples": [["Maya keeps checking the bus app. She seems worried about missing the bus.","Maya checa o aplicativo de ônibus sem parar. Ela parece preocupada em perder o ônibus."],["The repeated checks suggest concern.","As consultas repetidas sugerem preocupação."]],
+    "usage": ["Ao inferir, cite o que observou e escolha um grau de certeza proporcional a esse indício.","When inferring, name what you observed and choose a degree of certainty that fits the evidence."],
+    "gapFeedbackEnglish": "Suggests marks a sustained interpretation, but not proof of all details."
+  },
+  "b1-leitura-03": {
+    "rule": ["Compare o mesmo dado nas duas fontes. Latest ou updated indica a versão mais recente. Still sinaliza que um dado continua valendo. Different indica mudança.","Compare the same detail across both sources. Latest or updated identifies the newer version. Still says something remains true. Different signals a change."],
+    "examples": [["The old notice says noon. The updated one says one o’clock.","O aviso antigo diz meio-dia. O mais recente diz uma hora."],["The location is still the same.","O local continua o mesmo."]],
+    "usage": ["Uma atualização pode mudar só o horário. Confirme qual campo mudou antes de descartar todo o aviso anterior.","An update may change only the time. Check which field changed before discarding the whole earlier notice."],
+    "gapFeedbackEnglish": "Still marks the continuation of an affirmative statement."
+  },
+  "b1-leitura-04": {
+    "rule": ["Para iniciar um e-mail formal, use I am writing to ask about…. Kind regards encerra com cordialidade. Thanks e Hey são mais informais. Adapte ao destinatário.","Open a formal email with I am writing to ask about…. Kind regards closes politely. Thanks and Hey are more informal. Adapt to the reader."],
+    "examples": [["I am writing to ask about your weekend programme.","Escrevo para perguntar sobre o programa de fim de semana."],["Thank you for your help. Kind regards, Lucas.","Agradeço a ajuda. Atenciosamente, Lucas."]],
+    "usage": ["No primeiro contato com uma instituição, um pedido claro e um fechamento cordial costumam funcionar melhor que uma ordem.","When first contacting an institution, a clear request and polite closing usually work better than a command."],
+    "gapFeedbackEnglish": "Kind regards is a conventional email closing."
+  },
+  "b1-leitura-05": {
+    "rule": ["Abra com uma ideia principal. Use because para justificar e for example para ilustrar. But marca contraste, mas a informação precisa continuar ligada ao mesmo assunto.","Start with a main idea. Use because to justify it and for example to illustrate it. But gives a contrast, and the detail still needs to stay on topic."],
+    "examples": [["Short breaks help because they restore concentration.","Pausas curtas ajudam porque restauram a concentração."],["For example, we can stretch between tasks.","Por exemplo, podemos nos alongar entre as tarefas."]],
+    "usage": ["Um detalhe pode ser verdadeiro e ainda deslocar o parágrafo se não apoiar a ideia principal.","A detail can be true and still distract from the paragraph if it does not support the main point."],
+    "gapFeedbackEnglish": "For example is the expression that introduces an illustration."
+  },
+  "b1-leitura-06": {
+    "rule": ["Apresente a decisão e ligue a justificativa com because. Although reconhece um ponto contrário. Use by + dia para prazo e earlier than para comparar horários.","State the decision and use because to link the reason. Although recognises a point against it. Use by + day for a deadline and earlier than to compare times."],
+    "examples": [["We chose the park because it’s free and easy to reach.","Escolhemos o parque porque é gratuito e fácil de chegar."],["Rosa will check the opening hours by Wednesday.","Rosa vai verificar o horário de funcionamento até quarta."]],
+    "usage": ["Em um plano de grupo, indique motivo, responsável e prazo para que cada pessoa saiba o que fazer.","In a group plan, give the reason, who is responsible, and the deadline so everyone knows what to do."],
+    "gapFeedbackEnglish": "By Thursday indicates the deadline to complete the check."
+  },
+  "b1-vida-em-movimento-01": {
+    "rule": ["Use I’m going to be late ou I’ll be late para avisar atraso. Acrescente o próximo passo com I’ll… ou Could we…? Let you know significa avisar quando houver notícia.","Use I’m going to be late or I’ll be late to warn about a delay. Add the next step with I’ll… or Could we…? Let you know means to tell someone when there is news."],
+    "examples": [["My bus is delayed. I’ll let you know when I get there.","Meu ônibus atrasou. Aviso quando chegar."],["Could we meet by the ticket desk instead?","Podemos nos encontrar perto da bilheteria em vez disso?"]],
+    "usage": ["Num atraso, um ponto de encontro concreto e a promessa de atualizar são mais úteis do que só pedir desculpas.","When you are late, a specific meeting point and a promise to update are more useful than an apology alone."],
+    "gapFeedbackEnglish": "Let + person + base form verb: let you know. The full expression means to inform you, without \"to\" before \"know.\""
+  },
+  "b1-vida-em-movimento-02": {
+    "rule": ["Use keep + verbo em -ing para um defeito que se repete. Even when indica que ocorre apesar de uma condição. Would it be possible to + verbo faz um pedido educado.","Use keep + an -ing verb for a recurring fault. Even when says it happens despite a condition. Would it be possible to + verb makes a polite request."],
+    "examples": [["The screen keeps freezing even when I restart the phone.","A tela continua travando mesmo quando reinicio o celular."],["Would it be possible to exchange this charger?","Seria possível trocar este carregador?"]],
+    "usage": ["It switched off descreve um desligamento pontual. It keeps switching off alerta que o defeito volta a ocorrer.","It switched off describes one shutdown. It keeps switching off signals that the problem keeps returning."],
+    "gapFeedbackEnglish": "After \"would it be possible\" we use \"to + verb\": \"to exchange.\" The structure presents a possibility politely, without asserting a right already confirmed."
+  },
+  "b2-argumentacao-01": {
+    "rule": ["Use although ou though para admitir um limite e manter a conclusão proporcional. Too + adjetivo + to mostra o que a condição impede. Reliable pede qualidade da evidência.","Use although or though to acknowledge a limit while keeping the conclusion proportionate. Too + adjective + to says what the condition prevents. Reliable concerns the quality of the evidence."],
+    "examples": [["Although the sample was small, it revealed a useful pattern.","Embora a amostra fosse pequena, ela revelou um padrão útil."],["The pilot was too short to test seasonal effects.","O piloto foi curto demais para testar efeitos sazonais."]],
+    "usage": ["Em um parecer, diga o que os dados sustentam e qual dúvida justifica coletar mais evidência.","In an assessment, state what the data support and which uncertainty calls for more evidence."],
+    "gapFeedbackEnglish": "Although introduces sales increased, a clause with subject and verb. The other options require a different construction."
+  },
+  "b2-argumentacao-02": {
+    "rule": ["Use may have contributed to + efeito para uma causa possível no passado. Definitely caused exige evidência forte. Occurred before põe o efeito antes da suposta causa.","Use may have contributed to + effect for a possible cause in the past. Definitely caused requires strong evidence. Occurred before places the effect before the proposed cause."],
+    "examples": [["Better lighting may have contributed to fewer accidents.","Uma iluminação melhor pode ter contribuído para a redução de acidentes."],["The drop occurred before the safety rule was introduced.","A queda ocorreu antes da adoção da regra de segurança."]],
+    "usage": ["Uma melhora após uma mudança é compatível com efeito causal, mas outros fatores podem ter mudado ao mesmo tempo.","An improvement after a change is compatible with a causal effect, but other factors may have changed at the same time."],
+    "gapFeedbackEnglish": "May have requires past participle: contributed. The modal indicates possibility without establishing causality."
+  },
+  "b2-argumentacao-03": {
+    "rule": ["Reconheça o ponto da pessoa com I see your point e apresente a objeção com but. Disagree with + afirmação contesta a ideia. Completely accept e refuse to discuss indicam atitudes mais extremas.","Acknowledge the point with I see your point and introduce the objection with but. Disagree with + claim challenges the idea. Completely accept and refuse to discuss signal stronger positions."],
+    "examples": [["I see your point, but the figures are still provisional.","Entendo seu ponto, mas os números ainda são provisórios."],["I disagree with the assumption that shipping will be free.","Discordo da suposição de que o frete será grátis."]],
+    "usage": ["Para manter espaço de negociação, identifique o que falta para decidir, como uma estimativa mais confiável.","To leave room for negotiation, identify what is missing for a decision, such as a more reliable estimate."],
+    "gapFeedbackEnglish": "Disagree with is the combination used to disagree with a statement; to and for do not complete this pattern."
+  },
+  "b2-argumentacao-04": {
+    "rule": ["Use whereas para contrastar critérios e in terms of para indicar qual critério está avaliando. Because dá a razão de uma diferença. Both indica que o mesmo vale para os dois.","Use whereas to contrast criteria and in terms of to say which criterion you are judging. Because explains a difference. Both says the same point applies to two items."],
+    "examples": [["The bus is cheaper upfront, whereas the train takes less time.","O ônibus custa menos de início, enquanto o trem leva menos tempo."],["In terms of maintenance, the manual system is simpler.","Em termos de manutenção, o sistema manual é mais simples."]],
+    "usage": ["Uma comparação ajuda quando nomeia o tipo de custo ou trabalho, como compra inicial ou manutenção.","A comparison is useful when it identifies the kind of cost or effort, such as purchase price or maintenance."],
+    "gapFeedbackEnglish": "In terms of is the expression that introduces the comparison criterion; on and at are not used in this phrase."
+  },
+  "b2-argumentacao-05": {
+    "rule": ["Use provided ou provided that para estabelecer uma condição. Em if para um futuro possível, use o presente. Regardless of indica que a condição não muda a decisão.","Use provided or provided that to set a condition. Use the present in an if-clause about a possible future. Regardless of says the condition does not change the decision."],
+    "examples": [["We can add a session provided that the budget stays the same.","Podemos incluir uma sessão, desde que o orçamento permaneça igual."],["If the client approves the draft, we’ll print it on Tuesday.","Se o cliente aprovar o rascunho, vamos imprimi-lo na terça."]],
+    "usage": ["Ao negociar prazo, declare o que precisa ficar igual. Assim as duas partes entendem o alcance do compromisso.","When negotiating a deadline, say what must stay the same so both sides understand the commitment."],
+    "gapFeedbackEnglish": "In the future condition with if we use simple present: approves. The future is in the main clause with will."
+  },
+  "b2-argumentacao-06": {
+    "rule": ["Use could be addressed by + verbo em -ing para ligar uma objeção a uma possível resposta. Um problema localizado não prova que o projeto inteiro precisa acabar.","Use could be addressed by + an -ing verb to link an objection with a possible response. A local problem does not prove the whole project must end."],
+    "examples": [["Long queues could be addressed by adding a second desk.","As filas longas poderiam ser reduzidas com um segundo balcão."],["Some users lack a printer, so we could accept digital copies.","Alguns usuários não têm impressora, então poderíamos aceitar cópias digitais."]],
+    "usage": ["Uma boa resposta reconhece quem é afetado e propõe uma medida ligada ao obstáculo concreto.","A good response identifies who is affected and proposes a measure that tackles the specific obstacle."],
+    "gapFeedbackEnglish": "By followed by a verb in -ing form indicates the way to solve the problem: by keeping. Other prepositions do not indicate this procedure."
+  },
+  "b2-autonomia-01": {
+    "rule": ["Distinga agreed to + verbo, uma ação combinada, de suggested + verbo em -ing, uma sugestão. Approved significa que houve aprovação. Before deciding indica que ainda vão decidir.","Distinguish agreed to + verb, an agreed action, from suggested + an -ing verb, a proposal. Approved means approval was given. Before deciding means the decision is still ahead."],
+    "examples": [["We agreed to compare prices before choosing a supplier.","Combinamos comparar preços antes de escolher um fornecedor."],["Rita suggested asking for two additional quotes.","Rita sugeriu pedir mais dois orçamentos."]],
+    "usage": ["Em uma ata, registrar uma etapa de revisão preserva a diferença entre compromisso de analisar e decisão final.","In meeting minutes, recording a review step preserves the difference between agreeing to examine something and making a final decision."],
+    "gapFeedbackEnglish": "Suggested accepts the -ing form when presenting a proposed action: suggested inviting."
+  },
+  "b2-autonomia-02": {
+    "rule": ["Use in other words para reformular. Mantenha o alcance de only ao lado do item que ele limita. A expressão apply to liga a regra a quem ou ao que ela cobre.","Use in other words to rephrase. Keep the scope of only next to the item it restricts. Apply to connects the rule to what or whom it covers."],
+    "examples": [["The grant applies only to first-time applicants.","A bolsa se aplica apenas a quem solicita pela primeira vez."],["In other words, repeat applicants do not qualify.","Em outras palavras, quem já se candidatou fica de fora."]],
+    "usage": ["Trocar a posição de only pode mudar quem recebe o benefício ou quando ele vale.","Moving only can change who receives a benefit or when it applies."],
+    "gapFeedbackEnglish": "Apply to indicates to whom or what a rule applies. At and by do not complete this pattern."
+  },
+  "b2-autonomia-03": {
+    "rule": ["Was supposed to + verbo mostra o que era esperado. Complain about introduz o problema. Compare arrived com will arrange para distinguir um fato concluído de uma solução futura.","Was supposed to + verb gives the expectation. Complain about introduces the problem. Compare arrived with will arrange to separate a completed event from a future solution."],
+    "examples": [["The parcel was supposed to arrive on Tuesday.","A encomenda deveria ter chegado na terça."],["I complained about the delay. The shop will send a replacement.","Reclamei do atraso. A loja vai enviar uma reposição."]],
+    "usage": ["Ao reclamar, cite a data prometida e o estado atual para mostrar exatamente o que ficou pendente.","When making a complaint, name the promised date and current status to show exactly what remains unresolved."],
+    "gapFeedbackEnglish": "About introduces the reason for the complaint. To would be used before the person or company receiving it."
+  },
+  "b2-autonomia-04": {
+    "rule": ["Use turning to + assunto para mudar de tópico numa apresentação. To sum up ou in conclusion sinaliza fechamento. Most respondents significa a maioria dos participantes.","Use turning to + topic to move to a new section in a presentation. To sum up or in conclusion signals the closing. Most respondents means a majority of those who answered."],
+    "examples": [["Turning to the budget, most costs come from transport.","Passando ao orçamento, a maior parte dos custos vem do transporte."],["To sum up, we need a longer trial.","Em resumo, precisamos de um teste mais longo."]],
+    "usage": ["Reserve o fechamento para a síntese e use uma transição onde termina o método e começam os resultados.","Save the closing for the summary and use a transition where the method ends and results begin."],
+    "gapFeedbackEnglish": "To sum up is a summary or conclusion signpost, suitable for returning to the main recommendation."
+  },
+  "b2-autonomia-05": {
+    "rule": ["Imagine um passado diferente com if + had + particípio e would have + particípio no resultado. Use if + presente e will para uma possibilidade ainda aberta.","Imagine a different past with if + had + past participle and would have + past participle in the result. Use if + present and will for a possibility still open."],
+    "examples": [["If we had left earlier, we would have caught the ferry.","Se tivéssemos saído mais cedo, teríamos pego a balsa."],["If we leave now, we’ll catch the last bus.","Se sairmos agora, pegaremos o último ônibus."]],
+    "usage": ["O condicional passado ajuda a analisar o que poderia ter mudado. Para contar o que de fato aconteceu, volte ao passado simples.","The past conditional helps analyse what could have changed. Return to the simple past for what actually happened."],
+    "gapFeedbackEnglish": "Had checked is the past perfect used in the unreal past condition. Would belongs to the result clause."
+  },
+  "b2-autonomia-06": {
+    "rule": ["Diferencie recommend + substantivo de recommend + verbo em -ing. Use before + -ing para propor o que deve ocorrer primeiro. Um trial testa a ideia antes de uma decisão permanente.","Distinguish recommend + noun from recommend + an -ing verb. Use before + -ing to propose what should happen first. A trial tests the idea before a permanent decision."],
+    "examples": [["We recommend a small pilot before changing every route.","Recomendamos um piloto pequeno antes de mudar todas as rotas."],["The team recommends counting passengers at different times.","A equipe recomenda contar os passageiros em horários diferentes."]],
+    "usage": ["Quando os efeitos ainda são incertos, diga o que medir e quando reavaliar, em vez de tratar bons sinais como prova.","When effects remain uncertain, say what to measure and when to review, so encouraging signs are not presented as proof."],
+    "gapFeedbackEnglish": "Recommend followed directly by action admits the -ing form: recommends measuring."
+  },
+  "b2-acordos-cotidianos-01": {
+    "rule": ["Proponha um teste com Let’s try… for + duração e diga quando vão reavaliar. Provided that define a condição para manter o acordo.","Propose a trial with Let’s try… for + length of time and say when you’ll review it. Provided that defines the condition for keeping the agreement."],
+    "examples": [["Let’s try quiet hours for ten days and talk on Sunday.","Vamos testar o horário de silêncio por dez dias e conversar no domingo."],["We can keep the rule provided that everyone can rest.","Podemos manter a regra, desde que todos consigam descansar."]],
+    "usage": ["Ao dividir um espaço, um teste com data de revisão abre espaço para ajustar o acordo com base na experiência.","When sharing a space, a trial with a review date leaves room to adjust an agreement based on experience."],
+    "gapFeedbackEnglish": "Provided that means 'as long as.' Despite does not introduce this conditional clause, and unless that is not the correct construction here."
+  },
+  "b2-acordos-cotidianos-02": {
+    "rule": ["Provided ou as long as apresenta a condição de uma recomendação. Supposed to be indica uma expectativa a confirmar. Step-free descreve um trajeto sem degraus.","Provided or as long as gives the condition for a recommendation. Supposed to be gives an expectation that needs checking. Step-free describes a route without steps."],
+    "examples": [["The theatre sounds good, as long as we confirm that the lift is working.","O teatro parece uma boa opção, desde que a gente confirme que o elevador funciona."],["The west entrance is supposed to be step-free.","A entrada oeste deveria ser sem degraus."]],
+    "usage": ["Uma foto ajuda a conhecer o lugar. Confirme o trajeto e a entrada específica com o local antes de fechar o roteiro.","A photo helps you recognise a place. Confirm the route and specific entrance with the venue before settling the plan."],
+    "gapFeedbackEnglish": "\"Be supposed to + verb\" conveys an expectation or received information. \"To be\" completes the structure and the second part signals that confirmation is still missing."
+  },
+  "b2-condicionais-01": {
+    "rule": ["Para um passado imaginado com efeito agora, use if + had + particípio e would + verbo base. Para um resultado no passado, use would have + particípio.","For an imagined past with an effect now, use if + had + past participle and would + base verb. For a result in the past, use would have + past participle."],
+    "examples": [["If I had gone to bed earlier, I would have more energy now.","Se eu tivesse dormido mais cedo, teria mais energia agora."],["If I had seen the sign, I would have turned left.","Se eu tivesse visto a placa, teria virado à esquerda."]],
+    "usage": ["Now sinaliza efeito atual. If + presente e will aponta para uma possibilidade futura.","Now signals a current effect. If + present and will points to a future possibility."],
+    "feedback": {"order-2":["If + presente e will expressa um plano futuro ainda possível.","If + present and will expresses a future plan that is still possible."],"order-3":["Would have booked coloca a consequência imaginada no passado.","Would have booked places the imagined result in the past."]},
+    "gapFeedbackEnglish": "Now places the result in the present: would be. The condition with had kept imagines a different past without moving the result into the past."
+  },
+  "b2-condicionais-02": {
+    "rule": ["Para imaginar uma característica atual com resultado passado, use if + passado, como if I were, e would have + particípio. If + had + particípio imagina uma condição situada no passado.","For an imagined current trait with a past result, use if + past, as in if I were, and would have + past participle. If + had + past participle imagines a condition located in the past."],
+    "examples": [["If I were more organised, I would have submitted the form yesterday.","Se eu fosse mais organizado, teria enviado o formulário ontem."],["If I had seen the reminder, I would have submitted it.","Se eu tivesse visto o lembrete, teria enviado o formulário."]],
+    "usage": ["Were descreve o traço imaginado que valeria até hoje. Yesterday situa só a consequência.","Were describes the imagined trait that would still apply today. Yesterday locates just the consequence."],
+    "feedback": {"order-2":["Would speak more often imagina um comportamento habitual, sem indicar uma ocasião passada.","Would speak more often imagines a habit without referring to a past occasion."],"order-3":["Had felt coloca a condição imaginada no passado, assim como o resultado would have spoken.","Had felt locates the imagined condition in the past, as does the result would have spoken."]},
+    "gapFeedbackEnglish": "The imaginary result is in the past: would have spoken. The condition with were describes confidence as a trait that still exists."
+  },
+  "c1-sintese-01": {
+    "rule": ["Sintetize pelo ponto compartilhado e preserve a diferença de métrica. Use both para o que vale para as duas fontes, whereas ou although para contrastar e identical apenas para uma equivalência real.","Synthesise around the shared point and preserve the difference in measurement. Use both for what applies to the two sources, whereas or although to contrast them, and identical only for a real equivalence."],
+    "examples": [["Both studies examine access, although one tracks cost and the other tracks distance.","Os dois estudos examinam o acesso, embora um acompanhe custo e o outro, distância."],["The interviews focus on satisfaction, whereas the logs track completion.","As entrevistas tratam de satisfação, enquanto os registros acompanham a conclusão."]],
+    "usage": ["Antes de tratar duas conclusões como concordantes ou contraditórias, confira se elas respondem à mesma pergunta.","Before calling two conclusions consistent or contradictory, check that they answer the same question."],
+    "gapFeedbackEnglish": "Whereas contrasts two complete clauses. Despite and because of would need noun complements in this position."
+  },
+  "c1-sintese-02": {
+    "rule": ["Use appears to reflect para apresentar a leitura mais provável. Rule out significa excluir uma possibilidade. Conclusively só funciona quando a evidência permite uma conclusão firme.","Use appears to reflect for the most likely reading. Rule out means to exclude a possibility. Conclusively is only appropriate if the evidence supports a firm conclusion."],
+    "examples": [["The rise appears to reflect a new reporting system.","O aumento parece refletir um novo sistema de registro."],["We cannot rule out a genuine increase in demand.","Não podemos descartar um aumento real na demanda."]],
+    "usage": ["Se uma métrica muda após uma alteração de registro, compare com uma fonte independente antes de atribuir causa.","If a measure changes after a reporting change, check an independent source before attributing a cause."],
+    "gapFeedbackEnglish": "Rule out means to discard a possibility. The negative keeps the possibility open, without stating it is likely."
+  },
+  "c1-sintese-03": {
+    "rule": ["Use this + um substantivo que nomeie a ideia anterior. Discrepancy retoma números que não batem. Distinction retoma a separação entre categorias. Before marca o que veio primeiro.","Use this + a noun that labels the preceding idea. Discrepancy refers back to figures that do not match. Distinction refers to a separation between categories. Before identifies which happened first."],
+    "examples": [["The two counts differ. This discrepancy calls for a closer look.","As duas contagens divergem. Essa discrepância pede uma análise mais cuidadosa."],["Tickets and people are counted separately. This distinction matters.","Ingressos e pessoas são contados separadamente. Essa distinção importa."]],
+    "usage": ["Nomear o vínculo com a frase anterior costuma orientar melhor o leitor do que acumular conectores.","Naming the link to the previous sentence often guides the reader better than piling up connectors."],
+    "gapFeedbackEnglish": "After this, the sentence requires the noun distinction. Distinct is an adjective and distinctly is an adverb."
+  },
+  "c1-sintese-04": {
+    "rule": ["Em paráfrase, preserve a fonte, o grau de certeza e o grupo a que o resultado se aplica. Caution indica alerta. May not apply to deixa a validade em aberto.","In a paraphrase, preserve the source, the degree of certainty, and the group the finding applies to. Caution signals a warning. May not apply to leaves validity open."],
+    "examples": [["The researchers caution that the pattern may not extend to rural schools.","Os pesquisadores alertam que o padrão talvez não se estenda às escolas rurais."],["The study covered cities only. Its findings may not apply elsewhere.","O estudo abrangeu só cidades. Os resultados talvez não se apliquem em outros lugares."]],
+    "usage": ["Trocar caution por guarantee muda a posição do autor. Preserve a ressalva mesmo ao encurtar a frase.","Replacing caution with guarantee changes the author’s position. Keep the qualification when shortening the sentence."],
+    "gapFeedbackEnglish": "After may we use the base form apply. The sentence preserves uncertainty about the transfer of results."
+  },
+  "c1-sintese-05": {
+    "rule": ["Um contraexemplo pode exigir reduzir o alcance de uma afirmação. Use needs to be narrowed para indicar essa revisão. Universal e every estendem a afirmação a todos os casos.","A counterexample may require narrowing a claim. Use needs to be narrowed to signal that revision. Universal and every extend the claim to all cases."],
+    "examples": [["The tool worked in quiet rooms but failed in noisy ones. We should limit the claim to quiet rooms.","A ferramenta funcionou em salas silenciosas, mas falhou nas barulhentas. Devemos limitar a afirmação a salas silenciosas."],["The evidence suggests the definition needs to be more specific.","A evidência sugere que a definição precisa ser mais específica."]],
+    "usage": ["Identifique a condição em que o efeito se sustenta. Uma exceção não apaga automaticamente o que funcionou.","Identify the condition under which the effect holds. One exception does not automatically erase what worked."],
+    "gapFeedbackEnglish": "Claim is singular, so it needs no simple present. The expression needs to be narrowed indicates a need for delimitation."
+  },
+  "c1-sintese-06": {
+    "rule": ["On balance indica uma posição após pesar evidências. Proponha implantação em fases quando houver incerteza. Use allow + objeto + to be + particípio para indicar o que poderá ser avaliado.","On balance gives a position after weighing evidence. Propose a phased introduction when uncertainty remains. Use allow + object + to be + past participle to say what could be evaluated."],
+    "examples": [["On balance, we should test the rule in two offices first.","Considerando os prós e contras, deveríamos testar a regra primeiro em dois escritórios."],["The pilot would allow response times to be measured.","O piloto permitiria medir os tempos de resposta."]],
+    "usage": ["Em um parecer, um teste em fases permite avaliar os efeitos antes de assumir um compromisso maior.","In an assessment, a phased trial lets you evaluate effects before making a larger commitment."],
+    "gapFeedbackEnglish": "Allow + object + to be + past participle forms the passive construction: allow the policy to be evaluated."
+  },
+  "c1-interacao-01": {
+    "rule": ["Adapte a formalidade sem perder a ação nem o prazo do pedido. Use would appreciate + verbo em -ing e by + data-limite. Received no passado descreve algo recebido.","Adjust formality while keeping the requested action and deadline. Use would appreciate + an -ing verb and by + deadline. Received in the past describes something already received."],
+    "examples": [["We would appreciate receiving the agenda by Tuesday.","Agradeceríamos se nos enviassem a pauta até terça-feira."],["Thanks for sending yesterday’s notes.","Agradeço pelo envio das anotações de ontem."]],
+    "usage": ["Com um parceiro novo, um pedido cordial com prazo explícito evita a vagueza de whenever.","With a new partner, a courteous request with a clear deadline avoids the vagueness of whenever."],
+    "gapFeedbackEnglish": "Appreciate takes a noun object or gerund: receiving. The infinitive with to is not the standard used here."
+  },
+  "c1-interacao-02": {
+    "rule": ["Reformule posições diferentes como necessidades concretas e procure uma necessidade em comum. Em What both teams need is…, is introduz a solução posta em foco.","Reframe different positions as concrete needs and look for a shared need. In What both teams need is…, is introduces the solution in focus."],
+    "examples": [["One team needs more time, and the other needs a clear handover. Both need a shared calendar.","Uma equipe precisa de mais tempo, e a outra, de uma transição clara. Ambas precisam de um calendário comum."],["What both groups need is a named contact.","O que os dois grupos precisam é de uma pessoa de contato definida."]],
+    "usage": ["Dizer o que os dois lados precisam abre espaço para negociar um procedimento sem assumir que já concordam sobre tudo.","Naming what both sides need opens a way to negotiate a procedure without assuming they already agree on everything."],
+    "gapFeedbackEnglish": "The clause what both teams need functions as a singular unit in this construction, followed by is."
+  },
+  "c1-interacao-03": {
+    "rule": ["Is there any chance we could…? geralmente suaviza um pedido de ação. Responda à ação sugerida. Conditional on liga um plano a uma condição ainda pendente.","Is there any chance we could…? usually softens a request for action. Respond to the suggested action. Conditional on ties a plan to an unresolved condition."],
+    "examples": [["Is there any chance we could move the call? Of course. What time would suit you?","Será que poderíamos mudar a chamada? Claro. Que horas seriam boas para você?"],["The date is conditional on the venue’s approval.","A data depende da aprovação do local."]],
+    "usage": ["Num pedido indireto, a resposta útil trata do que precisa ser feito ou pede um detalhe para começar.","For an indirect request, a useful reply addresses the action or asks for a detail needed to get started."],
+    "gapFeedbackEnglish": "Conditional on expresses dependence on a condition. At and by do not form this combination."
+  },
+  "c1-interacao-04": {
+    "rule": ["Ao abrir com Only after + evento, inverta auxiliar e sujeito na oração principal. Com did, use o verbo principal na forma base. Before e after mudam a sequência dos fatos.","When Only after + event comes first, invert the auxiliary and subject in the main clause. With did, use the base form of the main verb. Before and after change the sequence of events."],
+    "examples": [["Only after the second call did I realise my mistake.","Só depois da segunda ligação percebi meu erro."],["After the second call, I realised what I had missed.","Depois da segunda ligação, percebi o que tinha deixado passar."]],
+    "usage": ["A inversão enfatiza o momento decisivo. Uma oração com After sem only pode manter a ordem normal.","The inversion emphasizes the decisive moment. A clause with After but no only can keep normal word order."],
+    "gapFeedbackEnglish": "The inversion with only after uses did before the subject and base verb notice; had would require noticed."
+  },
+  "c1-interacao-05": {
+    "rule": ["Use distinguish between A and B ou distinguish A from B para separar conceitos. Initial estimate é provisório, e approved budget já passou por aprovação.","Use distinguish between A and B or distinguish A from B to separate concepts. An initial estimate is provisional. An approved budget has been authorised."],
+    "examples": [["Let me distinguish between a quote and an invoice.","Deixe-me diferenciar um orçamento de uma fatura."],["A quote estimates the cost. An invoice gives the amount billed.","Um orçamento estima o custo. Uma fatura indica o valor cobrado."]],
+    "usage": ["Em uma pergunta difícil, responder o que cada valor representa esclarece mais que apenas repetir os números.","When answering a difficult question, explaining what each amount represents clarifies more than repeating the numbers."],
+    "gapFeedbackEnglish": "Distinguish between A and B presents the difference between the two named elements."
+  },
+  "c1-interacao-06": {
+    "rule": ["Use subject to + condição para registrar que um acordo depende dela. Successful review implica aprovação. Unconditional indicaria que essa condição não pode mudar o compromisso.","Use subject to + condition to record that an agreement depends on it. Successful review implies that it must pass. Unconditional would mean the condition cannot change the commitment."],
+    "examples": [["The offer is subject to a safety inspection.","A oferta está condicionada a uma inspeção de segurança."],["We agreed to open the centre only if the inspection passes.","Concordamos em abrir o centro só se ele passar na inspeção."]],
+    "usage": ["Num registro formal, preserve a condição e explique o que acontece se ela não for cumprida.","In a formal record, keep the condition and explain what happens if it is not met."],
+    "gapFeedbackEnglish": "Subject to is the phrase that expresses conditioning; the agreement depends on the cited evaluation."
+  },
+  "c1-evidencias-01": {
+    "rule": ["Diferencie relevância para o contexto estudado de validade para outros. Use but ou although para explicar o limite de uma amostra sem descartar toda a evidência.","Distinguish relevance to the setting studied from validity elsewhere. Use but or although to state a sample limit without dismissing all the evidence."],
+    "examples": [["The interviews are useful, although they covered only one rural community.","As entrevistas são úteis, embora tenham abrangido só uma comunidade rural."],["The result may not generalise to larger towns.","O resultado talvez não se aplique a cidades maiores."]],
+    "usage": ["Antes de extrapolar, confira quem entrou na amostra. O estudo ainda pode informar decisões sobre o grupo que observou.","Before extrapolating, check who was sampled. The study may still inform decisions about the group it observed."],
+    "gapFeedbackEnglish": "Although introduces the correct concession: the findings inform, despite not allowing the intended generalization."
+  },
+  "c1-evidencias-02": {
+    "rule": ["Use suggest para uma conclusão provisória e consistent with para um padrão compatível com uma hipótese. Temporary e permanent delimitam por quanto tempo a mudança dura.","Use suggest for a provisional conclusion and consistent with for a pattern that fits a hypothesis. Temporary and permanent specify how long a change lasts."],
+    "examples": [["The data suggest a short-term rise in attendance.","Os dados sugerem um aumento temporário na frequência."],["The rise is consistent with the new timetable helping some students.","O aumento é compatível com a hipótese de o novo horário ter ajudado alguns alunos."]],
+    "usage": ["Uma mudança durante um período curto não sustenta por si só uma afirmação permanente.","A change during a short period does not by itself support a permanent claim."],
+    "gapFeedbackEnglish": "Consistent with presents an explanation compatible with the data without declaring it as definitively proven cause."
+  },
+  "c1-evidencias-03": {
+    "rule": ["Compare a margem de incerteza com a diferença que você quer interpretar. Use adjective + enough + to para dizer qual tarefa a precisão permite.","Compare the margin of uncertainty with the difference you want to interpret. Use adjective + enough + to to state what task the precision makes possible."],
+    "examples": [["The estimate is accurate enough to plan staffing.","A estimativa é precisa o suficiente para planejar a equipe."],["The uncertainty is larger than the gap between the two branches.","A incerteza é maior que a diferença entre as duas filiais."]],
+    "usage": ["Separe a utilidade para planejar da precisão necessária para ordenar opções quase iguais.","Separate usefulness for planning from the precision needed to rank almost identical options."],
+    "gapFeedbackEnglish": "Enough to + verb expresses sufficiency for an action: narrow enough to support, without promising precision for other uses."
+  },
+  "c1-evidencias-04": {
+    "rule": ["Apresente a variação relativa junto com a contagem absoluta. Doubled significa que algo passou a valer o dobro. Concentrated at indica onde os casos se concentraram.","Give the relative change alongside the absolute count. Doubled means something became twice as large. Concentrated at identifies where cases were clustered."],
+    "examples": [["Reports rose from three to six. The number doubled, with three extra reports.","Os relatos passaram de três para seis. O número dobrou, com três relatos a mais."],["Most reports were concentrated at one crossing.","A maioria dos relatos se concentrou em um cruzamento."]],
+    "usage": ["Mantenha clara a base de comparação. Um aumento percentual grande pode corresponder a poucos casos.","Make the basis for comparison clear. A large percentage increase can correspond to a small number of cases."],
+    "gapFeedbackEnglish": "Concentrated at locates the concentration at the two intersections; the other prepositions do not express this spatial relationship."
+  },
+  "c1-evidencias-05": {
+    "rule": ["Ao corrigir um boato, comece pelo que a fonte confirma. Delayed ou rescheduled indica mudança de horário. Cancelled indica cancelamento. Carry on quer dizer continuar.","When correcting a rumour, start with what the source confirms. Delayed or rescheduled signals a change of time. Cancelled signals cancellation. Carry on means continue."],
+    "examples": [["The verified update says the session will start later.","A atualização verificada diz que a sessão começará mais tarde."],["The evening service will carry on as usual.","O serviço noturno continuará normalmente."]],
+    "usage": ["Dê o fato confirmado e a fonte. Isso corrige a dúvida sem repetir um boato em destaque.","Give the confirmed fact and its source. That resolves the doubt without foregrounding a rumour."],
+    "gapFeedbackEnglish": "Carry on means to continue. Carry out would mean to perform a task; carry over would indicate transfer to another period."
+  },
+  "c1-evidencias-06": {
+    "rule": ["Proponha um piloto limitado quando a evidência é promissora. Provided that estabelece a condição de avançar. Regardless of indicaria continuar mesmo se ela mudar.","Propose a limited pilot when the evidence is promising. Provided that establishes the condition for proceeding. Regardless of would mean continuing even if it changes."],
+    "examples": [["A short pilot is justified, provided that an external team measures the impact.","Um piloto curto se justifica, desde que uma equipe externa meça o impacto."],["Any expansion depends on the results of that review.","Qualquer expansão depende dos resultados da avaliação."]],
+    "usage": ["Num briefing, diga quem avalia o piloto e quais resultados podem justificar a ampliação.","In a briefing, say who evaluates the pilot and what results could justify expansion."],
+    "gapFeedbackEnglish": "Provided that introduces an explicit condition for the recommendation: moving forward depends on independent evaluation of the results."
+  },
+  "c1-intencoes-e-impacto-01": {
+    "rule": ["Para testar um pedido implícito, use If you’re asking me to… e explique o limite concreto. I was wondering whether… introduz um pedido indireto.","To check an implied request, use If you’re asking me to… and state the practical limit. I was wondering whether… introduces an indirect request."],
+    "examples": [["If you’re asking me to take over, we’ll need to move the meeting.","Se você está me pedindo para assumir, vamos precisar mudar a reunião."],["I was wondering whether you could proofread the announcement.","Gostaria de saber se você poderia revisar o anúncio."]],
+    "usage": ["Ao responder a uma sugestão implícita, confirme o que foi entendido e deixe espaço para a pessoa corrigir a interpretação.","When replying to an indirect suggestion, confirm what you understood and allow the person to correct your interpretation."],
+    "gapFeedbackEnglish": "Whether introduces the indirect question about the possibility of help. Unless would introduce a negative condition; despite does not take that clause without another structure."
+  },
+  "c1-intencoes-e-impacto-02": {
+    "rule": ["Transforme feedback vago numa mudança testável. Use Would it help if I…? para sugerir a revisão. When identifica o trecho em que surgiu a dificuldade. Caveat é uma ressalva.","Turn vague feedback into a change someone can assess. Use Would it help if I…? to suggest the revision. When identifies the point where the difficulty arose. A caveat is a qualification."],
+    "examples": [["Would it help if I stated the result before the method?","Ajudaria se eu apresentasse o resultado antes do método?"],["I lost track when the examples changed.","Perdi o fio da explicação quando os exemplos mudaram."]],
+    "usage": ["Leading with the finding significa começar pelo resultado. A ressalva pode vir em seguida e manter a precisão.","Leading with the finding means starting with the result. A qualification can follow while preserving accuracy."],
+    "gapFeedbackEnglish": "When identifies the moment of difficulty. Whereas would indicate contrast between ideas, and despite would need a noun complement or different construction."
+  },
+  "c2-nuance-01": {
+    "rule": ["Uma concessão reconhece um ponto. Endorse indica apoio. Use concedes X while challenging Y para aceitar uma parte e contestar outra. Entail significa implicar como consequência.","A concession acknowledges a point. Endorse signals support. Use concedes X while challenging Y to accept one point and question another. Entail means follow as a consequence."],
+    "examples": [["The writer concedes that the plan saves time while questioning its impact on access.","A autora admite que o plano economiza tempo, mas questiona seu efeito no acesso."]],
+    "usage": ["Ao parafrasear, separe o que a autora concede da conclusão que ela ainda questiona.","In a paraphrase, separate the author’s concession from the conclusion she still challenges."],
+    "gapFeedbackEnglish": "Concedes expresses limited recognition of a point. Retracts would withdraw the statement; conceals would indicate hiding, absent in the text."
+  },
+  "c2-nuance-02": {
+    "rule": ["Interprete ironia pelo contraste entre a frase e os fatos. Undercut significa enfraquecer uma leitura. Consistent with indica que a leitura e os fatos combinam.","Interpret irony through the contrast between a phrase and the facts. Undercut means to weaken a reading. Consistent with means the reading and the facts fit together."],
+    "examples": [["After the printer jammed for the fifth time, Ren said, “What an efficient machine.”","Depois que a impressora travou pela quinta vez, Ren disse: “Que máquina eficiente.”"],["The repeated breakdowns undercut the literal praise.","As panes repetidas enfraquecem a leitura literal do elogio."]],
+    "usage": ["Identifique o alvo da ironia. Um relato pode criticar o processo e ainda elogiar quem prestou ajuda.","Identify the target of the irony. A review can criticise the process while still praising the person who helped."],
+    "gapFeedbackEnglish": "Undercut means to weaken or contradict the effect of the literal compliment. Corroborate would confirm that compliment; duplicate does not describe the relationship."
+  },
+  "c2-nuance-03": {
+    "rule": ["Um pressuposto é algo que a pergunta trata como dado. Uma pergunta com why pode pressupor o fato que pede para explicar. Contingent descreve um desfecho que depende de condições.","A presupposition is something the question takes for granted. A why-question can assume that the event it asks about occurred. Contingent describes an outcome that depends on conditions."],
+    "examples": [["Why did the service decline? This assumes there was a decline.","Por que o serviço piorou? A pergunta pressupõe que houve piora."],["Did the service decline? This leaves the answer open.","O serviço piorou? A pergunta deixa a resposta em aberto."]],
+    "usage": ["Ao responder, confira se a fonte sustenta o fato pressuposto. Caso contrário, peça uma formulação que deixe a questão aberta.","When replying, check whether the evidence supports the assumed fact. If it does not, ask for wording that leaves the question open."],
+    "gapFeedbackEnglish": "Contingent indicates something dependent on conditions. Foregone and settled would reinforce certainty, contradicting the central criticism."
+  },
+  "c2-nuance-04": {
+    "rule": ["Not all indica que pelo menos uma exceção existe. None indica que nenhuma pessoa satisfaz o verbo. Entailed descreve o que segue obrigatoriamente da afirmação.","Not all means at least one exception exists. None means nobody satisfies the verb. Entailed describes what necessarily follows from the statement."],
+    "examples": [["Not all tickets were sold. Some were still available.","Nem todos os ingressos foram vendidos. Alguns ainda estavam disponíveis."],["None of the tickets were sold.","Nenhum ingresso foi vendido."]],
+    "usage": ["Ao resumir um relatório, conserve o alcance da negação. A quantidade exata pode permanecer desconhecida.","In a report summary, keep the scope of the negation. The exact number may remain unknown."],
+    "feedback": {"order-2":["No applicants indica que ninguém foi excluído. É uma leitura mais forte do que not all.","No applicants means nobody was excluded. It is stronger than not all."],"order-3":["All applicants estende a exclusão a todo o grupo. Because introduz o motivo apresentado na frase.","All applicants extends the exclusion to the whole group. Because introduces the stated reason."]},
+    "gapFeedbackEnglish": "Entailed refers to a conclusion that logically follows from the statement. Not entailed does not necessarily mean it is refuted."
+  },
+  "c2-nuance-05": {
+    "rule": ["Uma metáfora destaca certos aspectos. Foreground põe algo em primeiro plano. Obscure ou sideline indica o que recebe menos atenção. Pode influenciar o foco de quem lê.","A metaphor highlights some aspects. Foreground brings something forward. Obscure or sideline indicates what gets less attention. It can shape what readers focus on."],
+    "examples": [["Calling the course a race foregrounds speed and hides the need to revisit material.","Chamar o curso de corrida destaca a velocidade e esconde a necessidade de revisitar o conteúdo."]],
+    "usage": ["Trate a imagem como enquadramento. Confira quais critérios ficam salientes e quais ainda precisam de evidência.","Treat the image as a framing device. Check which criteria stand out and which still need evidence."],
+    "gapFeedbackEnglish": "Foregrounds means to make salient. The metaphor emphasizes linearity, without disproving or interrupting the trajectory."
+  },
+  "c2-nuance-06": {
+    "rule": ["Quando um trecho admite mais de uma leitura, confira o alcance da ressalva. A phrase like at least among… limita quem uma afirmação ampla inclui. Supports significa que algo favorece uma leitura.","When a passage allows more than one reading, check the scope of its qualification. A phrase like at least among… restricts whom a broad claim includes. Supports means evidence favours a reading."],
+    "examples": [["The change helped everyone, at least on the morning shift.","A mudança ajudou todo mundo, pelo menos no turno da manhã."],["The final qualification supports reading everyone as belonging to one shift.","A ressalva final sustenta a leitura de que todo mundo se refere a um turno."]],
+    "usage": ["Observe expressões como among, within ou at least. Elas podem limitar o grupo mesmo no fim da frase.","Look for expressions like among, within, or at least. They can narrow the group even late in the sentence."],
+    "gapFeedbackEnglish": "Supports describes the basis offered by the ending. The other options would imply eliminating or preventing the distinction."
+  },
+  "c2-producao-01": {
+    "rule": ["Ao encurtar, tire palavras repetidas e preserve o alcance, as condições e o grau de certeza. Integral to indica uma parte indispensável para manter o sentido.","When shortening, remove repeated language and preserve the scope, conditions, and degree of certainty. Integral to identifies something essential to the meaning."],
+    "examples": [["The new timetable may help evening students, though evidence is limited.","O novo horário pode ajudar alunos do turno da noite, embora as evidências sejam limitadas."],["The deadline is integral to the agreement.","O prazo é parte essencial do acordo."]],
+    "usage": ["Compare antes e depois. Uma versão é mais precisa quando economiza palavras e mantém intacta a ressalva relevante.","Compare the two versions. An edit is more precise when it saves words and keeps the relevant qualification intact."],
+    "gapFeedbackEnglish": "Integral indicates an essential element to the meaning. Incidental and redundant would suggest the condition is secondary or dispensable."
+  },
+  "c2-producao-02": {
+    "rule": ["Simplifique o vocabulário sem perder a relação entre as ideias. Retains significa que a nova versão conserva algo. Need not imply indica que uma consequência não é necessária.","Simplify the vocabulary while keeping the relationship between ideas. Retains means the new version preserves something. Need not imply says an outcome is not required."],
+    "examples": [["The two patterns occur together. The study cannot tell us whether one causes the other.","Os dois padrões ocorrem juntos. O estudo não permite dizer se um causa o outro."]],
+    "usage": ["Para um público amplo, descreva o que o estudo observou e onde a evidência ainda é incerta.","For a broad audience, describe what the study observed and where the evidence is still uncertain."],
+    "gapFeedbackEnglish": "Retains means to preserve. Overrules or settles would suggest resolving or dismissing uncertainty, which the text avoids."
+  },
+  "c2-producao-03": {
+    "rule": ["Mantenha a atribuição ao recontar uma opinião. Attribute X to Y diz de quem veio X. Allege indica uma alegação. Impute atribui a alguém algo que essa pessoa pode não ter dito ou feito.","Keep attribution when reporting a view. Attribute X to Y says who X came from. Allege marks a claim. Impute assigns someone something they may not have said or done."],
+    "examples": [["The report attributes the criticism to the tenants and leaves it unverified.","O relatório atribui a crítica aos moradores e não a apresenta como verificada."],["The headline imputes motives the interview never establishes.","A manchete atribui intenções que a entrevista nunca comprova."]],
+    "usage": ["Ao fazer um resumo, mantenha visível quem fez a afirmação e o que foi confirmado de forma independente.","In a summary, keep visible who made the claim and what was independently confirmed."],
+    "feedback": {"order-2":["Independently verified fact trata a alegação como comprovada por verificação externa.","Independently verified fact presents the allegation as confirmed by an independent check."],"order-3":["Denies that introduz o que o relatório afirma que não aconteceu.","Denies that introduces what the report says did not happen."]},
+    "gapFeedbackEnglish": "Imputes means to attribute something to someone. Verifies would confirm, and retracts would withdraw a previous attribution."
+  },
+  "c2-producao-04": {
+    "rule": ["Engage with an objection é enfrentar o conteúdo da crítica. Well founded indica que a crítica tem fundamento. Settle the question seria resolver a decisão por completo.","Engage with an objection means address the substance of the criticism. Well founded means the objection has a sound basis. Settle the question means resolve the decision fully."],
+    "examples": [["The access concern is well founded. We still need to compare the alternatives.","A preocupação com o acesso tem fundamento. Ainda precisamos comparar as alternativas."],["The reply engages with the objection by offering a step-free route.","A resposta trata da objeção ao oferecer um caminho sem degraus."]],
+    "usage": ["Dê à objeção sua versão mais forte e avalie o que ela muda na comparação.","Give the objection its strongest form and assess what it changes in the comparison."],
+    "gapFeedbackEnglish": "Engage with means to seriously confront the content. Dispense with means to do without; coincide with means to match."
+  },
+  "c2-producao-05": {
+    "rule": ["A escolha de palavra pode acrescentar julgamento ao dado. Merely restringe a leitura de adequate. Dismissive indica um tom que minimiza algo.","Word choice can add a judgment to a fact. Merely restricts the reading of adequate. Dismissive describes a tone that belittles something."],
+    "examples": [["Attendance rose by five percent. Calling it a mere five percent makes the rise sound small.","A frequência subiu cinco por cento. Chamar o aumento de meros cinco por cento o faz parecer pequeno."],["That description sounds dismissive of the effort involved.","Essa descrição soa como se desmerecesse o esforço envolvido."]],
+    "usage": ["Ao editar uma descrição, separe o número do julgamento e veja se o contexto justifica o tom.","When editing a description, separate the figure from the judgement and check whether the context justifies the tone."],
+    "gapFeedbackEnglish": "Dismissive describes the depreciative effect of the expression. The other adjectives do not represent the implicit criticized attitude."
+  },
+  "c2-producao-06": {
+    "rule": ["Uma recomendação defensável explicita a melhor decisão atual e a incerteza que ainda importa. Revisable indica que pode ser revista à luz de novas evidências.","A defensible recommendation explains the best current decision and the remaining uncertainty that matters. Revisable means it can change in light of new evidence."],
+    "examples": [["A small trial is defensible if access is monitored.","Um teste pequeno é defensável se o acesso for monitorado."],["The recommendation remains revisable as new figures become available.","A recomendação pode ser revisada conforme surjam novos dados."]],
+    "usage": ["Em uma defesa oral, nomeie o resultado que faria você mudar de posição.","In an oral defence, name the result that would make you change your position."],
+    "gapFeedbackEnglish": "Revisable keeps the possibility of adjustment with new data. The other options would eliminate precisely the necessary openness."
+  },
+  "c2-estilo-cultura-01": {
+    "rule": ["Um eco intertextual reaproveita uma frase conhecida. Compare a expectativa que ela desperta com o que o texto mostra. Cast X as Y significa enquadrar X como Y.","An intertextual echo reuses familiar wording. Compare the expectation it creates with what the text shows. Cast X as Y means to frame X as Y."],
+    "examples": [["“A new beginning,” says the headline, above a story about the same old queues.","“Um novo começo”, diz a manchete, acima de uma matéria sobre as mesmas filas de sempre."],["The headline casts the promise as an empty gesture.","A manchete apresenta a promessa como um gesto vazio."]],
+    "usage": ["Use o efeito no texto como indício. O eco pode expor um contraste sem revelar a posição pessoal de quem escreveu.","Use the effect in the text as evidence. The echo can expose a contrast without revealing the writer’s personal position."],
+    "gapFeedbackEnglish": "Cast something as frames or presents something in a certain way; here, aspiration becomes read as an issue of economic access."
+  },
+  "c2-estilo-cultura-02": {
+    "rule": ["Atribua a avaliação à voz que a enuncia. Uma citação pode reproduzir certeza alheia. At odds with indica conflito entre a expectativa citada e o que o texto mostra.","Attribute an assessment to the voice expressing it. A quotation can reproduce someone else’s certainty. At odds with signals tension between the quoted expectation and what the text shows."],
+    "examples": [["The manager called the project inevitable. The final scene leaves it unfinished.","A gerente chamou o projeto de inevitável. A cena final o deixa inconcluso."],["The ending is at odds with the manager’s prediction.","O desfecho entra em conflito com a previsão da gerente."]],
+    "usage": ["Ao interpretar, separe voz citada, narrador e autor. A justaposição entre vozes pode fazer parte do efeito.","When interpreting, separate the quoted voice, narrator, and author. The juxtaposition of voices can be part of the effect."],
+    "gapFeedbackEnglish": "At odds with expresses incompatibility or tension. The observed queue contrasts with the forecast of acceptance without resistance."
+  },
+  "c2-estilo-cultura-03": {
+    "rule": ["Ao traduzir humor, preserve o alvo e o efeito para o público. Opt for significa escolher. Uma expressão literal pode deslocar a crítica de um processo para uma pessoa.","When translating humour, preserve its target and effect for the audience. Opt for means choose. A literal phrase can shift criticism from a process to a person."],
+    "examples": [["The translator opted for “That went smoothly” just as the system failed again.","A tradutora escolheu “Foi tudo muito tranquilo” justo quando o sistema falhou de novo."],["The joke targets the form, rather than the person using it.","A piada critica o formulário, sem atacar a pessoa que o usa."]],
+    "usage": ["Confira quem vira o alvo depois da tradução. Um efeito equivalente pode pedir outra frase no idioma de chegada.","Check who becomes the target after translation. An equivalent effect may call for different wording in the target language."],
+    "gapFeedbackEnglish": "Opt for means to choose among alternatives. Opt to would require a verb; opt with does not form the correct idiomatic combination."
+  },
+  "c2-estilo-cultura-04": {
+    "rule": ["Compare quem aparece como agente, quem recebe o benefício e o que vira destaque. Salient significa saliente ou fácil de notar. Dois enquadramentos podem descrever a mesma transação.","Compare who appears as the agent, who benefits, and what is foregrounded. Salient means prominent or easy to notice. Two frames can describe the same transaction."],
+    "examples": [["“The council bailed out the club” and “The club secured council funding” describe the same payment.","“A prefeitura socorreu o clube” e “O clube conseguiu recursos da prefeitura” descrevem o mesmo pagamento."],["The first version makes the council’s intervention more salient.","A primeira versão destaca mais a intervenção da prefeitura."]],
+    "usage": ["Compare os verbos e o sujeito da frase. Eles mudam a ênfase sem necessariamente mudar os fatos.","Compare the verbs and the grammatical subject. They can shift the emphasis without necessarily changing the facts."],
+    "gapFeedbackEnglish": "Salient means noticeable or prominent in discourse. Solvent refers to financial capacity; literal does not describe informational visibility."
+  },
+  "c2-estilo-cultura-05": {
+    "rule": ["Use estruturas paralelas para mostrar passos equivalentes. Coloque a consequência na posição que pede mais ênfase, muitas vezes no fim. Bring to the fore significa pôr em destaque.","Use parallel structures to show equivalent steps. Put the consequence where it deserves emphasis, often at the end. Bring to the fore means highlight."],
+    "examples": [["First gather the records, then check the dates, and finally publish the correction.","Primeiro reúna os registros, depois confira as datas e por fim publique a correção."],["The new ending brings the cost to the fore.","O novo final dá destaque ao custo."]],
+    "usage": ["Ritmo e paralelismo facilitam seguir o argumento. A exatidão factual ainda depende da evidência.","Rhythm and parallelism make an argument easier to follow. Factual accuracy still depends on the evidence."],
+    "gapFeedbackEnglish": "Bring to the fore means to highlight. The final position makes the consequence the point of greatest informational and rhythmic weight."
+  },
+  "c2-estilo-cultura-06": {
+    "rule": ["Compare objetivo e estratégia em separado. Textos podem ter o mesmo propósito e persuadir por meios diferentes. Bring into conversation significa colocar textos em diálogo para comparar suas escolhas.","Compare aim and strategy separately. Texts can share a purpose and persuade in different ways. Bring into conversation means put texts in dialogue to compare their choices."],
+    "examples": [["Both letters seek a new bus route. One stresses fairness, while the other stresses savings.","As duas cartas pedem uma nova linha de ônibus. Uma enfatiza justiça, e a outra, economia."]],
+    "usage": ["Em uma defesa oral, cite uma escolha de cada texto e explique como cada uma serve ao objetivo comum.","In an oral defence, cite a choice from each text and explain how each serves the shared goal."],
+    "gapFeedbackEnglish": "Bring into conversation means to relate texts analytically; the expression allows comparative dialogue without requiring equivalence."
+  },
+  "c2-significado-em-disputa-01": {
+    "rule": ["Identifique o que a pergunta trata como dado e confronte com a fonte. Use whether para apresentar algo como questão aberta. Precisely what’s disputed destaca o ponto em disputa.","Identify what the question treats as given and check it against the source. Use whether to present something as open. Precisely what’s disputed highlights the point under dispute."],
+    "examples": [["“Why did you cancel the event?” assumes it was cancelled. The notice only announces a delay.","“Por que você cancelou o evento?” pressupõe cancelamento. O aviso só anuncia um atraso."],["The issue is whether the new date had been agreed at all.","A questão é se a nova data chegou a ser combinada."]],
+    "usage": ["Ao contestar uma premissa, cite o registro e diga qual pergunta ele permite fazer.","When challenging a premise, cite the record and say what question it allows you to ask."],
+    "gapFeedbackEnglish": "Whether introduces the alternative under discussion: consultation happened or not. The following contrast shifts analysis from formal existence to actual influence."
+  },
+  "c2-significado-em-disputa-02": {
+    "rule": ["Para reparar uma ironia, diga qual era o alvo e reapresente a crítica em termos diretos. Came across as indica como a fala foi percebida. I meant to explica sua intenção.","To repair irony, name the target and restate the criticism plainly. Came across as tells how the remark was perceived. I meant to explains your intention."],
+    "examples": [["That came across as criticism of the staff. I meant to criticise the booking process.","Isso soou como crítica à equipe. Eu queria criticar o processo de reserva."],["I was being ironic when I called the queue a success.","Fui irônico ao chamar a fila de um sucesso."]],
+    "usage": ["O efeito da ironia depende de contexto e entonação. Uma reformulação curta ajuda a reparar o sentido quando a pista se perde.","The effect of irony depends on context and tone. A short rephrasing helps restore the intended meaning when a cue is missed."],
+    "gapFeedbackEnglish": "\"Come across as\" describes the impression produced. \"Come up\" and \"come out\" have other uses but do not complete this pattern with the meaning of sounding like a criticism."
+  }
+}

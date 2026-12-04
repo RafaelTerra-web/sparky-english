@@ -3,5 +3,6 @@ import { createOfflinePack } from '../src/lib/offline-pack.ts';
 
 const destination = new URL('../public/offline/', import.meta.url);
 mkdirSync(destination, { recursive: true });
-writeFileSync(new URL('practice.json', destination), JSON.stringify(createOfflinePack()) + '\n');
-console.log('Offline pack: 12 public practice lessons, A1–C2.');
+const pack = createOfflinePack();
+writeFileSync(new URL('practice.json', destination), JSON.stringify(pack) + '\n');
+console.log(`Offline pack: ${pack.lessons.length} public practice lessons, A1–C2.`);

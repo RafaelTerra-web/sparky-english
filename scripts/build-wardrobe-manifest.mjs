@@ -39,6 +39,9 @@ for (const item of accessoryCatalog) {
       const bytes = await readFile(`public${path}`);
       const metadata = await sharp(bytes).metadata();
       const fittedSparky = mascot === "sparky" && /\/(urban-cap|explorer-satchel|book-tote|compact-backpack|rocket-pack)-sparky(?:-back)?\.png$/.test(path);
+      const redrawnPinky = /\/(science-visor|focus-headphones)-pinky(?:-back)?\.png$/.test(path);
+      const drawnStraps = path.endsWith("-pinky-straps.png");
+      const drawnPinky = /\/(amber-readers|round-readers|sunglasses|constellation-pendant)-pinky\.png$/.test(path);
       records.push({
         id: item.id,
         kind: item.kind,
@@ -48,11 +51,17 @@ for (const item of accessoryCatalog) {
         poseVersion: item.poseVersion,
         incompatibleOutfits: item.incompatibleOutfits ?? [],
         path,
-        model: "OpenAI GPT Image",
-        prompt: fittedSparky
-          ? "Dress the canonical Sparky base in the named accessory while preserving pose and proportions; isolate only the fitted accessory and align it to the 640px base canvas."
-          : "Generate only the named accessory in the Sparky English cartoon style, then fit it to the canonical mascot canvas without including character pixels or a background.",
-        generatedAt: fittedSparky ? "2026-09-29" : "2026-09-09",
+        model: drawnStraps || drawnPinky ? "Vector drawing" : "OpenAI GPT Image",
+        prompt: drawnStraps
+          ? "Trace the Pinky pose from shoulder to bag with colors sampled from the bag, allowing the chin and paws to occlude the straps."
+          : drawnPinky
+            ? "Draw the accessory to the center of Pinky's muzzle or neck using the 640px portrait as a reference."
+          : redrawnPinky
+            ? "Use the canonical Pinky and the existing accessory as references. Draw the visor to follow the eyes and nose or the headphones to follow the ear roots and fringe. Export only the fitted piece on transparent layers."
+            : fittedSparky
+              ? "Dress the canonical Sparky base in the named accessory while preserving pose and proportions; isolate only the fitted accessory and align it to the 640px base canvas."
+              : "Generate only the named accessory in the Sparky English cartoon style, then fit it to the canonical mascot canvas without including character pixels or a background.",
+        generatedAt: redrawnPinky || drawnStraps || drawnPinky ? "2026-12-03" : fittedSparky ? "2026-09-29" : "2026-09-09",
         width: metadata.width,
         height: metadata.height,
         alpha: metadata.hasAlpha,

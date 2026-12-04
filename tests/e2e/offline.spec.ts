@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { offlineCacheName as cacheName } from '../../src/lib/offline-cache';
 
 const pack = JSON.parse(readFileSync('public/offline/practice.json', 'utf8'));
-const cacheName = 'sparky-public-v16-musify-1-2';
 
 async function install(page: Page) {
   await page.goto('/');
@@ -16,6 +16,26 @@ async function install(page: Page) {
 
 test.afterEach(async ({ request }) => { await request.post('/test-outage?enabled=false'); });
 
+test('the cached coffee exercise asks for the negative reply and checks it offline', async ({page, context}) => {
+  await install(page);
+  const lessonId = 'a1-rotina-02';
+  const lesson = pack.lessons.find((item: { id: string }) => item.id === lessonId);
+  const index = lesson.exercises.findIndex((step: { id: string }) => step.id === 'mc-3');
+  await page.evaluate(scratch => localStorage.setItem('sparky-offline-practice-v1', JSON.stringify(scratch)),
+    { lessonId, index, choice: null, tokens: [], checked: false, contentVersion: pack.contentVersion });
+  await context.setOffline(true);
+  await page.goto('/offline.html#practice');
+  await page.getByRole('button', { name: 'Continuar prática salva' }).click();
+  await expect(page.locator('.exercise-prompt')).toHaveText('Responda que você não bebe café.');
+  await page.getByRole('button', { name: 'Yes, I do.', exact: true }).click();
+  await page.getByRole('button', { name: 'Verificar', exact: true }).click();
+  await expect(page.locator('.feedback')).toContainText('afirma que você bebe café');
+  await page.getByRole('button', { name: 'Tentar outra vez' }).click();
+  await page.getByRole('button', { name: 'No, I do not.', exact: true }).click();
+  await page.getByRole('button', { name: 'Verificar', exact: true }).click();
+  await expect(page.locator('.feedback')).toContainText('Muito bem!');
+});
+
 test('installed worker offers real practice offline, resumes scratch work, and reconnects on request', async ({ page, context }, testInfo) => {
   await install(page);
   await page.evaluate(() => localStorage.setItem('sparky-learning:private-account', JSON.stringify({ receipt: 'private-test-receipt', draft: 'private draft' })));
@@ -28,6 +48,10 @@ test('installed worker offers real practice offline, resumes scratch work, and r
   await page.getByRole('button', { name: 'Praticar offline' }).click();
   await page.getByRole('button', { name: /Apresentar-se/ }).click();
   const lesson = pack.lessons.find((item: { id: string }) => item.id === 'a1-1-1');
+  await expect(page.locator('[data-lesson-opening]')).toContainText(lesson.opening.rule.portuguese);
+  await expect(page.locator('.opening-mascot')).toHaveJSProperty('naturalWidth', 256);
+  await expect(page.locator('.options button')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Praticar', exact: true }).click();
   await page.getByRole('button', { name: lesson.exercises[0].answer, exact: true }).click();
   await page.getByRole('button', { name: 'Verificar', exact: true }).click();
   await expect(page.getByText('Muito bem!', { exact: true })).toBeVisible();
@@ -63,6 +87,7 @@ test('server 503 uses cached branded navigation, scripts, stylesheet, artwork an
   await page.getByRole('button', { name: 'C2', exact: true }).click();
   await expect(page.locator('.lesson-card')).toHaveCount(2);
   await page.locator('.lesson-card').first().click();
+  await page.getByRole('button', { name: 'Praticar', exact: true }).click();
   await expect(page.locator('.options button')).toHaveCount(3);
   await expect(page.locator('.practice-note')).toContainText('não altera sua trilha, meta diária ou moedas');
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -91,6 +116,7 @@ test('all offline exercises finish locally without study receipts or reward writ
   await context.setOffline(true);
   await page.goto('/offline.html#practice');
   await page.getByRole('button', { name: /Apresentar-se/ }).click();
+  await page.getByRole('button', { name: 'Praticar', exact: true }).click();
   const lesson = pack.lessons.find((item: { id: string }) => item.id === 'a1-1-1');
   for (const [position, step] of lesson.exercises.entries()) {
     if (step.kind === 'order_words') {
@@ -124,6 +150,10 @@ test('offline honors every public PT/EN interface/support combination and keeps 
     await expect(page.locator('#offline-support-language')).toHaveValue(support);
     await expect(page.getByRole('heading', { name: ui === 'en' ? 'A pause in the connection.' : 'Uma pausa na conexão.' })).toBeVisible();
     await page.getByRole('button', { name: new RegExp(ui === 'en' ? lesson.titleEnglish : lesson.title) }).click();
+    const opening = page.locator('[data-lesson-opening]');
+    await expect(opening).toContainText(support === 'en' ? lesson.opening.rule.english : lesson.opening.rule.portuguese);
+    await expect(opening.locator('[lang=en]').last()).toBeVisible();
+    await page.getByRole('button', { name: ui === 'en' ? 'Practice' : 'Praticar', exact: true }).click();
     await expect(page.locator('.exercise-prompt')).toHaveText(support === 'en' ? lesson.exercises[0].bodyEnglish : lesson.exercises[0].body);
     expect(await page.locator('.options button').allTextContents()).toEqual(lesson.exercises[0].options);
     await page.getByRole('button', { name: lesson.exercises[0].answer, exact: true }).click();

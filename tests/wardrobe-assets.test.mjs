@@ -28,7 +28,7 @@ test("every sprite URL has its current content revision and bypasses stale art",
 
 test("every wardrobe sprite is a verified transparent 640px PNG", async () => {
   const manifest = JSON.parse(await readFile("docs/wardrobe-assets.json", "utf8"));
-  assert.equal(manifest.length, 48); // 46 purchased sprite layers and two accessory-free bases
+  assert.equal(manifest.length, 53); // 51 purchased sprite layers and two accessory-free bases
   for (const record of manifest) {
     const bytes = await readFile(`public${record.path}`);
     const metadata = await sharp(bytes).metadata();
@@ -74,6 +74,19 @@ test("every accessory remains visible on both bases and all compatible outfits",
     }
   }
   assert.equal(combinations, 224);
+});
+
+test("Pinky's forelock stays tucked under the beret on every outfit", async () => {
+  const beret = accessoryCatalog.find(item => item.id === "accessory-lavender-beret-v4");
+  const tuft = { left: 270, top: 60, width: 101, height: 45 };
+  const alpha = path => sharp(`public${path}`).extract(tuft).extractChannel("alpha").raw().toBuffer();
+  const cover = await alpha(beret.assets.pinky.front);
+  const poses = [wardrobeBaseAssets.pinky, ...outfitCatalog.filter(item => item.mascots.includes("pinky")).map(item => item.assetPath)];
+  for (const pose of poses) {
+    const fur = await alpha(pose);
+    assert.ok(fur.some(pixel => pixel > 150), pose);
+    assert.ok(fur.every((pixel, index) => pixel <= 150 || cover[index] >= 232), pose);
+  }
 });
 
 test("all four slots remain visible together across every mascot and outfit", async () => {

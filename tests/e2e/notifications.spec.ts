@@ -95,7 +95,7 @@ test('push click preserves a live lesson and queues destination until it closes'
   const state=await account(page);
   await page.getByRole('button',{name:'Começar lição'}).first().click();
   const lesson=page.getByRole('dialog').filter({has:page.getByRole('button',{name:'Fechar lição'})});
-  await lesson.getByRole('button',{name:'Começar',exact:true}).click();
+  await lesson.getByRole('button',{name:'Praticar',exact:true}).click();
   await expect(lesson.getByRole('button',{name:'Verificar'})).toBeVisible();
   const options=lesson.locator('[aria-pressed]');await options.first().click();
   await page.evaluate(notificationId=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{type:'SPARKY_NOTIFICATION_CLICK',notificationId}})),id(3));

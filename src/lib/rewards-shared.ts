@@ -84,14 +84,15 @@ const accessory = (
   const derivedKey = item.id.replace(/^accessory-/, "").replace(/-v4$/, "");
   const assetKey = derivedKey === "constellation" ? "constellation-pendant" : derivedKey === "language-lanyard" ? "club-lanyard" : derivedKey;
   const paths = (mascot: MascotId) => {
-    const path = `/visuals/wardrobe/accessories/${assetKey}-${mascot}.png`;
-    if (item.slot !== "back") return { front: path };
-    if (mascot === "sparky") {
-      if (assetKey === "explorer-satchel" || assetKey === "book-tote") return { front: path };
-      if (assetKey === "compact-backpack" || assetKey === "rocket-pack")
-        return { back: `/visuals/wardrobe/accessories/${assetKey}-sparky-back.png`, front: path };
+    const sprite = `/visuals/wardrobe/accessories/${assetKey}-${mascot}`;
+    const path = `${sprite}.png`;
+    if (mascot === "pinky" && assetKey === "focus-headphones") {
+      return { back: `${sprite}-back.png`, front: path };
     }
-    return { back: path, front: "" };
+    if (item.slot !== "back") return { front: path };
+    if (mascot === "pinky") return { back: path, front: `${sprite}-straps.png` };
+    if (assetKey === "explorer-satchel" || assetKey === "book-tote") return { front: path };
+    return { back: `${sprite}-back.png`, front: path };
   };
   return {
     ...item,
