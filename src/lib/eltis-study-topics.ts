@@ -18,7 +18,7 @@ export type {
 
 export const ELTIS_STUDY_TOPICS: EltisStudyTopic[] = [
   // =========================================================================
-  // READING TRACK (7 Topics: 4 Foundations + 3 Expanded ELTiS Core)
+  // READING TRACK (8 Topics: 5 Foundations + 3 Expanded ELTiS Core)
   // =========================================================================
   {
     id: "simple-past",
@@ -449,6 +449,14 @@ export const ELTIS_STUDY_TOPICS: EltisStudyTopic[] = [
         formulaEn: "Texto: 'free of charge' → Alternativa correta: 'does not cost money'",
         tipPt: "Não escolha uma alternativa só porque ela repete uma palavra do texto; confira se o sentido completo combina!",
       },
+      {
+        id: "rb-vocabulario-texto",
+        headingPt: "4. Como crescer seu vocabulário lendo textos sem travar",
+        bodyPt:
+          "Depois de responder cada texto, abra o bloco 'Vocabulário & Tradução' dentro de Mais informações. Anote 2 ou 3 palavras novas com a frase real em que apareceram — ver a palavra em contexto grava o significado muito mais rápido do que listas soltas.",
+        formulaEn: "Ler o texto → Responder pelo contexto → Revisar o glossário em português",
+        tipPt: "Priorize verbos e substantivos que aparecem em avisos, e-mails e textos de Ciências (ex.: admission, borrow, absorb, efficiency).",
+      },
     ],
     examples: [
       {
@@ -488,9 +496,172 @@ export const ELTIS_STUDY_TOPICS: EltisStudyTopic[] = [
     videoEpisodeId: "fn05-interpretacao-texto-zero",
     grammarTopicId: "cause-result",
     sparkyLessonId: "a2-textos-02",
-    guidedQuestionIds: ["ec-g-rb01", "ec-g-rb02", "ec-g-rb03", "ec-g-rb04"],
-    eltisQuestionIds: ["ec-e-rb01", "ec-r23", "ec-r24", "ec-r25"],
-    questionIds: ["ec-g-rb01", "ec-g-rb02", "ec-g-rb03", "ec-g-rb04", "ec-e-rb01", "ec-r23", "ec-r24", "ec-r25"],
+    guidedQuestionIds: [
+      "ec-g-rb01",
+      "ec-g-rb02",
+      "ec-g-rb03",
+      "ec-g-rb04",
+      "ec-g-rb05",
+      "ec-g-rb06",
+      "ec-g-rb07",
+      "ec-g-rb08",
+    ],
+    eltisQuestionIds: ["ec-e-rb01", "ec-e-rb02", "ec-e-rb03", "ec-r23", "ec-r24", "ec-r25"],
+    questionIds: [
+      "ec-g-rb01",
+      "ec-g-rb02",
+      "ec-g-rb03",
+      "ec-g-rb04",
+      "ec-g-rb05",
+      "ec-g-rb06",
+      "ec-g-rb07",
+      "ec-g-rb08",
+      "ec-e-rb01",
+      "ec-e-rb02",
+      "ec-e-rb03",
+      "ec-r23",
+      "ec-r24",
+      "ec-r25",
+    ],
+    prerequisites: [],
+  },
+
+  {
+    id: "vocab-fill-blanks",
+    track: "Reading",
+    title: "Vocabulário em Lacunas (_____): Palavras Essenciais e Pares Confundíveis",
+    subtitlePt: "Complete frases com a palavra certa usando contexto, tradução das opções e contraste de pares que confundem brasileiros.",
+    levelRange: "Base → ELTiS",
+    summaryPt:
+      "Questões de completar lacunas (_____) testam se você reconhece o significado real das palavras dentro de uma frase completa. Aqui você domina verbos e substantivos do cotidiano escolar e acadêmico, aprende a eliminar distratores pela classe gramatical e vence pares confundíveis clássicos como lend × borrow, attend × assist e actually × currently.",
+    sections: [
+      {
+        id: "vb-metodo-3-passos",
+        headingPt: "1. Método em 3 passos para completar lacunas (_____)",
+        bodyPt:
+          "Passo 1: Leia a frase inteira antes de olhar as opções e descubra que tipo de palavra cabe no espaço (verbo de ação, substantivo, adjetivo ou advérbio). Passo 2: Sublinhe mentalmente a pista de contexto (ex.: 'more workers' → contratar; 'hotel room' → reservar). Passo 3: Encaixe a opção escolhida na lacuna e releia a frase toda para confirmar se faz sentido natural.",
+        formulaEn: "Classe gramatical + Pista da frase → Encaixar a palavra na lacuna (_____)",
+        tipPt: "No Sparky, clique na alternativa para vê-la encaixada ao vivo dentro da frase antes de confirmar!",
+      },
+      {
+        id: "vb-verbos-cotidiano",
+        headingPt: "2. Verbos campeões de prova (trabalho, viagem e escola)",
+        bodyPt:
+          "Domine verbos de alta frequência em frases de lacuna: hire (contratar), reserve (reservar), improve (melhorar), exchange (trocar/permutar), settle (resolver), afford (ter condições de pagar), postpone (adiar), persuade (convencer) e attend (comparecer).",
+        formulaEn: "hire workers | reserve a room | afford a battery | postpone an event",
+        tipPt: "Associe sempre o verbo ao objeto com que ele costuma andar junto (collocation): 'raise money', 'meet a deadline', 'borrow a book'.",
+      },
+      {
+        id: "vb-substantivos-essenciais",
+        headingPt: "3. Substantivos que aparecem o tempo todo no ELTiS",
+        bodyPt:
+          "Substantivos abstratos e escolares definem muitas respostas: efficiency (eficiência), permission (permissão), destination (destino), neighborhood (vizinhança), deadline (prazo final), consequence (consequência) e precaution (precaução).",
+        formulaEn: "increased efficiency | extended the deadline | serious consequence",
+        tipPt: "Verbos vizinhos entregam o substantivo certo: 'extended' combina com 'deadline'; 'improved / increased' combina com 'efficiency'.",
+      },
+      {
+        id: "vb-pares-confundiveis",
+        headingPt: "4. Pares confundíveis e falsos cognatos (cuidado PT-BR!)",
+        bodyPt:
+          "Brasileiros erram muitas questões de lacuna por causa de palavras que parecem outra coisa em português: lend (emprestar) × borrow (pedir emprestado), pretend (fingir) × intend (pretender), actually (na verdade) × currently (atualmente), remind (lembrar alguém) × remember (lembrar-se), raise (levantar algo/arrecadar) × rise (subir sozinho).",
+        formulaEn: "lend ≠ borrow | pretend ≠ intend | actually ≠ currently | remind ≠ remember",
+        tipPt: "Após responder cada questão de lacuna, revise o cartão 'Vocabulário & Tradução' para fixar o significado de todas as 4 opções.",
+      },
+    ],
+    examples: [
+      {
+        sentenceEn: "The company is looking to hire more workers this year.",
+        translationPt: "A empresa está procurando contratar mais trabalhadores este ano.",
+        breakdownPt: "Hire = empregar/contratar. A pista 'more workers' descarta lend (emprestar) e settle (resolver).",
+        contrastEn: "lend (emprestar) × borrow (pedir emprestado)",
+      },
+      {
+        sentenceEn: "Before traveling, you should reserve a hotel room.",
+        translationPt: "Antes de viajar, você deve reservar um quarto de hotel.",
+        breakdownPt: "Reserve = reservar com antecedência. Descarta install (instalar) e exchange (trocar/permutar).",
+      },
+      {
+        sentenceEn: "The new system improved communication and increased efficiency.",
+        translationPt: "O novo sistema melhorou a comunicação e aumentou a eficiência.",
+        breakdownPt: "Improved (melhorou) + increased (aumentou) pedem um ganho de desempenho (efficiency), não destination (destino) nem neighborhood (vizinhança).",
+      },
+      {
+        sentenceEn: "Please remind me to bring my calculator before math class.",
+        translationPt: "Por favor, me lembre de trazer minha calculadora antes da aula de matemática.",
+        breakdownPt: "Remind = lembrar outra pessoa (vem seguido de me/him/us); remember = lembrar-se sozinho.",
+        contrastEn: "remind someone to... ↔ remember to...",
+      },
+      {
+        sentenceEn: "The science wing is currently under renovation, so classes moved to Room 108.",
+        translationPt: "A ala de ciências está atualmente em reforma, então as aulas mudaram para a sala 108.",
+        breakdownPt: "Currently = atualmente/no momento; actually significaria 'na verdade'.",
+        contrastEn: "currently (atualmente) ↔ actually (na verdade)",
+      },
+    ],
+    ptBrTraps: [
+      {
+        wrongEn: "Can I lend your pencil for the quiz?",
+        rightEn: "Can I borrow your pencil for the quiz? / Can you lend me your pencil?",
+        whyPt: "Quem PEGA emprestado usa 'borrow'; quem DÁ emprestado usa 'lend'.",
+      },
+      {
+        wrongEn: "I pretend to study biology in college.",
+        rightEn: "I intend to study biology in college.",
+        whyPt: "'Pretend' significa FINGIR; para expressar intenção/plano, use 'intend' ou 'plan'.",
+      },
+      {
+        wrongEn: "Actually, our school library is closed for repairs this week.",
+        rightEn: "Currently, our school library is closed for repairs this week.",
+        whyPt: "'Currently' significa atualmente (agora); 'actually' significa 'na verdade' (para corrigir uma ideia).",
+      },
+      {
+        wrongEn: "Can you remember me to send the email?",
+        rightEn: "Can you remind me to send the email?",
+        whyPt: "Quando outra pessoa ajuda você a lembrar, o verbo obrigatório em inglês é 'remind'.",
+      },
+    ],
+    points: [],
+    videoEpisodeId: "fn07-vocabulario-contexto",
+    grammarTopicId: "hedging",
+    sparkyLessonId: "a2-escolhas-05",
+    guidedQuestionIds: [
+      "ec-g-vb01",
+      "ec-g-vb02",
+      "ec-g-vb03",
+      "ec-g-vb04",
+      "ec-g-vb05",
+      "ec-g-vb06",
+      "ec-g-vb07",
+      "ec-g-vb08",
+    ],
+    eltisQuestionIds: [
+      "ec-e-vb01",
+      "ec-e-vb02",
+      "ec-e-vb03",
+      "ec-e-vb04",
+      "ec-e-vb05",
+      "ec-e-vb06",
+      "ec-e-vb07",
+      "ec-e-vb08",
+    ],
+    questionIds: [
+      "ec-g-vb01",
+      "ec-g-vb02",
+      "ec-g-vb03",
+      "ec-g-vb04",
+      "ec-g-vb05",
+      "ec-g-vb06",
+      "ec-g-vb07",
+      "ec-g-vb08",
+      "ec-e-vb01",
+      "ec-e-vb02",
+      "ec-e-vb03",
+      "ec-e-vb04",
+      "ec-e-vb05",
+      "ec-e-vb06",
+      "ec-e-vb07",
+      "ec-e-vb08",
+    ],
     prerequisites: [],
   },
 

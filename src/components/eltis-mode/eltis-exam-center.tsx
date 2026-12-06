@@ -53,6 +53,7 @@ import {
   type EltisAudioController,
   type EltisAudioStatus,
 } from "@/lib/eltis-coach-audio";
+import { EltisVocabGlossaryCard, renderInteractiveBlankPrompt } from "@/components/eltis-mode/eltis-vocab-helpers";
 import { EltisSimulator } from "@/components/eltis-simulator";
 import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
 
@@ -691,6 +692,8 @@ export function EltisExamCenter({
                           )}
                         </section>
 
+                        <EltisVocabGlossaryCard item={item} selected={ans.selected} />
+
                         <section
                           className="eltis-more-info-card is-context"
                           aria-label={localizeAttribute("Contexto completo")}
@@ -1049,7 +1052,10 @@ export function EltisExamCenter({
 
             <div className="eltis-prompt-row">
               <h2 id="exam-question-heading" lang="en">
-                {targetText(item.prompt)}
+                {renderInteractiveBlankPrompt(item.prompt, {
+                  selected,
+                  checked: false,
+                })}
               </h2>
               <button
                 type="button"

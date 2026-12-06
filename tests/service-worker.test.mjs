@@ -121,8 +121,8 @@ test('worker installs only anonymous shell files, migrates old caches and falls 
   await worker.caches.open('sparky-public-v14'); await worker.caches.open('unrelated');
   await worker.lifecycle('install'); await worker.lifecycle('activate');
   assert.deepEqual(worker.removed, ['sparky-public-v14']);
-  const stored = worker.stores.get('sparky-public-v17-eltis-v3');
-  assert.equal(stored.size, 11);
+  const stored = worker.stores.get('sparky-public-v18-lesson-openings');
+  assert.equal(stored.size, 12);
   assert.ok([...stored.keys()].every(url => !/api|auth|_next|audio|music\//.test(url)));
   assert.ok(worker.calls.every(call => call.options.credentials === 'omit'));
   online = false;
@@ -133,7 +133,7 @@ test('worker installs only anonymous shell files, migrates old caches and falls 
   assert.equal(await (await worker.request('/offline/practice.mjs', 'cors')).text(), 'public shell');
   outage = false;
   assert.equal(await (await worker.request('/')).text(), 'public shell');
-  assert.equal(stored.size, 11); // Navigation HTML was never cached.
+  assert.equal(stored.size, 12); // Navigation HTML was never cached.
 });
 
 test('worker never intercepts account endpoints, private audio, bundles, writes, or external origins', async () => {
@@ -150,9 +150,9 @@ test('worker rejects a private shell response at install and does not overwrite 
   const worker = workerHarness({ network: async () => new Response('data', { headers: { 'cache-control': privateResponse ? 'private, no-store' : 'public' } }) });
   privateResponse = true;
   await assert.rejects(worker.lifecycle('install'), /offline-shell-unavailable/);
-  assert.equal(worker.stores.get('sparky-public-v17-eltis-v3').size, 0);
+  assert.equal(worker.stores.get('sparky-public-v18-lesson-openings').size, 0);
   privateResponse = false; await worker.lifecycle('install');
-  const before = worker.stores.get('sparky-public-v17-eltis-v3').get('https://sparky.example/offline/practice.json');
+  const before = worker.stores.get('sparky-public-v18-lesson-openings').get('https://sparky.example/offline/practice.json');
   privateResponse = true; await worker.request('/offline/practice.json', 'cors');
-  assert.equal(worker.stores.get('sparky-public-v17-eltis-v3').get('https://sparky.example/offline/practice.json'), before);
+  assert.equal(worker.stores.get('sparky-public-v18-lesson-openings').get('https://sparky.example/offline/practice.json'), before);
 });

@@ -100,6 +100,13 @@ const FOUNDATION_TOPIC_GRAPH: readonly FoundationTopicNode[] = [
     axes: ["listening", "literal"],
   },
   {
+    id: "vocab-fill-blanks",
+    titlePt: "Vocabulário em Lacunas e Pares Confundíveis",
+    videoEpisodeId: "fn07-vocabulario-contexto",
+    prerequisites: [],
+    axes: ["vocabulary", "reading"],
+  },
+  {
     id: "present-perfect-vs-past",
     titlePt: "Present Perfect vs. Simple Past",
     videoEpisodeId: "fn03-present-perfect-vs-past",

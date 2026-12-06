@@ -37,6 +37,7 @@ export type EltisDrillLaunchRequest = {
   levelMode?: EltisDrillLevelMode;
   questionIds?: string[];
   axis?: EltisDiagnosticAxis;
+  part?: EltisCoachPart;
   topicId?: string;
   videoEpisodeId?: string;
 };
@@ -55,6 +56,14 @@ export type EltisDataTable = {
   caption: string;
   headers: string[];
   rows: string[][];
+};
+
+export type EltisConfusingPair = {
+  leftEn: string;
+  leftPt: string;
+  rightEn: string;
+  rightPt: string;
+  tipPt: string;
 };
 
 export type EltisCoachItem = {
@@ -84,6 +93,8 @@ export type EltisCoachItem = {
   transferPairId?: string;
   topicId?: string;
   distractorNotesPt?: Record<string, string>;
+  wordGlossPt?: Record<string, string>;
+  confusingPairsPt?: EltisConfusingPair[];
   grammarTags?: string[];
   vocabTags?: string[];
   prerequisites?: string[];

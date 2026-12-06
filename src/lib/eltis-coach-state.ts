@@ -2,6 +2,7 @@ import type {
   EltisActiveExam,
   EltisAxisEvaluation,
   EltisCoachItem,
+  EltisCoachPart,
   EltisCoachState,
   EltisDiagnosticAxis,
   EltisDifficulty,
@@ -757,6 +758,7 @@ export type DrillQueueSelectionOptions = {
   levelMode?: EltisDrillLevelMode;
   questionIds?: string[];
   axis?: EltisDiagnosticAxis;
+  part?: EltisCoachPart;
   microSkill?: string;
   topicId?: string;
   easyReadingOnly?: boolean;
@@ -791,7 +793,7 @@ export function selectDrillQueueByLevelMode(
   items: EltisCoachItem[],
   options: DrillQueueSelectionOptions = {},
 ): EltisCoachItem[] {
-  const { levelMode, questionIds, axis, microSkill, topicId, easyReadingOnly, count = 10 } = options;
+  const { levelMode, questionIds, axis, part, microSkill, topicId, easyReadingOnly, count = 10 } = options;
   if (items.length === 0 || count <= 0) return [];
 
   // Explicit questionIds (from video/lesson CTAs): resolve and order cleanly without dropping curated order
@@ -862,6 +864,10 @@ export function selectDrillQueueByLevelMode(
       : [];
     const combined = [...matching, ...extras];
     pool = combined.length > 0 ? combined : items;
+  } else if (part) {
+    const byPart = items.filter((i) => i.part === part);
+    const filtered = topicId ? byPart.filter((i) => i.topicId === topicId) : byPart;
+    pool = filtered.length > 0 ? filtered : byPart.length > 0 ? byPart : items;
   } else if (topicId) {
     const byTopic = items.filter((i) => i.topicId === topicId);
     pool = byTopic.length > 0 ? byTopic : axis ? items.filter((i) => i.axes.includes(axis)) : items;

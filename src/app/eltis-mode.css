@@ -6016,3 +6016,194 @@ html[data-theme="dark"] {
     transform: none;
   }
 }
+
+/* Interactive Fill-in-the-Blank Slots & Vocabulary Glossary */
+.eltis-hub-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.eltis-blank-slot-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  vertical-align: baseline;
+}
+
+.eltis-blank-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  padding: 1px 10px;
+  margin-inline: 2px;
+  border-radius: 9px;
+  font-weight: 750;
+  line-height: 1.35;
+  vertical-align: baseline;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.eltis-blank-slot.is-empty {
+  border: 2px dashed color-mix(in srgb, var(--accent) 62%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.eltis-blank-slot.is-filled {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.eltis-blank-slot.is-correct {
+  border: 2px solid var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.eltis-blank-slot.is-wrong {
+  border: 2px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
+  text-decoration: line-through;
+}
+
+.eltis-vocab-glossary-card {
+  display: grid;
+  gap: 10px;
+}
+
+.eltis-vocab-glossary-card.is-compact {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 24%, var(--surface));
+}
+
+.eltis-vocab-gloss-group {
+  display: grid;
+  gap: 6px;
+}
+
+.eltis-vocab-gloss-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.eltis-vocab-gloss-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eltis-vocab-gloss-chip {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.eltis-vocab-gloss-chip strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--foreground);
+}
+
+.eltis-vocab-gloss-chip.is-answer {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.eltis-vocab-gloss-chip.is-answer strong {
+  color: var(--success);
+}
+
+.eltis-vocab-gloss-chip.is-picked-wrong {
+  border-color: color-mix(in srgb, var(--danger) 60%, var(--line));
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+
+.eltis-vocab-gloss-chip.is-picked-wrong strong {
+  color: var(--danger);
+}
+
+.eltis-vocab-gloss-eq {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.eltis-confusing-pairs-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.eltis-confusing-pair-box {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 42%, var(--line));
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+}
+
+.eltis-confusing-pair-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--danger);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.eltis-confusing-pair-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--foreground);
+}
+
+.eltis-confusing-pair-vs {
+  font-weight: 800;
+  color: var(--danger);
+}
+
+.eltis-confusing-pair-tip {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 700px) {
+  .eltis-hub-shortcuts {
+    width: 100%;
+  }
+
+  .eltis-hub-shortcuts button {
+    flex: 1 1 220px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}

@@ -1,6 +1,7 @@
 import type {
   EltisActiveStudyContext,
   EltisCoachItem,
+  EltisConfusingPair,
   EltisDiagnosticAxis,
   EltisTab,
 } from "./eltis-coach-types.ts";
@@ -78,6 +79,8 @@ export type EltisTutorContext = {
     trapPt?: string;
     evidenceCue?: string;
     distractorNotesPt?: Record<string, string>;
+    wordGlossPt?: Record<string, string>;
+    confusingPairsPt?: EltisConfusingPair[];
     passage?: string;
     transcript?: string;
     elapsedSec?: number;
@@ -491,7 +494,18 @@ export function buildLocalEltisTutorResponse(
       item.selectedAnswer && item.wasCorrect === false
         ? ` Quando comparamos sua escolha ("${item.selectedAnswer}") com "${item.answer || ""}", veja o detalhe que muda tudo: ${selectedDistractorNote || item.trapPt || "a opção escolhida altera o sentido lógico da pista"}.`
         : "";
-    const answer = `Vamos desmontar a questão parte por parte. O enunciado pede: "${item.prompt}". A evidência-chave no estímulo é "${item.evidenceCue || item.answer || ""}". ${item.explanationPt || ""}${contrastPart} Observe como a alternativa correta ("${item.answer || ""}") respeita essa pista sem inventar informação fora do texto.`.replace(/\s+/g, " ").trim();
+    const glossPart =
+      item.wordGlossPt && Object.keys(item.wordGlossPt).length > 0
+        ? ` Traduções-chave: ${Object.entries(item.wordGlossPt)
+            .slice(0, 6)
+            .map(([w, pt]) => `${w} = ${pt}`)
+            .join("; ")}.`
+        : "";
+    const pairPart =
+      item.confusingPairsPt && item.confusingPairsPt.length > 0
+        ? ` Cuidado com o par confundível: ${item.confusingPairsPt[0].leftEn} (${item.confusingPairsPt[0].leftPt}) × ${item.confusingPairsPt[0].rightEn} (${item.confusingPairsPt[0].rightPt}).`
+        : "";
+    const answer = `Vamos desmontar a questão parte por parte. O enunciado pede: "${item.prompt}". A evidência-chave no estímulo é "${item.evidenceCue || item.answer || ""}". ${item.explanationPt || ""}${glossPart}${pairPart}${contrastPart} Observe como a alternativa correta ("${item.answer || ""}") respeita essa pista sem inventar informação fora do texto.`.replace(/\s+/g, " ").trim();
     return {
       answer,
       englishExample: item.evidenceCue || item.answer,
@@ -520,7 +534,11 @@ export function buildLocalEltisTutorResponse(
       Array.isArray(item.options) && item.options.length > 0 && item.answer
         ? `Entre as ${item.options.length} opções, só "${item.answer}" fecha exatamente com essa evidência.`
         : "";
-    const answer = `${picked}${whyDistractorFailed}${cuePart}${item.explanationPt || "Compare a pista diretamente com o que o enunciado pergunta."} ${otherOptionsNote}`.replace(/\s+/g, " ").trim();
+    const pairPart =
+      item.confusingPairsPt && item.confusingPairsPt.length > 0
+        ? ` Lembre o par confundível: ${item.confusingPairsPt[0].leftEn} = ${item.confusingPairsPt[0].leftPt} × ${item.confusingPairsPt[0].rightEn} = ${item.confusingPairsPt[0].rightPt}.`
+        : "";
+    const answer = `${picked}${whyDistractorFailed}${cuePart}${item.explanationPt || "Compare a pista diretamente com o que o enunciado pergunta."}${pairPart} ${otherOptionsNote}`.replace(/\s+/g, " ").trim();
     return {
       answer,
       englishExample: item.evidenceCue

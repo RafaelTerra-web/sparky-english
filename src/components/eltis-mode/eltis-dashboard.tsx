@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronRight, MessageCircle, PlayCircle } from "lucide-react";
 import { getSupportLocale, localizeAttribute, supportT, t } from "@/lib/interface-language";
 import type { MascotId } from "@/lib/rewards-shared";
@@ -65,7 +65,7 @@ export function EltisDashboard({
   onOpenFoundationLesson?: (target: { topicId?: string; videoEpisodeId?: string }) => void;
   onGoToExam: () => void;
   onOpenProfessor: () => void;
-  onAskProfessor: (prompt: string) => void;
+  onAskProfessor?: (prompt: string) => void;
 }) {
   const [sheet, setSheet] = useState<"score" | EltisDiagnosticAxis | null>(null);
   const sheetTrigger = useRef<HTMLButtonElement>(null);
@@ -73,18 +73,28 @@ export function EltisDashboard({
   const [planDuration, setPlanDuration] = useState<StudyPlanDuration>(150);
   const skillsId = useId();
   const persona = getProfessorPersona(mascot);
-  const dailyPlan = buildDailyStudyPlan(state, eltisCoachBank, planDuration);
-  const realPerf = computeRealPerformanceSummary(state, eltisCoachBank);
-  const dueReviews = countDueReviews(state);
+  const dailyPlan = useMemo(
+    () => buildDailyStudyPlan(state, eltisCoachBank, planDuration),
+    [state, planDuration],
+  );
+  const realPerf = useMemo(
+    () => computeRealPerformanceSummary(state, eltisCoachBank),
+    [state],
+  );
+  const dueReviews = useMemo(() => countDueReviews(state), [state]);
   const mistakes = state.mistakeQueue.length;
   const goalMet = state.dailyAnswered >= state.dailyGoalQuestions;
   const visibleAxes = skillView === "priority" ? projected.priorityAxes.slice(0, 3) : projected.priorityAxes;
   const sheetAxis = sheet !== "score" ? sheet : null;
   const axisInfo = sheetAxis ? projected.axes[sheetAxis] : null;
   const axisMeta = sheetAxis ? ELTIS_AXIS_META[sheetAxis] : null;
-  const topics = sheetAxis
-    ? computeMicroSkillHeatmap(state, eltisCoachBank).filter((stat) => stat.primaryAxis === sheetAxis)
-    : [];
+  const topics = useMemo(
+    () =>
+      sheetAxis
+        ? computeMicroSkillHeatmap(state, eltisCoachBank).filter((stat) => stat.primaryAxis === sheetAxis)
+        : [],
+    [sheetAxis, state],
+  );
   const currentBand = bandForScore(projected.projectedOverall);
   const baselineBand = bandForScore(state.baseline.overall);
   const upcomingAxes = projected.priorityAxes.slice(0, 2);
