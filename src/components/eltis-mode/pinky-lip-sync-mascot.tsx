@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useState } from "react";
 import styles from "./eltis-video-player.module.css";
 
 export type MouthFrame = "closed" | "small" | "mid" | "open";
@@ -16,42 +16,30 @@ const SPRITES: { key: SpriteKey; src: string }[] = [
 
 const BAR_WEIGHTS = [0.46, 0.8, 1, 0.78, 0.48];
 
-export function PinkyLipSyncMascot({
-  mouth,
-  energy,
-  isPlaying,
-  accent = "#f472b6",
-  className,
-}: {
+export interface PinkyLipSyncMascotProps {
   mouth: MouthFrame;
   energy: number;
   isPlaying: boolean;
   accent?: string;
   className?: string;
-}) {
-  const [blinking, setBlinking] = useState(false);
+}
 
-  useEffect(() => {
-    if (!isPlaying) return;
-    let closeTimer: number | undefined;
-    const interval = window.setInterval(() => {
-      setBlinking(true);
-      closeTimer = window.setTimeout(() => setBlinking(false), 140);
-    }, 3400);
-    return () => {
-      window.clearInterval(interval);
-      if (closeTimer) window.clearTimeout(closeTimer);
-    };
-  }, [isPlaying]);
-
-  const activeSprite: SpriteKey = isPlaying && blinking && mouth === "closed" ? "blink" : mouth;
-  const normalizedEnergy = isPlaying ? Math.max(0.08, Math.min(1, energy)) : 0.06;
+export const PinkyLipSyncMascot = React.memo(function PinkyLipSyncMascot({
+  mouth,
+  energy,
+  isPlaying,
+  accent = "#f472b6",
+  className,
+}: PinkyLipSyncMascotProps) {
+  const [readySprites, setReadySprites] = useState<Partial<Record<SpriteKey, boolean>>>({});
+  const activeMouth = isPlaying && readySprites.closed && readySprites[mouth] ? mouth : "closed";
+  const normalizedEnergy = isPlaying ? Math.max(0.06, Math.min(1, energy)) : 0.05;
 
   return (
     <div
       className={[styles.mascotPip, className].filter(Boolean).join(" ")}
       style={{ "--mascot-accent": accent } as React.CSSProperties}
-      data-pinky-mouth={activeSprite}
+      data-pinky-mouth={activeMouth}
       data-pinky-playing={isPlaying ? "true" : "false"}
     >
       <div className={styles.mascotFrame}>
@@ -63,13 +51,21 @@ export function PinkyLipSyncMascot({
             alt={sprite.key === "closed" ? "Professora Pinky" : ""}
             aria-hidden={sprite.key !== "closed"}
             loading="eager"
-            decoding="sync"
+            decoding="async"
+            onLoad={(event) => {
+              void event.currentTarget.decode().then(() => {
+                setReadySprites((ready) => ({ ...ready, [sprite.key]: true }));
+              }, () => {});
+            }}
+            draggable={false}
             data-sprite={sprite.key}
-            className={
-              activeSprite === sprite.key
-                ? `${styles.mascotSprite} ${styles.mascotSpriteVisible}`
-                : styles.mascotSprite
-            }
+            data-active={sprite.key === "blink"
+              ? Boolean(isPlaying && readySprites.closed && readySprites.blink)
+              : sprite.key === activeMouth}
+            className={[
+              styles.mascotSprite,
+              sprite.key === "blink" ? styles.mascotEyelids : sprite.key !== "closed" ? styles.mascotMouth : "",
+            ].filter(Boolean).join(" ")}
           />
         ))}
         <div className={styles.mascotMeter} aria-hidden="true">
@@ -88,4 +84,4 @@ export function PinkyLipSyncMascot({
       <span className={styles.mascotBadge}>Profª Pinky</span>
     </div>
   );
-}
+});

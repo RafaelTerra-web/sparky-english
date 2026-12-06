@@ -25,9 +25,14 @@ test("ELTiS voice policy enforces Gemini 3.8 Flash TTS for studio and Flash-Lite
   assert.equal(getChatTtsModels("expressive")[0], "gemini-3.8-flash-tts");
 });
 
-test("eltis-coach-audio never uses browser SpeechSynthesisUtterance fallback", () => {
-  const src = readFileSync(join(ROOT, "src", "lib", "eltis-coach-audio.ts"), "utf8");
-  assert.doesNotMatch(src, /new\s+SpeechSynthesisUtterance|window\.speechSynthesis/i);
+test("eltis-coach-audio and eltis-lessons never use browser SpeechSynthesisUtterance fallback", () => {
+  for (const rel of [
+    "src/lib/eltis-coach-audio.ts",
+    "src/components/eltis-mode/eltis-lessons.tsx",
+  ]) {
+    const src = readFileSync(join(ROOT, rel), "utf8");
+    assert.doesNotMatch(src, /new\s+SpeechSynthesisUtterance|window\.speechSynthesis/i, `${rel} must not use browser speechSynthesis`);
+  }
 });
 
 test("ELTiS API routes never accept client-supplied API keys and enforce rate limiting", () => {

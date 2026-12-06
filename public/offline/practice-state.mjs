@@ -21,7 +21,8 @@ export function answerCorrect(lesson, state) {
 
 /** Only public choices/token positions survive; never restore receipts or account data. */
 export function restorePractice(pack, raw) {
-  if (!raw || typeof raw !== 'object' || raw.contentVersion !== pack.contentVersion) return null;
+  if (!raw || typeof raw !== 'object' ||
+    (raw.contentVersion !== pack.contentVersion && !pack.resumeFrom?.includes(raw.contentVersion))) return null;
   const lesson = pack.lessons.find(item => item.id === raw.lessonId);
   if (!lesson || !Number.isSafeInteger(raw.index) || raw.index < 0 || raw.index > lesson.exercises.length) return null;
   const step = lesson.exercises[raw.index];

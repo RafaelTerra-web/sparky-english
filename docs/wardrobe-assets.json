@@ -273,7 +273,7 @@
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "5334989fa00be5760bbb96d769fe5aea2d8b7e9404e81846c78f135bb31ae997"
+    "sha256": "e81bdc41ee93d7754fc020e2e3919486124de88e8baeca3bcd1681578df2fef0"
   },
   {
     "id": "accessory-focus-headphones-v4",
@@ -297,17 +297,34 @@
     "kind": "accessory",
     "mascot": "pinky",
     "slot": "head",
+    "layer": "back",
+    "poseVersion": "wardrobe-v1",
+    "incompatibleOutfits": [],
+    "path": "/visuals/wardrobe/accessories/focus-headphones-pinky-back.png",
+    "model": "OpenAI GPT Image",
+    "prompt": "Use the canonical Pinky and the existing accessory as references. Draw the visor to follow the eyes and nose or the headphones to follow the ear roots and fringe. Export only the fitted piece on transparent layers.",
+    "generatedAt": "2026-12-03",
+    "width": 640,
+    "height": 640,
+    "alpha": true,
+    "sha256": "f71f188c91ab5ba5504e8807c4f45c217147cee78fe299bbd344edace75c437a"
+  },
+  {
+    "id": "accessory-focus-headphones-v4",
+    "kind": "accessory",
+    "mascot": "pinky",
+    "slot": "head",
     "layer": "front",
     "poseVersion": "wardrobe-v1",
     "incompatibleOutfits": [],
     "path": "/visuals/wardrobe/accessories/focus-headphones-pinky.png",
     "model": "OpenAI GPT Image",
-    "prompt": "Generate only the named accessory in the Sparky English cartoon style, then fit it to the canonical mascot canvas without including character pixels or a background.",
-    "generatedAt": "2026-09-09",
+    "prompt": "Use the canonical Pinky and the existing accessory as references. Draw the visor to follow the eyes and nose or the headphones to follow the ear roots and fringe. Export only the fitted piece on transparent layers.",
+    "generatedAt": "2026-12-03",
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "905ac4aa664aa20a12223139e6641beb13c4409b1597b2818b3e2a450c56c663"
+    "sha256": "f768a630fd49bb436cbcf907cc654bd2bcfddbdf371583a5056f0493b1d16dfe"
   },
   {
     "id": "accessory-knit-beanie-v4",
@@ -341,7 +358,7 @@
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "c69448e93858622575a30b83781ca830a71bb5d27daa9c7717d3a628e7950ba4"
+    "sha256": "9837f7a8c7772ebff6d9bf66f798e5fdb7b8107caaf90b84bbb62480858feac9"
   },
   {
     "id": "accessory-amber-readers-v4",
@@ -369,13 +386,13 @@
     "poseVersion": "wardrobe-v1",
     "incompatibleOutfits": [],
     "path": "/visuals/wardrobe/accessories/amber-readers-pinky.png",
-    "model": "OpenAI GPT Image",
-    "prompt": "Generate only the named accessory in the Sparky English cartoon style, then fit it to the canonical mascot canvas without including character pixels or a background.",
-    "generatedAt": "2026-09-09",
+    "model": "Vector drawing",
+    "prompt": "Draw the accessory to the center of Pinky's muzzle or neck using the 640px portrait as a reference.",
+    "generatedAt": "2026-12-03",
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "04c30ce38968f484c354bca9e6e3171e3e849eb5fddc223ecce67d79f19135e5"
+    "sha256": "08d9d3dcdf0645c236277776f65e979149e5e773afce62dad1ee8343767f9041"
   },
   {
     "id": "accessory-round-readers-v4",
@@ -403,13 +420,13 @@
     "poseVersion": "wardrobe-v1",
     "incompatibleOutfits": [],
     "path": "/visuals/wardrobe/accessories/round-readers-pinky.png",
-    "model": "OpenAI GPT Image",
-    "prompt": "Generate only the named accessory in the Sparky English cartoon style, then fit it to the canonical mascot canvas without including character pixels or a background.",
-    "generatedAt": "2026-09-09",
+    "model": "Vector drawing",
+    "prompt": "Draw the accessory to the center of Pinky's muzzle or neck using the 640px portrait as a reference.",
+    "generatedAt": "2026-12-03",
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "1e87f2cc317c02af5c1bd89708642b62c4ff120ff32a433c388b798917a9b97f"
+    "sha256": "194ee0848c3911013df72cfaae2ab7b59d406200322ff68a53b652b189a73404"
   },
   {
     "id": "accessory-sunglasses-v4",
@@ -437,13 +454,13 @@
     "poseVersion": "wardrobe-v1",
     "incompatibleOutfits": [],
     "path": "/visuals/wardrobe/accessories/sunglasses-pinky.png",
-    "model": "OpenAI GPT Image",
-    "prompt": "Generate only the named accessory in the Sparky English cartoon style, then fit it to the canonical mascot canvas without including character pixels or a background.",
-    "generatedAt": "2026-09-09",
+    "model": "Vector drawing",
+    "prompt": "Draw the accessory to the center of Pinky's muzzle or neck using the 640px portrait as a reference.",
+    "generatedAt": "2026-12-03",
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "7894d5b21826046c3dace659f4e87dc53b39aa293d415700557aacc4d2dfe5cf"
+    "sha256": "55eed5a71fb13c90cb5f87962dc706d662f9cba91dc1669d5e5beb0e50c562e2"
   },
   {
     "id": "accessory-science-visor-v4",
@@ -472,12 +489,12 @@
     "incompatibleOutfits": [],
     "path": "/visuals/wardrobe/accessories/science-visor-pinky.png",
     "model": "OpenAI GPT Image",
-    "prompt": "Generate only the named accessory in the Sparky English cartoon style, then fit it to the canonical mascot canvas without including character pixels or a background.",
-    "generatedAt": "2026-09-09",
+    "prompt": "Use the canonical Pinky and the existing accessory as references. Draw the visor to follow the eyes and nose or the headphones to follow the ear roots and fringe. Export only the fitted piece on transparent layers.",
+    "generatedAt": "2026-12-03",
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "28aaec93d4aeaf67cc9582b4f4a971117a91e0306a9970e76a69b4941f6d9c28"
+    "sha256": "6b830429b4eed41758f91429fe2af5b164fe1570fd2a162966ecc181b550fa08"
   },
   {
     "id": "accessory-study-scarf-v4",
@@ -511,7 +528,7 @@
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "f42f4d6e31c7c526a7f0edde2e768eb44f39413e76dc00adf5286344ee438f7e"
+    "sha256": "a2ebc88d8548ac9878fd9abc4b99d8145035c8ffc6ec84c2fe9058672256b1bb"
   },
   {
     "id": "accessory-debate-bow-v4",
@@ -545,7 +562,7 @@
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "c206d1462a4ecaa3df617b3f080caac4436b618f0e17c145bb3cbd487cde1011"
+    "sha256": "fe9033b029cc67cb312be9de153d6ff421378f533ab819f157349e215967e82b"
   },
   {
     "id": "accessory-constellation-v4",
@@ -573,13 +590,13 @@
     "poseVersion": "wardrobe-v1",
     "incompatibleOutfits": [],
     "path": "/visuals/wardrobe/accessories/constellation-pendant-pinky.png",
-    "model": "OpenAI GPT Image",
-    "prompt": "Generate only the named accessory in the Sparky English cartoon style, then fit it to the canonical mascot canvas without including character pixels or a background.",
-    "generatedAt": "2026-09-09",
+    "model": "Vector drawing",
+    "prompt": "Draw the accessory to the center of Pinky's muzzle or neck using the 640px portrait as a reference.",
+    "generatedAt": "2026-12-03",
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "288792601429cbefa3e65dbfe61ded3af6ac16bea95157fd3bc404d37cf9aa02"
+    "sha256": "05a84fd2e7f7fe6bd99f9e324485bf78751014ed32a1060fafea1cf321d2c80c"
   },
   {
     "id": "accessory-language-lanyard-v4",
@@ -613,7 +630,7 @@
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "461ff93e1ed7d68e1ce379713b6559107cbfdda46287f15a75a0a93406755153"
+    "sha256": "e996e96236ad4f095edac0ff88c70094669ff64a3effccbd3263e36d64d44864"
   },
   {
     "id": "accessory-explorer-satchel-v4",
@@ -647,7 +664,24 @@
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "3307f3f38ca375b27dc2710f9743346090b9c54090798a4bf5aad3b6200abd05"
+    "sha256": "fbd79577c048dffba8819ab74481dce08234231283a423edacfc02e0f896e5fa"
+  },
+  {
+    "id": "accessory-explorer-satchel-v4",
+    "kind": "accessory",
+    "mascot": "pinky",
+    "slot": "back",
+    "layer": "front",
+    "poseVersion": "wardrobe-v1",
+    "incompatibleOutfits": [],
+    "path": "/visuals/wardrobe/accessories/explorer-satchel-pinky-straps.png",
+    "model": "Vector drawing",
+    "prompt": "Trace the Pinky pose from shoulder to bag with colors sampled from the bag, allowing the chin and paws to occlude the straps.",
+    "generatedAt": "2026-12-03",
+    "width": 640,
+    "height": 640,
+    "alpha": true,
+    "sha256": "b7648c615bf04a361f129062824f656e15298f59414064731fff9202e26e4f0c"
   },
   {
     "id": "accessory-compact-backpack-v4",
@@ -698,7 +732,24 @@
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "c401db8ba280551a507c2947eb5f0df5d8aaeb15dfbd1cfd92a90d0d44e4992a"
+    "sha256": "3aaf3c4421cd0c60d64fdd9d797befccd6e0e99db67b9813017c6fc2c38b1dee"
+  },
+  {
+    "id": "accessory-compact-backpack-v4",
+    "kind": "accessory",
+    "mascot": "pinky",
+    "slot": "back",
+    "layer": "front",
+    "poseVersion": "wardrobe-v1",
+    "incompatibleOutfits": [],
+    "path": "/visuals/wardrobe/accessories/compact-backpack-pinky-straps.png",
+    "model": "Vector drawing",
+    "prompt": "Trace the Pinky pose from shoulder to bag with colors sampled from the bag, allowing the chin and paws to occlude the straps.",
+    "generatedAt": "2026-12-03",
+    "width": 640,
+    "height": 640,
+    "alpha": true,
+    "sha256": "7a28ebf64aaa52f14721c6688fd2ac9cc46b872d9db4b02177a9ccf41334dd54"
   },
   {
     "id": "accessory-book-tote-v4",
@@ -732,7 +783,24 @@
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "493bbb399c3863383a508162cf997aa4a868216c696a9c918078297adcc51181"
+    "sha256": "9f69e573fb6dd41353a777aba1a752540ed9f0c7836cdaeba2dad119ab12dfc2"
+  },
+  {
+    "id": "accessory-book-tote-v4",
+    "kind": "accessory",
+    "mascot": "pinky",
+    "slot": "back",
+    "layer": "front",
+    "poseVersion": "wardrobe-v1",
+    "incompatibleOutfits": [],
+    "path": "/visuals/wardrobe/accessories/book-tote-pinky-straps.png",
+    "model": "Vector drawing",
+    "prompt": "Trace the Pinky pose from shoulder to bag with colors sampled from the bag, allowing the chin and paws to occlude the straps.",
+    "generatedAt": "2026-12-03",
+    "width": 640,
+    "height": 640,
+    "alpha": true,
+    "sha256": "a4458531cf882ae703d3f3816243df98fdfe535e96a2115420e6805acb5723af"
   },
   {
     "id": "accessory-rocket-pack-v4",
@@ -783,6 +851,23 @@
     "width": 640,
     "height": 640,
     "alpha": true,
-    "sha256": "9f84edc13e84e77cf5e40ea44c753d4e92d8ddccfa8f54f85bb8e1ca3512aac2"
+    "sha256": "730df805602a28f37586190de8fe2fb95e52921e7dcdf38de0d132e8f23dee85"
+  },
+  {
+    "id": "accessory-rocket-pack-v4",
+    "kind": "accessory",
+    "mascot": "pinky",
+    "slot": "back",
+    "layer": "front",
+    "poseVersion": "wardrobe-v1",
+    "incompatibleOutfits": [],
+    "path": "/visuals/wardrobe/accessories/rocket-pack-pinky-straps.png",
+    "model": "Vector drawing",
+    "prompt": "Trace the Pinky pose from shoulder to bag with colors sampled from the bag, allowing the chin and paws to occlude the straps.",
+    "generatedAt": "2026-12-03",
+    "width": 640,
+    "height": 640,
+    "alpha": true,
+    "sha256": "eb83f9ede77124a2d25abfb96abc487b192f63d60903226a801e39b3c6ba53af"
   }
 ]

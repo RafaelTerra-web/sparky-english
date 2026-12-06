@@ -49,7 +49,7 @@ async function openLesson(page: Page, lesson: Lesson) {
   await page.getByRole('textbox', { name: /Buscar assunto ou expressão|Search for a topic or expression/ }).fill(lesson.title);
   const title = (dictionary as Record<string, string>)[lesson.title];
   await page.locator('.guided-lesson').filter({ hasText: lesson.title }).or(page.locator('.guided-lesson').filter({ hasText: title })).first().click();
-  await dialog(page).getByRole('button', { name: /^(Começar|Start)$/ }).click();
+  await dialog(page).getByRole('button', { name: /^(Praticar|Practice)$/ }).click();
   await expect(dialog(page).getByText('1/6', { exact: true })).toBeVisible();
 }
 async function answerAndContinue(page: Page, lesson: Lesson, index: number) {

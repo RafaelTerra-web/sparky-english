@@ -210,10 +210,11 @@ export function speakQuestionReadAloud(
   claimAudioSession(owner, stop);
   onStatus(true);
 
+  const spokenPrompt = prompt.replace(/_{2,}/g, " blank ");
   const spokenChoices = choices
     .map((choice, idx) => `Option ${String.fromCharCode(65 + idx)}: ${choice}`)
     .join(". ");
-  const text = `${prompt}. ${spokenChoices}`;
+  const text = `${spokenPrompt}. ${spokenChoices}`;
 
   void fetch("/api/eltis-tts", {
     method: "POST",
@@ -237,4 +238,91 @@ export function speakQuestionReadAloud(
     });
 
   return stop;
+}
+
+/**
+ * Neural English example playback for study lessons without a pre-generated studio MP3.
+ * Uses /api/eltis-tts (Gemini Flash-Lite neural voice) and NEVER falls back to browser speech synthesis.
+ */
+export function speakStudyExampleNeural(
+  sentence: string,
+  options: {
+    onStatus: (status: EltisAudioStatus) => void;
+    onError?: () => void;
+  },
+): EltisAudioController {
+  const { onStatus, onError } = options;
+  if (typeof window === "undefined" || typeof Audio === "undefined") {
+    onStatus("unavailable");
+    onError?.();
+    return { stop: () => {}, pause: () => {}, resume: () => {} };
+  }
+
+  const owner = {};
+  const abortController = new AbortController();
+  let audio: HTMLAudioElement | null = null;
+  let stopped = false;
+
+  const stop = () => {
+    stopped = true;
+    abortController.abort();
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio = null;
+    }
+    releaseAudioSession(owner);
+    onStatus("idle");
+  };
+
+  claimAudioSession(owner, stop);
+  onStatus("playing");
+
+  const spokenText = sentence.replace(/_{2,}/g, " blank ");
+  void fetch("/api/eltis-tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: spokenText, lang: "en-US", mascot: "pinky", modelTier: "fast" }),
+    signal: abortController.signal,
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then(async (data: { fallback?: boolean; audioBase64?: string; mimeType?: string } | null) => {
+      if (stopped) return;
+      if (!data || data.fallback || !data.audioBase64) {
+        releaseAudioSession(owner);
+        onStatus("unavailable");
+        onError?.();
+        return;
+      }
+      audio = new Audio(`data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`);
+      audio.onended = () => stop();
+      audio.onerror = () => {
+        if (stopped) return;
+        releaseAudioSession(owner);
+        onStatus("unavailable");
+        onError?.();
+      };
+      await audio.play();
+    })
+    .catch(() => {
+      if (stopped) return;
+      releaseAudioSession(owner);
+      onStatus("unavailable");
+      onError?.();
+    });
+
+  return {
+    stop,
+    pause: () => {
+      audio?.pause();
+      onStatus("paused");
+    },
+    resume: () => {
+      void audio?.play().then(() => onStatus("playing")).catch(() => {
+        onStatus("unavailable");
+        onError?.();
+      });
+    },
+  };
 }

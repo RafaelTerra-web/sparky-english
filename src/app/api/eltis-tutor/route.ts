@@ -220,7 +220,24 @@ export async function POST(request: NextRequest) {
                   .map(([opt, note]) => `- "${opt}": ${String(note).slice(0, 200)}`)
                   .join("\n")
               : "";
-          itemContext = `\n${header}\n${statusLine}\nEnunciado: ${item.prompt.slice(0, 500)}${optionsText}${stimulusText}${selectedLine}${selectedNote}\nResposta correta: ${item.answer ?? ""}\nPista exata de evidência: ${item.evidenceCue ?? ""}\nExplicação pedagógica base: ${item.explanationPt ?? ""}\nArmadilha clássica: ${item.trapPt ?? ""}${otherDistractors ? `\nNotas sobre outros distratores:\n${otherDistractors}` : ""}${pacingLine}`;
+          const vocabGlossBlock =
+            item.wordGlossPt && typeof item.wordGlossPt === "object"
+              ? Object.entries(item.wordGlossPt)
+                  .slice(0, 8)
+                  .map(([word, pt]) => `${String(word).slice(0, 40)} = ${String(pt).slice(0, 80)}`)
+                  .join("; ")
+              : "";
+          const confusingPairsBlock =
+            Array.isArray(item.confusingPairsPt) && item.confusingPairsPt.length > 0
+              ? item.confusingPairsPt
+                  .slice(0, 2)
+                  .map(
+                    (pair) =>
+                      `${String(pair.leftEn).slice(0, 30)} (${String(pair.leftPt).slice(0, 60)}) × ${String(pair.rightEn).slice(0, 30)} (${String(pair.rightPt).slice(0, 60)})`,
+                  )
+                  .join(" | ")
+              : "";
+          itemContext = `\n${header}\n${statusLine}\nEnunciado: ${item.prompt.slice(0, 500)}${optionsText}${stimulusText}${selectedLine}${selectedNote}\nResposta correta: ${item.answer ?? ""}\nPista exata de evidência: ${item.evidenceCue ?? ""}\nExplicação pedagógica base: ${item.explanationPt ?? ""}\nArmadilha clássica: ${item.trapPt ?? ""}${otherDistractors ? `\nNotas sobre outros distratores:\n${otherDistractors}` : ""}${vocabGlossBlock ? `\nGlossário de vocabulário da questão: ${vocabGlossBlock}` : ""}${confusingPairsBlock ? `\nPares confundíveis relevantes: ${confusingPairsBlock}` : ""}${pacingLine}`;
         }
       }
 

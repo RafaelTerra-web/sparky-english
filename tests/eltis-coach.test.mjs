@@ -70,25 +70,30 @@ test("isEltisFocusEligible enables all signed-in accounts by default and respect
   );
 });
 
-test("eltisCoachBank contains 173 unique items with tiered difficulties, valid options, audio assets, and microSkills", () => {
-  assert.equal(eltisCoachBank.length, 173);
+test("eltisCoachBank contains 193 unique items with tiered difficulties, valid options, audio assets, glossaries, and microSkills", () => {
+  assert.equal(eltisCoachBank.length, 193);
   const ids = new Set(eltisCoachBank.map((i) => i.id));
-  assert.equal(ids.size, 173);
+  assert.equal(ids.size, 193);
 
   const listening = eltisCoachBank.filter((i) => i.section === "Listening");
   const reading = eltisCoachBank.filter((i) => i.section === "Reading");
   assert.equal(listening.length, 57);
-  assert.equal(reading.length, 116);
+  assert.equal(reading.length, 136);
 
   // Pedagogical tiering: study items are NOT stuck at hardcoded difficulty 5
   const diff1 = eltisCoachBank.filter((i) => i.difficulty === 1);
   const diff2 = eltisCoachBank.filter((i) => i.difficulty === 2);
   const easyReadingPassages = reading.filter((i) => i.part === "passage" && i.difficulty <= 2);
-  assert.ok(diff1.length >= 15, `Expected >=15 difficulty 1 items, got ${diff1.length}`);
-  assert.ok(diff2.length >= 15, `Expected >=15 difficulty 2 items, got ${diff2.length}`);
+  const vocabFillItems = reading.filter((i) => i.part === "vocabulary");
+  assert.ok(diff1.length >= 20, `Expected >=20 difficulty 1 items, got ${diff1.length}`);
+  assert.ok(diff2.length >= 20, `Expected >=20 difficulty 2 items, got ${diff2.length}`);
   assert.ok(
-    easyReadingPassages.length >= 6,
-    `Expected >=6 easy reading comprehension passages (diff 1-2), got ${easyReadingPassages.length}`,
+    easyReadingPassages.length >= 8,
+    `Expected >=8 easy reading comprehension passages (diff 1-2), got ${easyReadingPassages.length}`,
+  );
+  assert.ok(
+    vocabFillItems.length >= 25,
+    `Expected >=25 vocabulary fill-in-the-blank items, got ${vocabFillItems.length}`,
   );
   assert.ok(
     listening.filter((i) => i.difficulty <= 2).length >= 10,
@@ -122,6 +127,17 @@ test("eltisCoachBank contains 173 unique items with tiered difficulties, valid o
         assert.ok(typeof note === "string" && note.trim().length >= 15, `Short distractor note on ${item.id}:${opt}`);
       }
     }
+    if (item.wordGlossPt) {
+      for (const [word, meaning] of Object.entries(item.wordGlossPt)) {
+        assert.ok(word.trim().length > 0, `Empty wordGlossPt key on ${item.id}`);
+        assert.ok(typeof meaning === "string" && meaning.trim().length >= 3, `Short wordGlossPt value on ${item.id}:${word}`);
+      }
+    }
+    if (item.confusingPairsPt) {
+      for (const pair of item.confusingPairsPt) {
+        assert.ok(pair.leftEn.trim() && pair.leftPt.trim() && pair.rightEn.trim() && pair.rightPt.trim() && pair.tipPt.trim().length >= 15, `Incomplete confusingPairsPt on ${item.id}`);
+      }
+    }
     if (item.section === "Listening") {
       assert.ok(item.audioId, `Missing audioId on Listening item ${item.id}`);
       const asset = manifest.assets?.[item.audioId];
@@ -142,9 +158,9 @@ test("eltisCoachBank contains 173 unique items with tiered difficulties, valid o
   }
 });
 
-test("ELTiS study topics (11 full lessons) connect guided (diff 1-2) and ELTiS (diff 3-5) questions with stable choices", () => {
-  assert.equal(ELTIS_STUDY_TOPICS.length, 11);
-  assert.equal(ELTIS_STUDY_TOPICS.filter((t) => t.track === "Reading").length, 7);
+test("ELTiS study topics (12 full lessons) connect guided (diff 1-2) and ELTiS (diff 3-5) questions with stable choices", () => {
+  assert.equal(ELTIS_STUDY_TOPICS.length, 12);
+  assert.equal(ELTIS_STUDY_TOPICS.filter((t) => t.track === "Reading").length, 8);
   assert.equal(ELTIS_STUDY_TOPICS.filter((t) => t.track === "Listening").length, 4);
 
   const byId = new Map(eltisCoachBank.map((item) => [item.id, item]));
@@ -196,6 +212,38 @@ test("ELTiS study topics (11 full lessons) connect guided (diff 1-2) and ELTiS (
     });
     assert.ok(slotSet.size >= 3, `${topic.id} answer slots should span >=3 positions, got ${slotSet.size}`);
   }
+
+  // Dedicated Vocabulary Fill-in-the-Blank topic checks
+  const vocabTopic = ELTIS_STUDY_TOPICS.find((t) => t.id === "vocab-fill-blanks");
+  assert.ok(vocabTopic, "vocab-fill-blanks study topic must exist");
+  assert.ok(vocabTopic.guidedQuestionIds.length >= 8, "vocab-fill-blanks needs >=8 guided items");
+  assert.ok(vocabTopic.eltisQuestionIds.length >= 8, "vocab-fill-blanks needs >=8 ELTiS items");
+  for (const qId of vocabTopic.questionIds) {
+    const item = byId.get(qId);
+    assert.ok(item, `Missing vocab item ${qId}`);
+    assert.equal(item.part, "vocabulary", `${qId} must be part=vocabulary`);
+    assert.match(item.prompt, /_{2,}/, `${qId} must contain a fill-in-the-blank slot`);
+    assert.ok(item.wordGlossPt, `${qId} must provide wordGlossPt`);
+    for (const opt of item.options) {
+      assert.ok(item.wordGlossPt[opt]?.trim(), `${qId} missing wordGlossPt for option "${opt}"`);
+    }
+  }
+
+  // Expanded Reading Comprehension topic checks
+  const readingTopic = ELTIS_STUDY_TOPICS.find((t) => t.id === "reading-basics");
+  assert.ok(readingTopic, "reading-basics study topic must exist");
+  assert.ok(readingTopic.guidedQuestionIds.length >= 8, "reading-basics needs >=8 guided passages");
+  assert.ok(readingTopic.eltisQuestionIds.length >= 6, "reading-basics needs >=6 ELTiS passages");
+});
+
+test("currently vocabulary item targets time explicitly and explains the false cognates", () => {
+  const item = eltisCoachBank.find(({ id }) => id === "ec-e-vb01");
+  assert.ok(item);
+  assert.match(item.prompt, /means 'at present'/);
+  assert.equal(item.answer, "currently");
+  assert.equal(item.evidenceCue, "at present");
+  assert.match(item.distractorNotesPt.actually, /na verdade/);
+  assert.equal(item.wordGlossPt.eventually, "por fim, depois de algum tempo");
 });
 
 test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS forms (never including diff < 3)", () => {
@@ -263,6 +311,23 @@ test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS
   assert.equal(progressiveQueue.length, 8);
   assert.ok(progressiveQueue[0].difficulty <= 2, "progressive queue should open with easy item");
   assert.ok(progressiveQueue[progressiveQueue.length - 1].difficulty >= 3, "progressive queue should escalate to ELTiS level");
+
+  // Verify part="vocabulary" filtering across all difficulty modes
+  for (const mode of ["easy", "progressive", "exam"]) {
+    const vocabQueue = selectDrillQueueByLevelMode(freshState, eltisCoachBank, {
+      part: "vocabulary",
+      levelMode: mode,
+      count: 8,
+    });
+    assert.equal(vocabQueue.length, 8, `vocab ${mode} queue should return 8 items`);
+    assert.ok(vocabQueue.every((i) => i.part === "vocabulary"), `vocab ${mode} queue must only contain vocabulary items`);
+    if (mode === "easy") {
+      assert.ok(vocabQueue.every((i) => i.difficulty <= 2), "vocab easy queue must only contain diff 1-2");
+    }
+    if (mode === "exam") {
+      assert.ok(vocabQueue.every((i) => i.difficulty >= 3), "vocab exam queue must only contain diff 3-5");
+    }
+  }
 
   // completedTopics persistence helper
   const completedState = markTopicCompleted(freshState, "simple-past");
@@ -602,7 +667,7 @@ test("ELTiS video lessons catalog (8 english_foundations + 6 exam_strategy), Gem
   for (const ep of ELTIS_VIDEO_EPISODES) {
     assert.ok(!seenIds.has(ep.id), `Duplicate episode id ${ep.id}`);
     seenIds.add(ep.id);
-    const expectedScenes = ep.track === "english_foundations" ? 5 : 4;
+    const expectedScenes = ep.track === "english_foundations" ? 7 : 4;
     assert.equal(ep.scenes.length, expectedScenes, `${ep.id} scene count`);
     assert.ok(ep.durationSec > 10, `${ep.id} durationSec`);
     assert.ok(ep.practiceCta.label.length > 5, `${ep.id} practiceCta`);
@@ -671,6 +736,7 @@ test("academic Reading practice includes four original inference items and locat
   assert.deepEqual(newItems.map(({ difficulty }) => difficulty), [2, 2, 3, 5]);
   for (const item of newItems) {
     assert.equal(item.pool, "training");
+    assert.equal(item.practiceOnly, true);
     assert.deepEqual(item.axes, ["reading", "inferential"]);
     assert.ok(extractEvidenceHighlight(item.passage, item.evidenceCue), item.id);
     assert.equal(new Set(item.options).size, 4);

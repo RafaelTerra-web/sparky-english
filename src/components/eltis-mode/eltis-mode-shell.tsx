@@ -177,7 +177,10 @@ export function EltisModeShell({
   const professorVisible = professorPhase !== "idle" && professorPhase !== "minimized";
   const voice = useEltisProfessorVoice();
   const persona = getProfessorPersona(mascot);
-  const projected = computeProjectedProfile(state, eltisCoachBank);
+  const projected = useMemo(
+    () => computeProjectedProfile(state, eltisCoachBank),
+    [state],
+  );
   const daysUntilExam = computeDaysUntilExam(state.baseline.nextExamDate);
   const realPerformance = useMemo(
     () => computeRealPerformanceSummary(state, eltisCoachBank),
@@ -229,6 +232,8 @@ export function EltisModeShell({
         trapPt: effectiveDrillContext.item.trapPt,
         evidenceCue: effectiveDrillContext.item.evidenceCue,
         distractorNotesPt: effectiveDrillContext.item.distractorNotesPt,
+        wordGlossPt: effectiveDrillContext.checked ? effectiveDrillContext.item.wordGlossPt : undefined,
+        confusingPairsPt: effectiveDrillContext.checked ? effectiveDrillContext.item.confusingPairsPt : undefined,
         passage: effectiveDrillContext.item.passage,
         transcript: effectiveDrillContext.item.transcript,
         elapsedSec: effectiveDrillContext.elapsedSec,

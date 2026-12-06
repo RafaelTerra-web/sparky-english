@@ -16,6 +16,7 @@ import { primeInterfaceSound, playInterfaceSound } from "@/lib/interface-sound";
 import { lessonMetadata } from "@/lib/course-guide";
 import { orderWordBankIndices } from "@/lib/content/order-variants";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
+import LessonOpeningCard from "./lesson-opening-card";
 import MascotMoment from "./mascot-moment";
 import styles from "./quick-player.module.css";
 const LessonSupport = dynamic(() => import("./lesson-support"), { loading: () => <p role="status">{t("Carregando…")}</p> });
@@ -273,10 +274,11 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
       {error && <p className={styles.error} role="alert">{supportT(error)}</p>}
       {storageError && <p className={styles.error} role="status">{t("O navegador bloqueou o salvamento. Mantenha esta aba aberta.")}</p>}
       {phase === "choose" ? <div className={styles.launch}>
-        <MascotMoment mascot={mascot} mood="invite" className={styles.mascot}/>
+        {(review || !lesson.opening) && <MascotMoment mascot={mascot} mood="invite" className={styles.mascot}/>}
         <p className="eyebrow">{t(review ? "3 questões · 1–2 min" : "6 questões · 2–4 min")}</p>
         <h2 ref={heading} tabIndex={-1} id="quick-title">{t(lesson.title)}</h2>
-        <p lang={getSupportLocale()}>{supportT(lessonMetadata[lesson.id]?.outcome ?? lesson.experience.application)}</p>
+        {review || !lesson.opening ? <p lang={getSupportLocale()}>{supportT(lessonMetadata[lesson.id]?.outcome ?? lesson.experience.application)}</p>
+          : <LessonOpeningCard opening={lesson.opening} lessonId={lesson.id} mascot={mascot} locale={supportLanguage} suspended={busy || saving}/>}
         {!review && <fieldset className={styles.modes}><legend>{t("Como você quer praticar?")}</legend>
           {(["normal", "challenge"] as PracticeMode[]).map(mode => <label key={mode} data-selected={challenge.mode === mode}>
             <input type="radio" name="practice-mode" value={mode} checked={challenge.mode === mode} onChange={() => setChallenge(state => ({ ...state, mode }))}/>
@@ -306,8 +308,11 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
             <button key={token} type="button" lang="en" disabled={tokens.includes(token) || checked || busy || expired} onClick={() => setTokens([...tokens, token])}>{step.options![token]}</button>)}</div>
           <button className={styles.clear} type="button" disabled={!tokens.length || checked || busy || expired} onClick={() => setTokens([])}><RotateCcw size={15}/>{t("Limpar")}</button>
         </div> : <div className={styles.options} role="group" aria-labelledby="quick-title">{step.options!.map((option, i) =>
-          <button key={i} type="button" aria-pressed={answer === option} data-selected={answer === option} disabled={checked || busy || expired} onClick={() => setAnswer(option)}>
-            <span className={styles.letter}>{String.fromCharCode(65 + i)}</span><span lang="en">{option}</span>{answer === option && <Check size={18}/>}
+          <button key={i} type="button" aria-pressed={answer === option} data-selected={answer === option}
+            data-result={checked && answer === option ? (correct ? "correct" : "incorrect") : undefined}
+            disabled={checked || busy || expired} onClick={() => setAnswer(option)}>
+            <span className={styles.letter}>{String.fromCharCode(65 + i)}</span><span lang="en">{option}</span>
+            {checked && answer === option && (correct ? <Check size={18} aria-hidden="true"/> : <X size={18} aria-hidden="true"/>)}
           </button>)}</div>}
         {checked && <div className={correct ? styles.correct : styles.retry} role="status" data-answer-feedback>
           <div className={styles.feedbackTitle}>{correct && <MascotMoment mascot={mascot} mood="celebrate" className={styles.reaction}/>}<strong>{t(correct ? "Boa! Você acertou." : "Vamos corrigir.")}</strong></div>
@@ -384,10 +389,10 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
       </>}
     </div>
     <footer className={styles.footer}>
-      <span className={styles.caption}>{t(phase === "choose" ? "Uma ideia por vez." : helped ? "Com ajuda nesta questão" : "Você pode consultar uma dica.")}</span>
+      {phase === "active" && <span className={styles.caption}>{t(helped ? "Com ajuda nesta questão" : "Você pode consultar uma dica.")}</span>}
       <button className="primary-button" type="button" disabled={busy || saving || (phase === "active" && !expired && !checked && (!selected || !receipt))}
         onClick={phase === "choose" ? start : expired ? () => { setChallenge(state => ({ ...state, mode: "normal", expired: true })); } : next}>
-        {t(busy ? "Verificando…" : saving ? "Salvando…" : phase === "choose" ? "Começar" : expired ? "Continuar no modo normal" : !checked ? "Verificar" : !correct ? "Tentar novamente" : index === steps.length - 1 ? "Concluir" : "Continuar")}<ArrowRight size={18}/>
+        {t(phase === "choose" ? (review ? "Começar" : "Praticar") : busy ? "Verificando…" : saving ? "Salvando…" : expired ? "Continuar no modo normal" : !checked ? "Verificar" : !correct ? "Tentar novamente" : index === steps.length - 1 ? "Concluir" : "Continuar")}<ArrowRight size={18}/>
       </button>
     </footer>
   </dialog>;

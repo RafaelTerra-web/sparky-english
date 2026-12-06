@@ -1,5 +1,5 @@
 /** Keep the anonymous fallback available when account data or app caches are reset. */
-export const offlineCacheName = 'sparky-public-v17-eltis-v3';
+export const offlineCacheName = 'sparky-public-v18-lesson-openings';
 
 export async function clearObsoleteAppCaches() {
   if (!('caches' in window)) return;

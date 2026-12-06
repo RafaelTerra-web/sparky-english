@@ -58,6 +58,7 @@ import {
   type EltisAudioStatus,
 } from "@/lib/eltis-coach-audio";
 import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
+import { EltisVocabGlossaryCard, renderInteractiveBlankPrompt } from "@/components/eltis-mode/eltis-vocab-helpers";
 
 export type DrillPreset =
   | { kind: "optimal"; levelMode?: EltisDrillLevelMode }
@@ -277,6 +278,15 @@ function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoac
       return selectDrillQueueByLevelMode(state, eltisCoachBank, {
         levelMode: "easy",
         easyReadingOnly: true,
+        count: 8,
+      });
+    }
+    if (req.part) {
+      return selectDrillQueueByLevelMode(state, eltisCoachBank, {
+        part: req.part,
+        topicId: req.topicId,
+        axis: req.axis,
+        levelMode: req.levelMode,
         count: 8,
       });
     }
@@ -523,12 +533,13 @@ export function EltisDrillStudio({
   function checkCurrent() {
     if (!activeItem || !selected || checked) return;
     stopAllAudio();
+    const sec = questionSecRef.current;
     setChecked(true);
     setShowNudge(false);
-    onAnswerItem(activeItem, selected, questionSec);
+    onAnswerItem(activeItem, selected, sec);
     setBatchResults((prev) => [
       ...prev,
-      { item: activeItem, correct: selected === activeItem.answer, sec: questionSec, selected },
+      { item: activeItem, correct: selected === activeItem.answer, sec, selected },
     ]);
   }
 
@@ -582,7 +593,7 @@ export function EltisDrillStudio({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeItem, checked, eliminated, selected, index, questionSec, optionSeed]);
+  }, [activeItem, checked, eliminated, selected, index, optionSeed]);
 
   if (!queue) {
     const activeModeMeta =
@@ -593,6 +604,7 @@ export function EltisDrillStudio({
         i.difficulty <= 2 &&
         (i.part === "passage" || i.axes.includes("literal") || i.axes.includes("reading")),
     ).length;
+    const vocabFillCount = eltisCoachBank.filter((i) => i.part === "vocabulary").length;
 
     return (
       <div className="eltis-drill-hub">
@@ -615,26 +627,47 @@ export function EltisDrillStudio({
         >
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.6rem" }}>
             <strong style={{ fontSize: "0.95rem" }}>{t("Modo / Nível do treino")}</strong>
-            <button
-              type="button"
-              className="secondary-button"
-              data-easy-reading-filter="true"
-              onClick={() =>
-                startPreset({
-                  kind: "launch",
-                  request: {
-                    labelPt: "Interpretação Fácil (Leitura 1–2)",
-                    levelMode: "easy",
-                    axis: "reading",
-                    topicId: "reading-basics",
-                  },
-                })
-              }
-            >
-              <BookOpenCheck size={15} aria-hidden="true" />{" "}
-              {t("Interpretação Fácil (Leitura 1–2)")}
-              {easyReadingCount > 0 ? ` (${easyReadingCount})` : ""}
-            </button>
+            <div className="eltis-hub-shortcuts">
+              <button
+                type="button"
+                className="secondary-button"
+                data-vocab-fill-filter="true"
+                onClick={() =>
+                  startPreset({
+                    kind: "launch",
+                    request: {
+                      labelPt: "Vocabulário em Lacunas (_____)",
+                      levelMode,
+                      part: "vocabulary",
+                    },
+                  })
+                }
+              >
+                <Sparkles size={15} aria-hidden="true" />{" "}
+                {t("Vocabulário em Lacunas (_____)")}
+                {vocabFillCount > 0 ? ` (${vocabFillCount})` : ""}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                data-easy-reading-filter="true"
+                onClick={() =>
+                  startPreset({
+                    kind: "launch",
+                    request: {
+                      labelPt: "Interpretação Fácil (Leitura 1–2)",
+                      levelMode: "easy",
+                      axis: "reading",
+                      topicId: "reading-basics",
+                    },
+                  })
+                }
+              >
+                <BookOpenCheck size={15} aria-hidden="true" />{" "}
+                {t("Interpretação Fácil (Leitura 1–2)")}
+                {easyReadingCount > 0 ? ` (${easyReadingCount})` : ""}
+              </button>
+            </div>
           </div>
           <div
             className="eltis-filter-pills"
@@ -1117,7 +1150,11 @@ export function EltisDrillStudio({
 
           <div className="eltis-prompt-row">
             <h2 id="drill-question-prompt" lang="en">
-              {targetText(item.prompt)}
+              {renderInteractiveBlankPrompt(item.prompt, {
+                selected,
+                answer: item.answer,
+                checked,
+              })}
             </h2>
             <button
               type="button"
@@ -1281,6 +1318,10 @@ export function EltisDrillStudio({
                 </p>
               )}
 
+              {item.part === "vocabulary" && (item.wordGlossPt || item.confusingPairsPt) && (
+                <EltisVocabGlossaryCard item={item} selected={selected} compact />
+              )}
+
               <details
                 key={`more-info-${item.id}`}
                 className={isCorrect ? "eltis-more-info is-correct" : "eltis-more-info is-wrong"}
@@ -1390,6 +1431,8 @@ export function EltisDrillStudio({
                       );
                     })()}
                   </section>
+
+                  <EltisVocabGlossaryCard item={item} selected={selected} />
 
                   <section className="eltis-more-info-card is-context" aria-label={localizeAttribute("Contexto completo")}>
                     <div className="eltis-more-info-context-head">

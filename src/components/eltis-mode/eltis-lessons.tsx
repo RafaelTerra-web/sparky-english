@@ -30,7 +30,11 @@ import {
 import { getSupportLocale, localizeAttribute, supportT, t } from "@/lib/interface-language";
 import { lessons, type Lesson } from "@/lib/curriculum";
 import { grammarTopics } from "@/lib/grammar-topics";
-import { playEltisStimulus, type EltisAudioController } from "@/lib/eltis-coach-audio";
+import {
+  playEltisStimulus,
+  speakStudyExampleNeural,
+  type EltisAudioController,
+} from "@/lib/eltis-coach-audio";
 import {
   ELTIS_STUDY_TOPICS,
   getStudyTopicById,
@@ -201,13 +205,6 @@ export function EltisLessons({
   const stopAllAudio = useCallback(() => {
     controller.current?.stop();
     controller.current = null;
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignore browser speech synthesis cancel errors.
-      }
-    }
     setPlaying("");
   }, []);
 
@@ -236,9 +233,11 @@ export function EltisLessons({
     }
   }
 
-  // Switch Reading/Listening track if an external initialTopicId points to the other track
+  // Switch Reading/Listening track ONLY when an external initialTopicId changes to a new topic
+  const lastAutoSwitchedTopicRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!initialTopicId) return;
+    if (!initialTopicId || lastAutoSwitchedTopicRef.current === initialTopicId) return;
+    lastAutoSwitchedTopicRef.current = initialTopicId;
     const target = getStudyTopicById(initialTopicId);
     if (target && view !== "videos" && view !== target.track) {
       onChangeView(target.track);
@@ -264,31 +263,6 @@ export function EltisLessons({
     onChangeView(next);
   }
 
-  function speakFallbackEn(sentence: string) {
-    if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-      setAudioError(sentence);
-      setPlaying("");
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(sentence);
-      utterance.lang = "en-US";
-      utterance.rate = 0.94;
-      utterance.onstart = () => setPlaying(sentence);
-      utterance.onend = () => setPlaying((current) => (current === sentence ? "" : current));
-      utterance.onerror = () => {
-        setPlaying((current) => (current === sentence ? "" : current));
-        setAudioError(sentence);
-      };
-      setPlaying(sentence);
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      setPlaying("");
-      setAudioError(sentence);
-    }
-  }
-
   function playExample(audioId: string | undefined, example: string) {
     const wasPlayingSame = playing === example;
     stopAllAudio();
@@ -296,7 +270,19 @@ export function EltisLessons({
     if (wasPlayingSame) return;
 
     if (!audioId) {
-      speakFallbackEn(example);
+      controller.current = speakStudyExampleNeural(example, {
+        onStatus: (status) => {
+          if (status === "playing") {
+            setPlaying(example);
+          } else if (status === "unavailable") {
+            setPlaying((current) => (current === example ? "" : current));
+            setAudioError(example);
+          } else {
+            setPlaying((current) => (current === example ? "" : current));
+          }
+        },
+        onError: () => setAudioError(example),
+      });
       return;
     }
 
@@ -307,7 +293,8 @@ export function EltisLessons({
           if (status === "playing") {
             setPlaying(example);
           } else if (status === "unavailable") {
-            speakFallbackEn(example);
+            setPlaying((current) => (current === example ? "" : current));
+            setAudioError(example);
           } else {
             setPlaying((current) => (current === example ? "" : current));
           }

@@ -28,7 +28,8 @@
       "I'm apresenta seu próprio nome.",
       "I'm introduces your own name."
     ],
-    "vocabulary": "hi — oi\nI'm — eu sou\nfriend — amigo ou amiga"
+    "vocabulary": "hi — oi\nI'm — eu sou\nfriend — amigo ou amiga",
+    "replyAnswer": "Hi, I'm Ana."
   },
   "a1-identidade-01": {
     "intent": [
@@ -58,6 +59,11 @@
     "note": [
       "What pergunta o nome; my apresenta o seu.",
       "What asks for a name; my introduces your own."
+    ],
+    "replyAnswer": "My name is Omar.",
+    "replyIntent": [
+      "Diga que seu nome é Omar.",
+      "Say your name is Omar."
     ]
   },
   "a1-identidade-02": {
@@ -88,7 +94,8 @@
     "note": [
       "Be from informa a origem.",
       "Be from expresses origin."
-    ]
+    ],
+    "replyAnswer": "I'm from Brazil."
   },
   "a1-identidade-03": {
     "intent": [
@@ -118,7 +125,8 @@
     "note": [
       "Para idade, use be + número.",
       "For age, use be + a number."
-    ]
+    ],
+    "replyAnswer": "I'm twenty."
   },
   "a1-identidade-04": {
     "intent": [
@@ -148,7 +156,8 @@
     "note": [
       "This is apresenta outra pessoa.",
       "This is introduces another person."
-    ]
+    ],
+    "replyAnswer": "She's my friend."
   },
   "a1-identidade-05": {
     "intent": [
@@ -178,7 +187,8 @@
     "note": [
       "Not nega; we combina com are.",
       "Not makes a negative; we takes are."
-    ]
+    ],
+    "replyAnswer": "No, we are not."
   },
   "a1-identidade-06": {
     "intent": [
@@ -208,6 +218,11 @@
     "note": [
       "Spell pede as letras de uma palavra.",
       "Spell asks for the letters in a word."
+    ],
+    "replyAnswer": "S-I-L-V-A.",
+    "replyIntent": [
+      "Soletre o sobrenome Silva.",
+      "Spell the surname Silva."
     ]
   },
   "a1-pessoas-01": {
@@ -238,7 +253,8 @@
     "note": [
       "Use an antes do som vocálico em engineer.",
       "Use an before the vowel sound in engineer."
-    ]
+    ],
+    "replyAnswer": "No, she's an engineer."
   },
   "a1-pessoas-02": {
     "intent": [
@@ -268,6 +284,11 @@
     "note": [
       "Box recebe -es no plural: boxes.",
       "Box takes -es in the plural: boxes."
+    ],
+    "replyAnswer": "There are two boxes.",
+    "replyIntent": [
+      "Diga quantas caixas há aqui: duas.",
+      "Say how many boxes are here: two."
     ]
   },
   "a1-pessoas-03": {
@@ -298,6 +319,11 @@
     "note": [
       "Children é o plural de child.",
       "Children is the plural of child."
+    ],
+    "replyAnswer": "Yes, she has two children.",
+    "replyIntent": [
+      "Diga que sua irmã tem dois filhos.",
+      "Say your sister has two children."
     ]
   },
   "a1-pessoas-04": {
@@ -328,7 +354,8 @@
     "note": [
       "Nome + 's indica posse.",
       "A name + 's expresses possession."
-    ]
+    ],
+    "replyAnswer": "It's Ana's bag."
   },
   "a1-pessoas-05": {
     "intent": [
@@ -358,6 +385,11 @@
     "note": [
       "These aponta vários itens próximos.",
       "These points to several nearby items."
+    ],
+    "replyAnswer": "Yes, they are new.",
+    "replyIntent": [
+      "Confirme que os sapatos são novos.",
+      "Confirm that the shoes are new."
     ]
   },
   "a1-pessoas-06": {
@@ -388,6 +420,11 @@
     "note": [
       "O adjetivo vem antes do nome e não varia.",
       "The adjective precedes the noun and does not change."
+    ],
+    "replyAnswer": "No, they have a small garden.",
+    "replyIntent": [
+      "Diga que o jardim deles é pequeno.",
+      "Say their garden is small."
     ]
   },
   "a1-2-1": {
@@ -419,7 +456,12 @@
       "Use at com um horário.",
       "Use at with a clock time."
     ],
-    "vocabulary": "start work — começar a trabalhar\nfinish work — terminar o trabalho\nat nine — às nove"
+    "vocabulary": "start work — começar a trabalhar\nfinish work — terminar o trabalho\nat nine — às nove",
+    "replyAnswer": "I start at nine.",
+    "replyIntent": [
+      "Diga que você começa a trabalhar às nove.",
+      "Say you start work at nine."
+    ]
   },
   "a1-rotina-01": {
     "intent": [
@@ -449,6 +491,11 @@
     "note": [
       "Com she, study vira studies.",
       "With she, study becomes studies."
+    ],
+    "replyAnswer": "Yes, she studies every evening.",
+    "replyIntent": [
+      "Confirme que Lia estuda todas as noites.",
+      "Confirm that Lia studies every evening."
     ]
   },
   "a1-rotina-02": {
@@ -479,6 +526,15 @@
     "note": [
       "Use do not + verbo com I.",
       "Use do not + verb with I."
+    ],
+    "replyAnswer": "No, I do not.",
+    "replyIntent": [
+      "Responda que você não bebe café.",
+      "Reply that you do not drink coffee."
+    ],
+    "replyNote": [
+      "“Yes, I do.” afirma que você bebe café. Para dizer que não bebe, responda “No, I do not.”",
+      "“Yes, I do.” says that you drink coffee. To say you do not, reply “No, I do not.”"
     ]
   },
   "a1-rotina-03": {
@@ -509,6 +565,11 @@
     "note": [
       "Do inicia perguntas sobre hábitos com you.",
       "Do starts habit questions with you."
+    ],
+    "replyAnswer": "No, I don't.",
+    "replyIntent": [
+      "Responda que você não trabalha aos domingos.",
+      "Reply that you do not work on Sundays."
     ]
   },
   "a1-rotina-04": {
@@ -539,6 +600,11 @@
     "note": [
       "Usually indica um hábito frequente.",
       "Usually expresses a frequent habit."
+    ],
+    "replyAnswer": "I usually walk.",
+    "replyIntent": [
+      "Diga que geralmente vai à escola a pé.",
+      "Say you usually walk to school."
     ]
   },
   "a1-rotina-05": {
@@ -569,7 +635,8 @@
     "note": [
       "Half past six significa 6:30.",
       "Half past six means 6:30."
-    ]
+    ],
+    "replyAnswer": "No, it starts at half past six."
   },
   "a1-rotina-06": {
     "intent": [
@@ -599,6 +666,11 @@
     "note": [
       "Use in com meses.",
       "Use in with months."
+    ],
+    "replyAnswer": "It's in October.",
+    "replyIntent": [
+      "Diga que seu aniversário é em outubro.",
+      "Say your birthday is in October."
     ]
   },
   "a1-casa-01": {
@@ -629,6 +701,11 @@
     "note": [
       "There is apresenta um item singular.",
       "There is introduces a singular item."
+    ],
+    "replyAnswer": "Yes, there is.",
+    "replyIntent": [
+      "Confirme que há uma biblioteca perto da sua casa.",
+      "Confirm that there is a library near your home."
     ]
   },
   "a1-casa-02": {
@@ -659,7 +736,8 @@
     "note": [
       "Under significa embaixo de.",
       "Under means beneath."
-    ]
+    ],
+    "replyAnswer": "No, they're under it."
   },
   "a1-casa-03": {
     "intent": [
@@ -689,7 +767,8 @@
     "note": [
       "But liga duas características em contraste.",
       "But links contrasting qualities."
-    ]
+    ],
+    "replyAnswer": "No, it's small but bright."
   },
   "a1-casa-04": {
     "intent": [
@@ -719,7 +798,8 @@
     "note": [
       "Turn left orienta uma virada à esquerda.",
       "Turn left gives a left-turn instruction."
-    ]
+    ],
+    "replyAnswer": "No, turn left."
   },
   "a1-casa-05": {
     "intent": [
@@ -749,7 +829,8 @@
     "note": [
       "By + transporte indica o meio usado.",
       "By + transport expresses the means used."
-    ]
+    ],
+    "replyAnswer": "By train."
   },
   "a1-casa-06": {
     "intent": [
@@ -779,6 +860,11 @@
     "note": [
       "Keep + closed pede que algo permaneça fechado.",
       "Keep + closed asks for something to remain shut."
+    ],
+    "replyAnswer": "I'll close the door.",
+    "replyIntent": [
+      "Diga que você vai fechar a porta.",
+      "Say you will close the door."
     ]
   },
   "a1-consumo-01": {
@@ -809,7 +895,8 @@
     "note": [
       "Would like expressa um pedido educado.",
       "Would like expresses a polite request."
-    ]
+    ],
+    "replyAnswer": "A sandwich, please."
   },
   "a1-consumo-02": {
     "intent": [
@@ -839,6 +926,11 @@
     "note": [
       "Like + -ing descreve uma atividade apreciada.",
       "Like + -ing describes an activity you enjoy."
+    ],
+    "replyAnswer": "Yes, I like cooking.",
+    "replyIntent": [
+      "Confirme que você gosta de cozinhar.",
+      "Confirm that you like cooking."
     ]
   },
   "a1-consumo-03": {
@@ -869,6 +961,11 @@
     "note": [
       "Bottles permite contar porções de water.",
       "Bottles lets you count portions of water."
+    ],
+    "replyAnswer": "Two bottles of water.",
+    "replyIntent": [
+      "Diga que vocês precisam de duas garrafas de água.",
+      "Say you need two bottles of water."
     ]
   },
   "a1-consumo-04": {
@@ -899,7 +996,8 @@
     "note": [
       "Some é comum em afirmações; any em perguntas e negativas.",
       "Some is common in statements; any in questions and negatives."
-    ]
+    ],
+    "replyAnswer": "Yes, there is some."
   },
   "a1-consumo-05": {
     "intent": [
@@ -929,6 +1027,11 @@
     "note": [
       "How much pergunta preço ou quantidade não contável.",
       "How much asks about price or uncountable quantity."
+    ],
+    "replyAnswer": "It's ten dollars.",
+    "replyIntent": [
+      "Informe que a camisa custa dez dólares.",
+      "Say the shirt costs ten dollars."
     ]
   },
   "a1-consumo-06": {
@@ -959,7 +1062,8 @@
     "note": [
       "Too small indica tamanho menor que o necessário.",
       "Too small means smaller than needed."
-    ]
+    ],
+    "replyAnswer": "No, it's too small."
   },
   "a1-interacao-01": {
     "intent": [
@@ -989,7 +1093,8 @@
     "note": [
       "Can vem seguido do verbo na forma base.",
       "Can is followed by the base form of the verb."
-    ]
+    ],
+    "replyAnswer": "Yes, he can."
   },
   "a1-interacao-02": {
     "intent": [
@@ -1019,6 +1124,15 @@
     "note": [
       "Can I pede permissão para sua própria ação.",
       "Can I asks permission for your own action."
+    ],
+    "replyAnswer": "Yes, you can.",
+    "replyIntent": [
+      "Autorize Jo a abrir a janela.",
+      "Give Jo permission to open the window."
+    ],
+    "replyNote": [
+      "“Can I…?” pede permissão. Quando você dá permissão à pessoa que perguntou, responda com “Yes, you can.”",
+      "“Can I…?” asks for permission. To give the speaker permission, reply “Yes, you can.”"
     ]
   },
   "a1-interacao-03": {
@@ -1049,7 +1163,8 @@
     "note": [
       "Be + -ing descreve uma ação em andamento.",
       "Be + -ing describes an action in progress."
-    ]
+    ],
+    "replyAnswer": "They're waiting for the bus."
   },
   "a1-interacao-04": {
     "intent": [
@@ -1079,6 +1194,15 @@
     "note": [
       "Em perguntas, are vem antes de you.",
       "In questions, are comes before you."
+    ],
+    "replyAnswer": "Yes, I am.",
+    "replyIntent": [
+      "Confirme que você está ouvindo a professora.",
+      "Confirm that you are listening to the teacher."
+    ],
+    "replyNote": [
+      "A pergunta usa “Are you…?”. Ao responder sobre você, use “I am”.",
+      "The question uses “Are you…?”. When answering about yourself, use “I am”."
     ]
   },
   "a1-interacao-05": {
@@ -1109,7 +1233,8 @@
     "note": [
       "Use it para descrever o clima.",
       "Use it to describe the weather."
-    ]
+    ],
+    "replyAnswer": "It's cold and windy."
   },
   "a1-interacao-06": {
     "intent": [
@@ -1139,6 +1264,11 @@
     "note": [
       "At pode indicar tanto lugar quanto horário.",
       "At can indicate both a place and a time."
+    ],
+    "replyAnswer": "OK, see you there at four.",
+    "replyIntent": [
+      "Confirme o encontro na biblioteca às quatro.",
+      "Confirm the meeting at the library at four."
     ]
   },
   "a2-passado-01": {
@@ -1169,6 +1299,11 @@
     "note": [
       "Were é o passado de are.",
       "Were is the past of are."
+    ],
+    "replyAnswer": "Yes, we were.",
+    "replyIntent": [
+      "Confirme que vocês estavam em casa ontem à noite.",
+      "Confirm that you were at home last night."
     ]
   },
   "a2-passado-02": {
@@ -1199,7 +1334,8 @@
     "note": [
       "Visited marca uma ação encerrada no passado.",
       "Visited marks a completed past action."
-    ]
+    ],
+    "replyAnswer": "Yes, she visited her last weekend."
   },
   "a2-passado-03": {
     "intent": [
@@ -1229,7 +1365,8 @@
     "note": [
       "Bought é o passado irregular de buy.",
       "Bought is the irregular past of buy."
-    ]
+    ],
+    "replyAnswer": "We bought fruit."
   },
   "a2-4-1": {
     "intent": [
@@ -1260,7 +1397,8 @@
       "Depois de did, use go; na afirmação, went.",
       "After did, use go; in a statement, went."
     ],
-    "vocabulary": "went — foi ou fui\nstayed — ficou\nwalked — caminhou"
+    "vocabulary": "went — foi ou fui\nstayed — ficou\nwalked — caminhou",
+    "replyAnswer": "Yes, I went yesterday."
   },
   "a2-passado-04": {
     "intent": [
@@ -1290,7 +1428,8 @@
     "note": [
       "Did not pede o verbo na forma base.",
       "Did not takes the base form of the verb."
-    ]
+    ],
+    "replyAnswer": "No, they did not."
   },
   "a2-passado-05": {
     "intent": [
@@ -1320,7 +1459,8 @@
     "note": [
       "First e then deixam a sequência clara.",
       "First and then make the sequence clear."
-    ]
+    ],
+    "replyAnswer": "No, we ate first."
   },
   "a2-passado-06": {
     "intent": [
@@ -1350,7 +1490,8 @@
     "note": [
       "Was studying é a ação em andamento; rang a interrompe.",
       "Was studying is the ongoing action; rang interrupts it."
-    ]
+    ],
+    "replyAnswer": "I was studying."
   },
   "a2-escolhas-01": {
     "intent": [
@@ -1380,6 +1521,11 @@
     "note": [
       "Cheaper than compara o preço de duas opções.",
       "Cheaper than compares the price of two options."
+    ],
+    "replyAnswer": "The train is cheaper.",
+    "replyIntent": [
+      "Diga que ir de trem custa menos que ir de ônibus.",
+      "Say that taking the train costs less than taking the bus."
     ]
   },
   "a2-escolhas-02": {
@@ -1410,7 +1556,8 @@
     "note": [
       "The quietest destaca um item de todo o grupo.",
       "The quietest singles out one item in the whole group."
-    ]
+    ],
+    "replyAnswer": "This room is the quietest."
   },
   "a2-escolhas-03": {
     "intent": [
@@ -1440,7 +1587,8 @@
     "note": [
       "Not as fast indica velocidade menor na comparação.",
       "Not as fast expresses lower speed in the comparison."
-    ]
+    ],
+    "replyAnswer": "No, it isn't as fast."
   },
   "a2-escolhas-04": {
     "intent": [
@@ -1470,7 +1618,8 @@
     "note": [
       "Too indica excesso; enough indica suficiência.",
       "Too expresses excess; enough expresses sufficiency."
-    ]
+    ],
+    "replyAnswer": "No, it's too heavy."
   },
   "a2-escolhas-05": {
     "intent": [
@@ -1500,7 +1649,8 @@
     "note": [
       "Much acompanha time, que não é contável.",
       "Much goes with time, which is uncountable."
-    ]
+    ],
+    "replyAnswer": "No, we have very little time."
   },
   "a2-escolhas-06": {
     "intent": [
@@ -1530,7 +1680,8 @@
     "note": [
       "A few acompanha nomes contáveis no plural.",
       "A few goes with plural countable nouns."
-    ]
+    ],
+    "replyAnswer": "Yes, we have a few minutes."
   },
   "a2-experiencias-01": {
     "intent": [
@@ -1560,6 +1711,11 @@
     "note": [
       "Have visited apresenta experiência sem data encerrada.",
       "Have visited expresses experience without a finished-time date."
+    ],
+    "replyAnswer": "Yes, I've visited three.",
+    "replyIntent": [
+      "Diga que já visitou três países.",
+      "Say you have visited three countries."
     ]
   },
   "a2-experiencias-02": {
@@ -1590,6 +1746,15 @@
     "note": [
       "Ever pergunta se algo aconteceu alguma vez.",
       "Ever asks if something has happened at any time."
+    ],
+    "replyAnswer": "No, I've never tried it.",
+    "replyIntent": [
+      "Responda que você nunca experimentou comida coreana.",
+      "Reply that you have never tried Korean food."
+    ],
+    "replyNote": [
+      "Use “never” com “have tried” para dizer que você nunca teve essa experiência.",
+      "Use “never” with “have tried” to say you have never had that experience."
     ]
   },
   "a2-experiencias-03": {
@@ -1620,7 +1785,8 @@
     "note": [
       "Just indica uma ação concluída há pouco.",
       "Just expresses an action completed moments ago."
-    ]
+    ],
+    "replyAnswer": "Yes, I've just finished it."
   },
   "a2-experiencias-04": {
     "intent": [
@@ -1650,7 +1816,8 @@
     "note": [
       "Since indica início; for indica duração.",
       "Since marks a starting point; for marks duration."
-    ]
+    ],
+    "replyAnswer": "Since 2020."
   },
   "a2-experiencias-05": {
     "intent": [
@@ -1680,7 +1847,8 @@
     "note": [
       "Gone indica que a pessoa ainda está fora.",
       "Gone indicates the person is still away."
-    ]
+    ],
+    "replyAnswer": "No, she's gone to the supermarket."
   },
   "a2-experiencias-06": {
     "intent": [
@@ -1710,6 +1878,11 @@
     "note": [
       "Uma data passada encerrada pede past simple.",
       "A finished past date calls for the past simple."
+    ],
+    "replyAnswer": "Last Friday.",
+    "replyIntent": [
+      "Diga que viu o filme na sexta-feira passada.",
+      "Say you saw the film last Friday."
     ]
   },
   "a2-3-1": {
@@ -1741,7 +1914,12 @@
       "Let's + verbo faz uma sugestão conjunta.",
       "Let's + verb makes a joint suggestion."
     ],
-    "vocabulary": "let's — vamos\nmeet — encontrar\ninstead — em vez disso"
+    "vocabulary": "let's — vamos\nmeet — encontrar\ninstead — em vez disso",
+    "replyAnswer": "Sounds good. See you on Saturday.",
+    "replyIntent": [
+      "Aceite a proposta de se encontrar no sábado.",
+      "Accept the suggestion to meet on Saturday."
+    ]
   },
   "a2-planos-01": {
     "intent": [
@@ -1771,7 +1949,8 @@
     "note": [
       "Going to apresenta uma intenção já formada.",
       "Going to expresses an intention already formed."
-    ]
+    ],
+    "replyAnswer": "We're going to visit our cousins."
   },
   "a2-planos-02": {
     "intent": [
@@ -1801,7 +1980,8 @@
     "note": [
       "Will permite fazer uma oferta no momento.",
       "Will can express an offer made at that moment."
-    ]
+    ],
+    "replyAnswer": "I'll carry one for you."
   },
   "a2-planos-03": {
     "intent": [
@@ -1831,7 +2011,8 @@
     "note": [
       "Present continuous pode expressar um compromisso combinado.",
       "Present continuous can express an arranged appointment."
-    ]
+    ],
+    "replyAnswer": "Yes, I'm meeting my tutor then."
   },
   "a2-planos-04": {
     "intent": [
@@ -1861,6 +2042,15 @@
     "note": [
       "Would you like to faz um convite educado.",
       "Would you like to makes a polite invitation."
+    ],
+    "replyAnswer": "I'd love to, thanks.",
+    "replyIntent": [
+      "Aceite o convite para jantar e agradeça.",
+      "Accept the dinner invitation and thank the person."
+    ],
+    "replyNote": [
+      "“I’d love to” aceita o convite, e “thanks” agradece.",
+      "“I’d love to” accepts the invitation, and “thanks” expresses gratitude."
     ]
   },
   "a2-planos-05": {
@@ -1891,6 +2081,11 @@
     "note": [
       "Use present simple depois de if nessa condição futura.",
       "Use present simple after if in this future condition."
+    ],
+    "replyAnswer": "We'll stay home.",
+    "replyIntent": [
+      "Diga que vocês vão ficar em casa se chover.",
+      "Say you will stay home if it rains."
     ]
   },
   "a2-planos-06": {
@@ -1921,7 +2116,8 @@
     "note": [
       "Present simple nas duas partes descreve uma regra habitual.",
       "Present simple in both parts describes a habitual rule."
-    ]
+    ],
+    "replyAnswer": "I take a taxi home."
   },
   "a2-servicos-01": {
     "intent": [
@@ -1951,7 +2147,8 @@
     "note": [
       "Should + verbo dá um conselho.",
       "Should + verb gives advice."
-    ]
+    ],
+    "replyAnswer": "You should check the timetable."
   },
   "a2-servicos-02": {
     "intent": [
@@ -1981,7 +2178,8 @@
     "note": [
       "Have to indica uma obrigação.",
       "Have to expresses an obligation."
-    ]
+    ],
+    "replyAnswer": "Yes, we have to."
   },
   "a2-servicos-03": {
     "intent": [
@@ -2011,7 +2209,8 @@
     "note": [
       "Must not proíbe; don't have to dispensa obrigação.",
       "Must not prohibits; don't have to removes an obligation."
-    ]
+    ],
+    "replyAnswer": "No, you must not park there."
   },
   "a2-servicos-04": {
     "intent": [
@@ -2041,7 +2240,8 @@
     "note": [
       "For two nights indica a duração da estadia.",
       "For two nights expresses the duration of the stay."
-    ]
+    ],
+    "replyAnswer": "For two nights, please."
   },
   "a2-servicos-05": {
     "intent": [
@@ -2071,7 +2271,8 @@
     "note": [
       "Descreva o defeito com uma frase objetiva.",
       "Describe the fault with a clear statement."
-    ]
+    ],
+    "replyAnswer": "They don't work."
   },
   "a2-servicos-06": {
     "intent": [
@@ -2101,6 +2302,11 @@
     "note": [
       "Reschedule muda o horário; cancel remove o compromisso.",
       "Reschedule changes the time; cancel removes the appointment."
+    ],
+    "replyAnswer": "Could we reschedule for eleven?",
+    "replyIntent": [
+      "Proponha remarcar a consulta para as onze.",
+      "Suggest moving the appointment to eleven."
     ]
   },
   "a2-textos-01": {
@@ -2131,7 +2337,8 @@
     "note": [
       "Them pode receber a ação de send.",
       "Them can receive the action of send."
-    ]
+    ],
+    "replyAnswer": "Please send it to them."
   },
   "a2-textos-02": {
     "intent": [
@@ -2161,7 +2368,8 @@
     "note": [
       "So introduz o resultado; because apresenta a causa.",
       "So introduces a result; because gives a cause."
-    ]
+    ],
+    "replyAnswer": "The shop was closed, so we left."
   },
   "a2-textos-03": {
     "intent": [
@@ -2191,6 +2399,11 @@
     "note": [
       "Before indica um momento anterior ao início.",
       "Before indicates a time earlier than the start."
+    ],
+    "replyAnswer": "I'll arrive at nine forty-five.",
+    "replyIntent": [
+      "Confirme que chegará às nove e quarenta e cinco.",
+      "Confirm that you will arrive at nine forty-five."
     ]
   },
   "a2-textos-04": {
@@ -2221,7 +2434,8 @@
     "note": [
       "But contrasta um ponto positivo com uma limitação.",
       "But contrasts a positive point with a limitation."
-    ]
+    ],
+    "replyAnswer": "Clean room, noisy surroundings."
   },
   "a2-textos-05": {
     "intent": [
@@ -2251,7 +2465,8 @@
     "note": [
       "Could you + verbo faz um pedido educado.",
       "Could you + verb makes a polite request."
-    ]
+    ],
+    "replyAnswer": "Could you send me the timetable?"
   },
   "a2-textos-06": {
     "intent": [
@@ -2281,6 +2496,11 @@
     "note": [
       "A entrada depende do horário e do ingresso.",
       "Entry depends on both the time and the ticket."
+    ],
+    "replyAnswer": "I'll bring my ticket and enter after six.",
+    "replyIntent": [
+      "Diga que levará seu ingresso e entrará depois das seis.",
+      "Say you will bring your ticket and enter after six."
     ]
   },
   "a2-comunicacao-01": {
@@ -2311,7 +2531,8 @@
     "note": [
       "Could you suaviza um pedido de orientação.",
       "Could you makes a request for directions more polite."
-    ]
+    ],
+    "replyAnswer": "Could you give me directions to the library?"
   },
   "a2-comunicacao-02": {
     "intent": [
@@ -2341,6 +2562,11 @@
     "note": [
       "Depois de does, use go na forma base.",
       "After does, use the base form go."
+    ],
+    "replyAnswer": "Great, that's where I need to go.",
+    "replyIntent": [
+      "Confirme que a estação central é seu destino.",
+      "Confirm that Central Station is your destination."
     ]
   },
   "a2-comunicacao-03": {
@@ -2371,7 +2597,8 @@
     "note": [
       "Without remove um ingrediente do pedido.",
       "Without removes an ingredient from an order."
-    ]
+    ],
+    "replyAnswer": "No cheese, please."
   },
   "a2-comunicacao-04": {
     "intent": [
@@ -2401,7 +2628,8 @@
     "note": [
       "More slowly pede redução da velocidade da fala.",
       "More slowly asks for a slower speaking speed."
-    ]
+    ],
+    "replyAnswer": "Could you say that more slowly, please?"
   },
   "a2-comunicacao-05": {
     "intent": [
@@ -2431,6 +2659,15 @@
     "note": [
       "Would you mind é seguido de -ing.",
       "Would you mind is followed by -ing."
+    ],
+    "replyAnswer": "Not at all. I'll close it.",
+    "replyIntent": [
+      "Aceite fechar a janela.",
+      "Agree to close the window."
+    ],
+    "replyNote": [
+      "“Not at all” indica que você não se importa em fechar a janela. “I’ll close it” confirma o que vai fazer.",
+      "“Not at all” means you do not mind closing the window. “I’ll close it” confirms what you are going to do."
     ]
   },
   "a2-comunicacao-06": {
@@ -2461,6 +2698,11 @@
     "note": [
       "Instead propõe substituir o horário combinado.",
       "Instead proposes replacing the arranged time."
+    ],
+    "replyAnswer": "Could we meet at six instead?",
+    "replyIntent": [
+      "Proponha mudar o encontro das cinco para as seis.",
+      "Suggest moving the meeting from five to six."
     ]
   },
   "b1-narrativas-01": {
@@ -2491,6 +2733,11 @@
     "note": [
       "Used to apresenta um hábito que mudou.",
       "Used to expresses a habit that has changed."
+    ],
+    "replyAnswer": "No, I used to, but now I cycle.",
+    "replyIntent": [
+      "Diga que antes ia à escola a pé e que agora vai de bicicleta.",
+      "Say you used to walk to school and now cycle."
     ]
   },
   "b1-narrativas-02": {
@@ -2521,7 +2768,8 @@
     "note": [
       "Had started situa uma ação antes de outra passada.",
       "Had started places an action before another past action."
-    ]
+    ],
+    "replyAnswer": "Yes, it had started before we got there."
   },
   "b1-narrativas-03": {
     "intent": [
@@ -2551,6 +2799,11 @@
     "note": [
       "Past continuous cria o cenário; past simple traz o acontecimento.",
       "Past continuous sets the scene; past simple gives the event."
+    ],
+    "replyAnswer": "I noticed a wallet on the pavement.",
+    "replyIntent": [
+      "Conte que viu uma carteira na calçada enquanto voltava para casa.",
+      "Say you noticed a wallet on the pavement while walking home."
     ]
   },
   "b1-narrativas-04": {
@@ -2581,7 +2834,8 @@
     "note": [
       "Have been studying destaca continuidade até o presente.",
       "Have been studying highlights continuity up to the present."
-    ]
+    ],
+    "replyAnswer": "I've been studying for two hours."
   },
   "b1-narrativas-05": {
     "intent": [
@@ -2611,7 +2865,8 @@
     "note": [
       "Ao relatar, ajuste o pronome à pessoa citada.",
       "When reporting, adjust the pronoun to the person quoted."
-    ]
+    ],
+    "replyAnswer": "She said she was tired."
   },
   "b1-narrativas-06": {
     "intent": [
@@ -2641,7 +2896,8 @@
     "note": [
       "Managed to destaca um sucesso numa ocasião específica.",
       "Managed to highlights success on a specific occasion."
-    ]
+    ],
+    "replyAnswer": "Yes, we managed to catch it."
   },
   "b1-5-1": {
     "intent": [
@@ -2672,7 +2928,12 @@
       "I think marca opinião; because acrescenta a razão.",
       "I think marks an opinion; because adds the reason."
     ],
-    "vocabulary": "I think — eu acho\nplan — plano\nbetter — melhor"
+    "vocabulary": "I think — eu acho\nplan — plano\nbetter — melhor",
+    "replyAnswer": "I think it's better because it saves time.",
+    "replyIntent": [
+      "Diga que prefere esse plano porque ele economiza tempo.",
+      "Say you prefer this plan because it saves time."
+    ]
   },
   "b1-argumentos-01": {
     "intent": [
@@ -2702,7 +2963,8 @@
     "note": [
       "Reconheça um mérito antes de apresentar sua ressalva.",
       "Acknowledge a merit before introducing your reservation."
-    ]
+    ],
+    "replyAnswer": "I see your point, but the cost worries me."
   },
   "b1-argumentos-02": {
     "intent": [
@@ -2732,7 +2994,8 @@
     "note": [
       "Although introduz uma concessão, não uma causa.",
       "Although introduces a concession, not a cause."
-    ]
+    ],
+    "replyAnswer": "It was expensive, but we chose it anyway."
   },
   "b1-argumentos-03": {
     "intent": [
@@ -2762,6 +3025,11 @@
     "note": [
       "Such as introduz exemplos de uma categoria.",
       "Such as introduces examples of a category."
+    ],
+    "replyAnswer": "Activities such as hiking and cycling.",
+    "replyIntent": [
+      "Mencione caminhada e ciclismo como exemplos de atividades ao ar livre.",
+      "Give hiking and cycling as examples of outdoor activities."
     ]
   },
   "b1-argumentos-04": {
@@ -2792,7 +3060,8 @@
     "note": [
       "Advantage apresenta um benefício; drawback uma limitação.",
       "Advantage expresses a benefit; drawback a limitation."
-    ]
+    ],
+    "replyAnswer": "Its low cost is an advantage."
   },
   "b1-argumentos-05": {
     "intent": [
@@ -2822,7 +3091,8 @@
     "note": [
       "Recommend pode ser seguido de uma forma em -ing.",
       "Recommend can be followed by an -ing form."
-    ]
+    ],
+    "replyAnswer": "I recommend booking them early."
   },
   "b1-argumentos-06": {
     "intent": [
@@ -2852,7 +3122,8 @@
     "note": [
       "According to identifica a fonte da informação.",
       "According to identifies the source of the information."
-    ]
+    ],
+    "replyAnswer": "That's what the timetable says."
   },
   "b1-hipoteses-01": {
     "intent": [
@@ -2882,7 +3153,8 @@
     "note": [
       "Might expressa possibilidade, não certeza.",
       "Might expresses possibility, not certainty."
-    ]
+    ],
+    "replyAnswer": "No, we might change it."
   },
   "b1-hipoteses-02": {
     "intent": [
@@ -2912,7 +3184,8 @@
     "note": [
       "Must pode marcar uma dedução forte baseada em indícios.",
       "Must can mark a strong deduction based on evidence."
-    ]
+    ],
+    "replyAnswer": "He must be tired after the journey."
   },
   "b1-hipoteses-03": {
     "intent": [
@@ -2942,7 +3215,8 @@
     "note": [
       "If + passado e would apresentam uma hipótese imaginária.",
       "If + past and would express an imaginary situation."
-    ]
+    ],
+    "replyAnswer": "I'd learn Italian."
   },
   "b1-hipoteses-04": {
     "intent": [
@@ -2972,6 +3246,11 @@
     "note": [
       "If + presente apresenta uma condição futura possível.",
       "If + present expresses a realistic future condition."
+    ],
+    "replyAnswer": "Yes, if I finish early, I'll call.",
+    "replyIntent": [
+      "Confirme que ligará se terminar o trabalho cedo.",
+      "Confirm that you will call if you finish work early."
     ]
   },
   "b1-hipoteses-05": {
@@ -3002,6 +3281,11 @@
     "note": [
       "Unless significa if not.",
       "Unless means if not."
+    ],
+    "replyAnswer": "If we don't leave now, we'll miss the bus.",
+    "replyIntent": [
+      "Explique que vocês vão perder o ônibus se não saírem agora.",
+      "Explain that you will miss the bus if you do not leave now."
     ]
   },
   "b1-hipoteses-06": {
@@ -3032,7 +3316,8 @@
     "note": [
       "Would rather pede o verbo na forma base.",
       "Would rather takes the base form of the verb."
-    ]
+    ],
+    "replyAnswer": "I'd rather walk."
   },
   "b1-precisao-01": {
     "intent": [
@@ -3062,7 +3347,8 @@
     "note": [
       "Who retoma uma pessoa numa oração relativa.",
       "Who refers to a person in a relative clause."
-    ]
+    ],
+    "replyAnswer": "The one who helped me yesterday."
   },
   "b1-precisao-02": {
     "intent": [
@@ -3092,6 +3378,11 @@
     "note": [
       "Is cleaned foca quem recebe a ação habitual.",
       "Is cleaned focuses on the receiver of a habitual action."
+    ],
+    "replyAnswer": "Yes, it is cleaned before opening.",
+    "replyIntent": [
+      "Confirme que a biblioteca é limpa antes de abrir.",
+      "Confirm that the library is cleaned before opening."
     ]
   },
   "b1-precisao-03": {
@@ -3122,7 +3413,8 @@
     "note": [
       "Was opened situa a ação passiva no passado.",
       "Was opened places the passive action in the past."
-    ]
+    ],
+    "replyAnswer": "It was opened last year."
   },
   "b1-precisao-04": {
     "intent": [
@@ -3152,7 +3444,8 @@
     "note": [
       "Decide é seguido de to + verbo.",
       "Decide is followed by to + verb."
-    ]
+    ],
+    "replyAnswer": "We decided to leave before lunch."
   },
   "b1-precisao-05": {
     "intent": [
@@ -3182,6 +3475,15 @@
     "note": [
       "O pronome fica entre turn e off.",
       "The pronoun goes between turn and off."
+    ],
+    "replyAnswer": "Between turn and off: turn it off.",
+    "replyIntent": [
+      "Explique onde o pronome it fica quando você usa turn off.",
+      "Explain where the pronoun it goes when you use turn off."
+    ],
+    "replyNote": [
+      "Com “turn off”, o pronome “it” fica entre o verbo e a partícula: “turn it off”.",
+      "With “turn off”, the pronoun “it” goes between the verb and the particle: “turn it off”."
     ]
   },
   "b1-precisao-06": {
@@ -3212,7 +3514,8 @@
     "note": [
       "Interested combina com in; depois da preposição, use -ing.",
       "Interested takes in; after the preposition, use -ing."
-    ]
+    ],
+    "replyAnswer": "Yes, she's interested in learning it."
   },
   "b1-6-1": {
     "intent": [
@@ -3243,7 +3546,12 @@
       "Could you + verbo faz um pedido claro e educado.",
       "Could you + verb makes a clear, polite request."
     ],
-    "vocabulary": "explain — explicar\nagain — de novo\nslowly — devagar"
+    "vocabulary": "explain — explicar\nagain — de novo\nslowly — devagar",
+    "replyAnswer": "Could you explain that again?",
+    "replyIntent": [
+      "Peça para explicar as instruções novamente.",
+      "Ask for the instructions to be explained again."
+    ]
   },
   "b1-colaboracao-01": {
     "intent": [
@@ -3273,6 +3581,11 @@
     "note": [
       "Na parte indireta, use ordem de afirmação.",
       "In the indirect part, use statement word order."
+    ],
+    "replyAnswer": "No, use where the office is.",
+    "replyIntent": [
+      "Indique a ordem das palavras em uma pergunta indireta depois de tell me.",
+      "Give the word order for an indirect question after tell me."
     ]
   },
   "b1-colaboracao-02": {
@@ -3303,7 +3616,8 @@
     "note": [
       "You mean permite confirmar sua interpretação.",
       "You mean lets you check your interpretation."
-    ]
+    ],
+    "replyAnswer": "So, you mean the deadline is Friday?"
   },
   "b1-colaboracao-03": {
     "intent": [
@@ -3333,7 +3647,8 @@
     "note": [
       "Until Friday propõe o novo limite do prazo.",
       "Until Friday proposes the new deadline limit."
-    ]
+    ],
+    "replyAnswer": "Could we extend the deadline until Friday?"
   },
   "b1-colaboracao-04": {
     "intent": [
@@ -3363,6 +3678,11 @@
     "note": [
       "Explique a dificuldade e peça uma ação específica.",
       "Explain the difficulty and request a specific action."
+    ],
+    "replyAnswer": "Could you show me how to upload this file?",
+    "replyIntent": [
+      "Peça que alguém mostre como enviar o arquivo.",
+      "Ask someone to show you how to upload the file."
     ]
   },
   "b1-colaboracao-05": {
@@ -3393,6 +3713,11 @@
     "note": [
       "Contraste o pedido e o recebido para esclarecer o problema.",
       "Contrast the order and delivery to clarify the problem."
+    ],
+    "replyAnswer": "I ordered blue, but the bag is green.",
+    "replyIntent": [
+      "Explique que pediu uma bolsa azul e recebeu uma verde.",
+      "Explain that you ordered a blue bag but received a green one."
     ]
   },
   "b1-colaboracao-06": {
@@ -3423,7 +3748,8 @@
     "note": [
       "Agreed to registra uma decisão, não apenas uma sugestão.",
       "Agreed to records a decision, not just a suggestion."
-    ]
+    ],
+    "replyAnswer": "We'll send the proposal by Tuesday."
   },
   "b1-leitura-01": {
     "intent": [
@@ -3453,6 +3779,11 @@
     "note": [
       "A ideia principal abrange o texto, não um detalhe isolado.",
       "The main idea covers the text, not an isolated detail."
+    ],
+    "replyAnswer": "The club changed its schedule to improve attendance.",
+    "replyIntent": [
+      "Resuma por que o clube mudou as sessões para a noite.",
+      "Summarise why the club moved its sessions to the evening."
     ]
   },
   "b1-leitura-02": {
@@ -3483,7 +3814,8 @@
     "note": [
       "Seems permite inferir sem apresentar certeza absoluta.",
       "Seems allows an inference without claiming absolute certainty."
-    ]
+    ],
+    "replyAnswer": "She seems worried about finishing on time."
   },
   "b1-leitura-03": {
     "intent": [
@@ -3513,6 +3845,11 @@
     "note": [
       "Compare a mesma informação e confira a atualização.",
       "Compare the same information and check the update."
+    ],
+    "replyAnswer": "The updated opening time is ten.",
+    "replyIntent": [
+      "Informe o novo horário de abertura.",
+      "Give the updated opening time."
     ]
   },
   "b1-leitura-04": {
@@ -3543,7 +3880,8 @@
     "note": [
       "Escolha o registro de acordo com o destinatário.",
       "Choose the register to suit the recipient."
-    ]
+    ],
+    "replyAnswer": "I am writing to ask about your evening course."
   },
   "b1-leitura-05": {
     "intent": [
@@ -3573,6 +3911,11 @@
     "note": [
       "Because liga a ideia à sua justificativa.",
       "Because links an idea to its justification."
+    ],
+    "replyAnswer": "Regular practice helps because it builds familiarity.",
+    "replyIntent": [
+      "Explique como a prática regular torna as expressões mais familiares.",
+      "Explain how regular practice makes expressions more familiar."
     ]
   },
   "b1-leitura-06": {
@@ -3603,7 +3946,8 @@
     "note": [
       "Use critérios relevantes para justificar sua escolha.",
       "Use relevant criteria to justify your choice."
-    ]
+    ],
+    "replyAnswer": "Let's use the library; it's quiet and free."
   },
   "b1-vida-em-movimento-01": {
     "intent": [
@@ -3633,7 +3977,8 @@
     "note": [
       "Avise o problema e ofereça um plano concreto.",
       "Explain the problem and offer a concrete plan."
-    ]
+    ],
+    "replyAnswer": "I'll be late; meet me at the entrance."
   },
   "b1-vida-em-movimento-02": {
     "intent": [
@@ -3663,7 +4008,8 @@
     "note": [
       "Keeps + -ing indica um problema repetido.",
       "Keeps + -ing expresses a repeated problem."
-    ]
+    ],
+    "replyAnswer": "It keeps switching off even with a full battery."
   },
   "b2-argumentacao-01": {
     "intent": [
@@ -3693,7 +4039,8 @@
     "note": [
       "Uma concessão reconhece um mérito sem eliminar a ressalva.",
       "A concession recognises a merit without removing the reservation."
-    ]
+    ],
+    "replyAnswer": "It provided useful evidence, though the trial was short."
   },
   "b2-argumentacao-02": {
     "intent": [
@@ -3723,7 +4070,8 @@
     "note": [
       "May have contributed evita confundir associação com causa comprovada.",
       "May have contributed avoids confusing association with proven causation."
-    ]
+    ],
+    "replyAnswer": "The new schedule may have contributed to the improvement."
   },
   "b2-argumentacao-03": {
     "intent": [
@@ -3753,7 +4101,8 @@
     "note": [
       "Reconhecer o argumento mantém espaço para discutir sua ressalva.",
       "Acknowledging the argument leaves room to discuss your reservation."
-    ]
+    ],
+    "replyAnswer": "I see your point, but we need a more reliable estimate."
   },
   "b2-argumentacao-04": {
     "intent": [
@@ -3783,7 +4132,8 @@
     "note": [
       "Whereas compara alternativas sem declarar uma vencedora absoluta.",
       "Whereas compares alternatives without declaring an absolute winner."
-    ]
+    ],
+    "replyAnswer": "A saves upfront costs, whereas B simplifies maintenance."
   },
   "b2-argumentacao-05": {
     "intent": [
@@ -3813,7 +4163,8 @@
     "note": [
       "Provided that apresenta uma condição necessária ao acordo.",
       "Provided that introduces a necessary condition for the agreement."
-    ]
+    ],
+    "replyAnswer": "Yes, provided that the scope stays the same."
   },
   "b2-argumentacao-06": {
     "intent": [
@@ -3843,7 +4194,8 @@
     "note": [
       "By + -ing explica uma ação que responde à objeção.",
       "By + -ing explains an action that answers the objection."
-    ]
+    ],
+    "replyAnswer": "We could address that by offering an offline option."
   },
   "b2-autonomia-01": {
     "intent": [
@@ -3873,6 +4225,11 @@
     "note": [
       "Diferencie um acordo sobre o processo de uma decisão final.",
       "Distinguish an agreement about the process from a final decision."
+    ],
+    "replyAnswer": "A review was agreed; no final decision was made.",
+    "replyIntent": [
+      "Resuma o acordo de revisar a proposta antes de tomar uma decisão.",
+      "Summarise the agreement to review the proposal before a decision is made."
     ]
   },
   "b2-autonomia-02": {
@@ -3903,7 +4260,8 @@
     "note": [
       "Reformular deve preservar a restrição expressa por only.",
       "A paraphrase must preserve the restriction expressed by only."
-    ]
+    ],
+    "replyAnswer": "In other words, only annual subscriptions qualify."
   },
   "b2-autonomia-03": {
     "intent": [
@@ -3933,7 +4291,8 @@
     "note": [
       "Was supposed to indica uma expectativa anterior não cumprida aqui.",
       "Was supposed to expresses an earlier expectation unmet here."
-    ]
+    ],
+    "replyAnswer": "It was supposed to arrive last week."
   },
   "b2-autonomia-04": {
     "intent": [
@@ -3963,6 +4322,11 @@
     "note": [
       "Turning to orienta o público para o próximo tópico.",
       "Turning to guides the audience to the next topic."
+    ],
+    "replyAnswer": "Turning to the results, most respondents preferred evening classes.",
+    "replyIntent": [
+      "Introduza o resultado sobre a preferência por aulas noturnas.",
+      "Introduce the result about the preference for evening classes."
     ]
   },
   "b2-autonomia-05": {
@@ -3993,6 +4357,11 @@
     "note": [
       "Had + particípio com would have imagina outro passado.",
       "Had + participle with would have imagines a different past."
+    ],
+    "replyAnswer": "If we'd checked it, we'd have noticed the missing page.",
+    "replyIntent": [
+      "Imagine o que vocês teriam percebido se tivessem conferido o arquivo.",
+      "Say what you would have noticed if you had checked the file."
     ]
   },
   "b2-autonomia-06": {
@@ -4023,7 +4392,8 @@
     "note": [
       "Uma recomendação deve respeitar os limites da evidência disponível.",
       "A recommendation should respect the limits of available evidence."
-    ]
+    ],
+    "replyAnswer": "We recommend a trial before a permanent change."
   },
   "b2-acordos-cotidianos-01": {
     "intent": [
@@ -4053,7 +4423,8 @@
     "note": [
       "Um teste com revisão permite negociar sem assumir permanência.",
       "A trial with a review allows negotiation without committing permanently."
-    ]
+    ],
+    "replyAnswer": "Let's try it for two weeks, then discuss how it went."
   },
   "b2-acordos-cotidianos-02": {
     "intent": [
@@ -4083,7 +4454,8 @@
     "note": [
       "As long as mantém a recomendação condicionada à verificação.",
       "As long as keeps the recommendation conditional on verification."
-    ]
+    ],
+    "replyAnswer": "It sounds promising, as long as we confirm the access."
   },
   "c1-sintese-01": {
     "intent": [
@@ -4113,7 +4485,8 @@
     "note": [
       "Uma síntese preserva convergência e limites de comparabilidade.",
       "A synthesis preserves agreement and limits of comparability."
-    ]
+    ],
+    "replyAnswer": "Both emphasise access, but examine different outcomes."
   },
   "c1-sintese-02": {
     "intent": [
@@ -4143,7 +4516,8 @@
     "note": [
       "Appears to calibra certeza; rather than contrasta explicações.",
       "Appears to calibrates certainty; rather than contrasts explanations."
-    ]
+    ],
+    "replyAnswer": "The decline appears to reflect reporting rather than demand."
   },
   "c1-sintese-03": {
     "intent": [
@@ -4173,7 +4547,8 @@
     "note": [
       "This discrepancy retoma a informação anterior e conecta a consequência.",
       "This discrepancy refers back to previous information and connects the consequence."
-    ]
+    ],
+    "replyAnswer": "This discrepancy prompted a review of how figures were collected."
   },
   "c1-sintese-04": {
     "intent": [
@@ -4203,7 +4578,8 @@
     "note": [
       "Uma paráfrase mantém atribuição e grau de certeza.",
       "A paraphrase preserves attribution and degree of certainty."
-    ]
+    ],
+    "replyAnswer": "The authors caution that applicability to smaller organisations remains uncertain."
   },
   "c1-sintese-05": {
     "intent": [
@@ -4233,7 +4609,8 @@
     "note": [
       "Um contraexemplo pode limitar a generalização sem negar todo benefício.",
       "A counterexample can limit a generalisation without denying every benefit."
-    ]
+    ],
+    "replyAnswer": "The claim should be limited to teams with reliable access."
   },
   "c1-sintese-06": {
     "intent": [
@@ -4263,7 +4640,8 @@
     "note": [
       "On balance apresenta uma avaliação ponderada dos prós e limites.",
       "On balance introduces a weighed assessment of benefits and limits."
-    ]
+    ],
+    "replyAnswer": "A phased introduction would allow those effects to be evaluated."
   },
   "c1-interacao-01": {
     "intent": [
@@ -4293,7 +4671,8 @@
     "note": [
       "Ajustar o registro não deve alterar o pedido nem o prazo.",
       "Changing register should not alter the request or the deadline."
-    ]
+    ],
+    "replyAnswer": "We would appreciate receiving your comments by Thursday."
   },
   "c1-interacao-02": {
     "intent": [
@@ -4323,7 +4702,8 @@
     "note": [
       "Mediar começa por encontrar uma necessidade comum relevante.",
       "Mediation starts by finding a relevant shared need."
-    ]
+    ],
+    "replyAnswer": "Both need a predictable process that defines urgent requests."
   },
   "c1-interacao-03": {
     "intent": [
@@ -4353,6 +4733,15 @@
     "note": [
       "Um pedido indireto pode convidar uma ação, não só uma resposta literal.",
       "An indirect request can invite action, not just a literal answer."
+    ],
+    "replyAnswer": "Of course. Which part would you like to change?",
+    "replyIntent": [
+      "Aceite revisar o parágrafo e pergunte qual parte precisa mudar.",
+      "Agree to revisit the paragraph and ask which part needs to change."
+    ],
+    "replyNote": [
+      "“Of course” aceita a sugestão; a segunda pergunta esclarece o que precisa ser revisado.",
+      "“Of course” accepts the suggestion; the follow-up asks what needs to be revised."
     ]
   },
   "c1-interacao-04": {
@@ -4383,7 +4772,8 @@
     "note": [
       "Only after no início exige inversão do auxiliar e sujeito.",
       "Initial only after requires inversion of auxiliary and subject."
-    ]
+    ],
+    "replyAnswer": "Only after the review did we understand the scale."
   },
   "c1-interacao-05": {
     "intent": [
@@ -4413,6 +4803,11 @@
     "note": [
       "Delimite os termos antes de responder uma pergunta complexa.",
       "Define the terms before answering a complex question."
+    ],
+    "replyAnswer": "Let me distinguish the initial estimate from the approved budget.",
+    "replyIntent": [
+      "Diga que vai distinguir a estimativa do orçamento aprovado.",
+      "Say you will distinguish the estimate from the approved budget."
     ]
   },
   "c1-interacao-06": {
@@ -4443,7 +4838,8 @@
     "note": [
       "Subject to registra uma condição ainda relevante ao acordo.",
       "Subject to records a condition still relevant to the agreement."
-    ]
+    ],
+    "replyAnswer": "The agreement remains subject to a successful accessibility review."
   },
   "c1-evidencias-01": {
     "intent": [
@@ -4473,7 +4869,8 @@
     "note": [
       "Relevância não garante que a conclusão alcance todos os contextos.",
       "Relevance does not guarantee applicability to every context."
-    ]
+    ],
+    "replyAnswer": "It is relevant, but broader applicability remains uncertain."
   },
   "c1-evidencias-02": {
     "intent": [
@@ -4503,7 +4900,8 @@
     "note": [
       "Limite a afirmação ao período que os dados sustentam.",
       "Limit the claim to the period supported by the data."
-    ]
+    ],
+    "replyAnswer": "The figures suggest a short-term shift."
   },
   "c1-evidencias-03": {
     "intent": [
@@ -4533,7 +4931,8 @@
     "note": [
       "A precisão necessária depende da decisão que será tomada.",
       "The precision required depends on the decision being made."
-    ]
+    ],
+    "replyAnswer": "It supports broad planning, not a confident ranking of those options."
   },
   "c1-evidencias-04": {
     "intent": [
@@ -4563,7 +4962,8 @@
     "note": [
       "Combine mudança relativa e números absolutos para dar contexto.",
       "Combine relative change and absolute numbers to provide context."
-    ]
+    ],
+    "replyAnswer": "The rate doubled, representing four additional cases."
   },
   "c1-evidencias-05": {
     "intent": [
@@ -4593,7 +4993,8 @@
     "note": [
       "Priorize a informação verificada ao corrigir uma alegação.",
       "Prioritise verified information when correcting a claim."
-    ]
+    ],
+    "replyAnswer": "The verified update confirms a later start, not cancellation."
   },
   "c1-evidencias-06": {
     "intent": [
@@ -4623,7 +5024,8 @@
     "note": [
       "Mantenha a recomendação ligada às condições que a justificam.",
       "Keep the recommendation tied to the conditions that justify it."
-    ]
+    ],
+    "replyAnswer": "A limited pilot is justified, provided those aspects are independently reviewed."
   },
   "c1-intencoes-e-impacto-01": {
     "intent": [
@@ -4653,7 +5055,8 @@
     "note": [
       "Confirme a intenção antes de assumir um pedido indireto.",
       "Check the intention before treating an indirect comment as a request."
-    ]
+    ],
+    "replyAnswer": "If you're asking me to lead it, we'd need to revisit the deadline."
   },
   "c1-intencoes-e-impacto-02": {
     "intent": [
@@ -4683,7 +5086,8 @@
     "note": [
       "Proponha uma mudança concreta sem apagar a ressalva relevante.",
       "Suggest a concrete change without removing the relevant caveat."
-    ]
+    ],
+    "replyAnswer": "Would it help if I led with the finding, then explained the caveat?"
   },
   "c2-nuance-01": {
     "intent": [
@@ -4713,7 +5117,8 @@
     "note": [
       "Reconhecer um mérito não equivale a endossar a conclusão inteira.",
       "Acknowledging a merit does not amount to endorsing the whole conclusion."
-    ]
+    ],
+    "replyAnswer": "She concedes efficiency while challenging its sufficiency as a fairness measure."
   },
   "c2-nuance-02": {
     "intent": [
@@ -4743,7 +5148,8 @@
     "note": [
       "A ironia depende da incongruência contextual, não de uma palavra isolada.",
       "Irony depends on contextual incongruity, not an isolated word."
-    ]
+    ],
+    "replyAnswer": "The mismatch between praise and failures supports an ironic reading."
   },
   "c2-nuance-03": {
     "intent": [
@@ -4773,7 +5179,8 @@
     "note": [
       "Verifique a premissa antes de aceitar a forma da pergunta.",
       "Check the premise before accepting the question's framing."
-    ]
+    ],
+    "replyAnswer": "That question assumes a failure the report hasn't established."
   },
   "c2-nuance-04": {
     "intent": [
@@ -4803,7 +5210,8 @@
     "note": [
       "Not all nega a totalidade; não significa none.",
       "Not all denies universality; it does not mean none."
-    ]
+    ],
+    "replyAnswer": "It denies universal exclusion without specifying how many were excluded."
   },
   "c2-nuance-05": {
     "intent": [
@@ -4833,7 +5241,8 @@
     "note": [
       "Uma metáfora orienta atenção, mas não comprova o argumento.",
       "A metaphor guides attention but does not prove the argument."
-    ]
+    ],
+    "replyAnswer": "The image emphasises the start while sidelining sustained support."
   },
   "c2-nuance-06": {
     "intent": [
@@ -4863,7 +5272,8 @@
     "note": [
       "Uma ressalva final pode limitar o alcance de uma afirmação ampla.",
       "A final qualification can limit the scope of a broad claim."
-    ]
+    ],
+    "replyAnswer": "The qualification limits everyone to those with access."
   },
   "c2-producao-01": {
     "intent": [
@@ -4893,7 +5303,8 @@
     "note": [
       "Economia textual não deve aumentar indevidamente a certeza da afirmação.",
       "Textual economy should not unjustifiably increase a claim's certainty."
-    ]
+    ],
+    "replyAnswer": "The pilot may help some teams; evidence remains limited."
   },
   "c2-producao-02": {
     "intent": [
@@ -4923,7 +5334,8 @@
     "note": [
       "Troque jargão por clareza sem transformar associação em causa.",
       "Replace jargon with clarity without turning association into causation."
-    ]
+    ],
+    "replyAnswer": "The factors are linked; the study doesn't show that one causes the other."
   },
   "c2-producao-03": {
     "intent": [
@@ -4953,7 +5365,8 @@
     "note": [
       "Discurso relatado preserva quem sustenta cada afirmação.",
       "Reported discourse preserves who is responsible for each claim."
-    ]
+    ],
+    "replyAnswer": "The report records the residents' allegation without endorsing it as established fact."
   },
   "c2-producao-04": {
     "intent": [
@@ -4983,7 +5396,8 @@
     "note": [
       "Uma objeção relevante precisa ser integrada, não ignorada nem absolutizada.",
       "A relevant objection must be integrated, neither ignored nor treated as absolute."
-    ]
+    ],
+    "replyAnswer": "The drawback is real, yet comparison with alternatives remains necessary."
   },
   "c2-producao-05": {
     "intent": [
@@ -5013,7 +5427,8 @@
     "note": [
       "Escolhas lexicais podem acrescentar julgamento sem mudar os números.",
       "Lexical choices can add judgement without changing the numbers."
-    ]
+    ],
+    "replyAnswer": "Merely adequate introduces a restrictive evaluation not contained in the number."
   },
   "c2-producao-06": {
     "intent": [
@@ -5043,7 +5458,8 @@
     "note": [
       "Reconhecer incerteza permite uma conclusão delimitada e justificável.",
       "Acknowledging uncertainty allows a bounded, justified conclusion."
-    ]
+    ],
+    "replyAnswer": "A monitored pilot is defensible; permanent rollout is not yet established."
   },
   "c2-estilo-cultura-01": {
     "intent": [
@@ -5073,7 +5489,8 @@
     "note": [
       "Uma alusão ganha função pelo contraste construído no texto.",
       "An allusion gains its function from the contrast built in the text."
-    ]
+    ],
+    "replyAnswer": "The echoed promise highlights the gap between expectation and outcome."
   },
   "c2-estilo-cultura-02": {
     "intent": [
@@ -5103,7 +5520,8 @@
     "note": [
       "Diferencie voz citada, narrador e posição atribuível ao autor.",
       "Distinguish the quoted voice, narrator, and position attributable to the author."
-    ]
+    ],
+    "replyAnswer": "The committee's certainty is reported, not necessarily endorsed by the narrator."
   },
   "c2-estilo-cultura-03": {
     "intent": [
@@ -5133,7 +5551,8 @@
     "note": [
       "Preservar palavras não garante preservar alvo, registro e efeito.",
       "Preserving words does not guarantee preserving target, register, and effect."
-    ]
+    ],
+    "replyAnswer": "The translation shifts the target from the process to the person."
   },
   "c2-estilo-cultura-04": {
     "intent": [
@@ -5163,7 +5582,8 @@
     "note": [
       "Compare fatos compartilhados e enquadramentos sem confundir os dois.",
       "Compare shared facts and framing without confusing them."
-    ]
+    ],
+    "replyAnswer": "The descriptions frame who acts and benefits differently."
   },
   "c2-estilo-cultura-05": {
     "intent": [
@@ -5193,6 +5613,11 @@
     "note": [
       "Ritmo e paralelismo organizam ênfase; não comprovam os fatos.",
       "Rhythm and parallelism organise emphasis; they do not prove facts."
+    ],
+    "replyAnswer": "First assess access, then test delivery, finally evaluate the effect.",
+    "replyIntent": [
+      "Apresente três etapas paralelas: avaliar o acesso, testar a entrega e medir o efeito.",
+      "Present three parallel stages: assess access, test delivery, and evaluate the effect."
     ]
   },
   "c2-estilo-cultura-06": {
@@ -5223,7 +5648,8 @@
     "note": [
       "Compare propósito e estratégia como dimensões distintas.",
       "Compare purpose and strategy as distinct dimensions."
-    ]
+    ],
+    "replyAnswer": "Their aim converges, while their persuasive strategies differ."
   },
   "c2-significado-em-disputa-01": {
     "intent": [
@@ -5253,29 +5679,70 @@
     "note": [
       "Conteste a premissa explicitamente antes de responder dentro dela.",
       "Challenge the premise explicitly before answering within it."
-    ]
+    ],
+    "replyAnswer": "That question assumes finality, which the minutes do not establish."
   },
   "b2-condicionais-01": {
-    "intent": ["Que frase liga uma economia passada imaginária a uma preocupação atual?", "Which sentence links imaginary past savings to a present worry?"],
+    "intent": [
+      "Que frase liga uma economia passada imaginária a uma preocupação atual?",
+      "Which sentence links imaginary past savings to a present worry?"
+    ],
     "sentences": [
-      ["If I had saved more, I would be less worried now.", "Se eu tivesse economizado mais, estaria menos preocupada agora."],
-      ["If I save more, I will book the course next year.", "Se eu economizar mais, vou reservar o curso no próximo ano."],
-      ["If I had saved more, I would have booked the course.", "Se eu tivesse economizado mais, teria reservado o curso."]
+      [
+        "If I had saved more, I would be less worried now.",
+        "Se eu tivesse economizado mais, estaria menos preocupada agora."
+      ],
+      [
+        "If I save more, I will book the course next year.",
+        "Se eu economizar mais, vou reservar o curso no próximo ano."
+      ],
+      [
+        "If I had saved more, I would have booked the course.",
+        "Se eu tivesse economizado mais, teria reservado o curso."
+      ]
     ],
     "scene": "Cora spent her savings last year. She is worried about course fees now. What would be different if she had saved more?",
-    "replies": ["She would be less worried now.", "She definitely saved enough last year.", "She already booked the course last year."],
-    "note": ["Had saved muda a condição passada; would be mostra o efeito imaginário agora.", "Had saved changes the past condition; would be shows the imaginary effect now."]
+    "replies": [
+      "She would be less worried now.",
+      "She definitely saved enough last year.",
+      "She already booked the course last year."
+    ],
+    "note": [
+      "Had saved muda a condição passada; would be mostra o efeito imaginário agora.",
+      "Had saved changes the past condition; would be shows the imaginary effect now."
+    ],
+    "replyAnswer": "She would be less worried now."
   },
   "b2-condicionais-02": {
-    "intent": ["Que frase liga uma característica atual a um resultado passado?", "Which sentence links a current trait to a past result?"],
+    "intent": [
+      "Que frase liga uma característica atual a um resultado passado?",
+      "Which sentence links a current trait to a past result?"
+    ],
     "sentences": [
-      ["If I were less shy, I would have spoken yesterday.", "Se eu fosse menos tímida, teria falado ontem."],
-      ["If I were less shy, I would speak more often.", "Se eu fosse menos tímida, falaria com mais frequência."],
-      ["If I had felt confident, I would have spoken yesterday.", "Se eu tivesse me sentido confiante, teria falado ontem."]
+      [
+        "If I were less shy, I would have spoken yesterday.",
+        "Se eu fosse menos tímida, teria falado ontem."
+      ],
+      [
+        "If I were less shy, I would speak more often.",
+        "Se eu fosse menos tímida, falaria com mais frequência."
+      ],
+      [
+        "If I had felt confident, I would have spoken yesterday.",
+        "Se eu tivesse me sentido confiante, teria falado ontem."
+      ]
     ],
     "scene": "Nina is still shy in groups. She did not speak at yesterday's meeting. What does her mixed conditional imagine?",
-    "replies": ["A different continuing trait and a different result yesterday.", "A confirmed plan to speak at tomorrow's meeting.", "A temporary fear yesterday that no longer exists."],
-    "note": ["Were descreve a característica ainda atual; would have spoken imagina o resultado de ontem.", "Were describes the continuing trait; would have spoken imagines yesterday's result."]
+    "replies": [
+      "A different continuing trait and a different result yesterday.",
+      "A confirmed plan to speak at tomorrow's meeting.",
+      "A temporary fear yesterday that no longer exists."
+    ],
+    "note": [
+      "Were descreve a característica ainda atual; would have spoken imagina o resultado de ontem.",
+      "Were describes the continuing trait; would have spoken imagines yesterday's result."
+    ],
+    "replyAnswer": "A different continuing trait and a different result yesterday."
   },
   "c2-significado-em-disputa-02": {
     "intent": [
@@ -5305,6 +5772,7 @@
     "note": [
       "Reparar explicita a intenção sem culpar quem interpretou diferente.",
       "Repair makes the intention explicit without blaming a different interpretation."
-    ]
+    ],
+    "replyAnswer": "I meant that ironically; I was criticising the delay, not praising it."
   }
 }

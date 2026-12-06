@@ -663,7 +663,7 @@ test("Reading and Listening lessons teach separate topics and launch practice in
   await reading.getByRole("button", { name: "Praticar com frases" }).click();
   const dialog = page.getByRole("dialog");
   await expectFullScreen(dialog);
-  await dialog.getByRole("button", { name: "Começar", exact: true }).click();
+  await dialog.getByRole("button", { name: "Praticar", exact: true }).click();
   await dialog.getByText(choice.answer!, { exact: true }).click();
   await dialog.getByRole("button", { name: "Verificar", exact: true }).click();
   await dialog.getByRole("button", { name: "Continuar", exact: true }).click();
@@ -677,6 +677,46 @@ test("Reading and Listening lessons teach separate topics and launch practice in
   }
   await dialog.getByRole("button", { name: "Verificar", exact: true }).click();
   await expect(dialog.locator("[data-answer-feedback]")).toContainText("Boa! Você acertou.");
+});
+
+test("Pinky keeps the base portrait opaque during mouth movement, blinking and scene changes", async ({ page }) => {
+  await setupBaseMocks(page, { eligible: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
+  await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
+  await page.getByRole("button", { name: "Aulas", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Vídeos de apoio" }).click();
+  const player = page.locator('[data-eltis-lessons-view="true"]');
+  const base = player.locator('[data-sprite="closed"]');
+  const blink = player.locator('[data-sprite="blink"]');
+  await expect(base).toBeVisible();
+  await player.getByRole("button", { name: "Reproduzir aula" }).first().click();
+  await expect(blink).toHaveAttribute("data-active", "true");
+  const renderedFrames = await player.locator("[data-pinky-playing]").evaluate(figure => new Promise(resolve => {
+    const closed = figure.querySelector('[data-sprite="closed"]')!;
+    const eyelids = figure.querySelector('[data-sprite="blink"]')!;
+    const start = performance.now();
+    let baseOpaque = true, mouthMoved = false, eyesBlinked = false;
+    function sample(time: number) {
+      const baseStyle = getComputedStyle(closed);
+      baseOpaque &&= baseStyle.opacity === "1" && baseStyle.visibility === "visible";
+      const mouth = figure.querySelector('[data-sprite][data-active="true"]:not([data-sprite="closed"]):not([data-sprite="blink"])');
+      mouthMoved ||= !!mouth && getComputedStyle(mouth).visibility === "visible";
+      eyesBlinked ||= getComputedStyle(eyelids).opacity === "1";
+      if (time - start < 3800) requestAnimationFrame(sample);
+      else resolve({ baseOpaque, mouthMoved, eyesBlinked });
+    }
+    requestAnimationFrame(sample);
+  }));
+  expect(renderedFrames).toEqual({ baseOpaque: true, mouthMoved: true, eyesBlinked: true });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(blink).toHaveCSS("animation-name", "none");
+  await expect(player.locator('[data-sprite="open"]')).toHaveCSS("visibility", "hidden");
+  await expect(base).toHaveCSS("opacity", "1");
+  await player.getByRole("button", { name: "Pausar aula" }).click();
+  await player.getByRole("button", { name: /Ir para cena 3:/ }).click();
+  await expect(player.locator("[data-pinky-playing]")).toHaveAttribute("data-pinky-mouth", "closed");
+  await expect(base).toHaveCSS("opacity", "1");
 });
 
 test("Ana watches Pinky's ELTiS video lessons across both tracks with bright thumbnails, motion scenes, and dual drill jumps", async ({ page }, info) => {
@@ -943,4 +983,24 @@ test("academic inference practice launches an original passage and explains its 
   await runner.getByRole("button", { name: "Verificar resposta" }).click();
   await expect(runner.getByRole("status")).toContainText("Resposta certa!");
   await expect(runner).toContainText("Repetir o teste sem esse apoio ajuda a isolar o efeito da placa.");
+});
+
+test("vocabulary practice distinguishes currently from actually and translates eventually", async ({ page }) => {
+  await setupBaseMocks(page, { eligible: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
+  await page.locator(".eltis-onboarding").getByRole("button", { name: "Pular" }).click();
+  await page.getByRole("button", { name: "Aulas", exact: true }).filter({ visible: true }).click();
+  const topic = page.locator('[data-study-topic="vocab-fill-blanks"]');
+  await topic.getByRole("button", { name: /2\. Fazer exercícios modelo ELTiS/ }).click();
+
+  const runner = page.locator(".eltis-drill-runner");
+  await expect(runner.getByText(/Which option means 'at present'/)).toBeVisible();
+  await runner.locator(".eltis-option-label").getByText("currently", { exact: true }).click();
+  await runner.getByRole("button", { name: "Verificar resposta" }).click();
+  await expect(runner.getByRole("status")).toContainText("Resposta certa!");
+  const glossary = runner.getByRole("region", { name: "Vocabulário e tradução das palavras" });
+  await expect(glossary).toBeVisible();
+  await expect(glossary.getByText("por fim, depois de algum tempo", { exact: true })).toBeVisible();
+  await expect(glossary.getByText("na verdade, de fato", { exact: true })).toBeVisible();
 });

@@ -56,49 +56,67 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     },
     scenes: [
       {
-        id: "fn01-s1-conceito",
-        label: "1. Conceito",
+        id: "fn01-s1-gancho",
+        label: "Por que importa",
         subtitle:
-          "Use Simple Past para ações que começaram e terminaram num momento definido do passado (yesterday, last week, in 2022).",
+          "Simple Past descreve ações que começaram e terminaram num momento fechado do passado (yesterday, last week, in 2022).",
         narrationPt:
-          "Oi! Vamos começar pela base de quase todas as histórias e textos escolares em inglês: o Simple Past. Você usa o passado simples sempre que uma ação começou e terminou num tempo fechado do passado, como ontem, semana passada ou em dois mil e vinte e dois. Pense nele como uma foto congelada de algo que já acabou.",
-        defaultDurationSec: 15,
+          "Oi! Bem-vinda à nossa primeira aula de inglês. Hoje você vai dominar o Simple Past, o tempo verbal que aparece em quase toda história, diálogo e texto de ciências no Éltis. Pense no Simple Past como uma fotografia congelada no álbum: a ação começou lá atrás, terminou lá atrás e ficou num tempo fechado, como ontem, semana passada ou em dois mil e vinte e dois. Quando você entende essa foto fechada, ler e ouvir em inglês fica muito mais leve.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn01-s2-formula",
-        label: "2. Estrutura",
+        id: "fn01-s2-mecanica",
+        label: "Como funciona",
         subtitle:
-          "Afirmativa: verbo + -ed ou irregular (went, saw, wrote). Negativa/Pergunta: didn't / Did + sujeito + verbo na forma base! Exceção: was / were.",
+          "Afirmativa: verbo + -ed (regular) ou 2ª coluna (went, wrote, saw). Negativa/Pergunta: didn't / Did + forma base. To be: was / were.",
         narrationPt:
-          "Na afirmativa, verbos regulares ganham e d no final, como finished e studied, enquanto irregulares mudam de forma, como go que vira went, e write que vira wrote. Já para negar ou perguntar, entra o auxiliar did ou didn't, e o verbo principal volta imediatamente para a forma normal. Só o verbo to be dispensa o did, usando was para singular e were para plural.",
-        defaultDurationSec: 17,
+          "Vamos montar a engrenagem peça por peça. Na frase afirmativa, os verbos regulares ganham e d no final, como finished e studied. Já os irregulares mudam de forma, como go que vira went, write que vira wrote, e see que vira saw. Agora vem o segredo de ouro: para negar ou perguntar, chamamos o auxiliar did ou didn't, e o verbo principal volta imediatamente para a forma normal. Só o verbo to be trabalha sozinho, usando was no singular e were no plural.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn01-s3-exemplos",
-        label: "3. Exemplos",
+        id: "fn01-s3-transformacao",
+        label: "Passo a passo",
         subtitle:
-          "Afirmativa: 'Maya wrote the lab report yesterday.' · Negativa: 'She didn't forget the graph.' · Pergunta: 'Did you finish?' · Be: 'The results were clear.'",
+          "Afirmativa: 'Maya wrote the report.' → Negativa: 'Maya didn't write the report.' → Pergunta: 'Did Maya write the report?' · To be: 'The notes were clear.'",
         narrationPt:
-          "Veja em contexto escolar: Maya wrote the lab report yesterday. Maya escreveu o relatório ontem. Na negativa: She didn't forget the graph. Note que usamos forget, e não forgot. Em pergunta: Did you finish on time? E com o verbo to be, nada de did: The results were clear, os resultados estavam claros.",
-        defaultDurationSec: 16,
+          "Observe a transformação acontecendo passo a passo com a mesma frase. Começamos na afirmativa: Maya wrote the report yesterday. Repare no verbo irregular wrote no passado. Agora vamos transformar em negativa: entra didn't na frente e wrote volta na hora para write: Maya didn't write the report yesterday. Para virar pergunta, colocamos Did no começo: Did Maya write the report? E com o verbo to be, nada de did: The notes were clear, e na negativa, The notes weren't clear.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn01-s4-armadilha",
-        label: "4. Armadilha BR",
+        id: "fn01-s4-contexto",
+        label: "Exemplo escolar",
         subtitle:
-          "Nunca conjugue o verbo duas vezes! Errado: 'She didn't went' / 'Did you studied?' → Certo: 'She didn't go' / 'Did you study?'.",
+          "Relatório de Ciências: 'Last Friday, our class tested two water samples. The first sample stayed clear, so we recorded the data and didn't repeat the trial.'",
         narrationPt:
-          "Atenção à armadilha número um dos brasileiros: dobrar o passado na mesma frase! Como em português a gente conjuga o verbo na negativa, dá vontade de dizer she didn't went ou did you studied. Não faça isso! O did já carregou o passado sozinho, então o verbo principal fica limpo: she didn't go, did you study.",
-        defaultDurationSec: 16,
+          "Veja como o Simple Past aparece de verdade num texto escolar do Éltis, num relatório de ciências: Last Friday, our class tested two water samples. The first sample stayed clear, so we recorded the data and didn't repeat the trial. Olhe a pista de tempo logo no início: Last Friday, sexta passada, tempo fechado! Por isso todos os verbos seguem em linha reta no passado: tested, stayed, recorded e a negativa didn't repeat com o verbo na forma base.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn01-s5-checagem",
-        label: "5. Mini-checagem",
+        id: "fn01-s5-armadilha",
+        label: "Armadilhas BR",
         subtitle:
-          "Teste rápido: 'Yesterday, the class ___ (not / visit) the museum.' → Resposta: 'didn't visit'. Agora pratique nos exercícios guiados!",
+          "Armadilha 1: 'She didn't went' × → 'She didn't go' ✓ · Armadilha 2: 'Did you was late?' × → 'Were you late?' ✓",
         narrationPt:
-          "Mini-checagem rápida antes de praticar: Yesterday, the class, tracinho, the museum, no negativo com o verbo visit. Como temos yesterday e frase negativa, colocamos didn't mais o verbo na forma base: didn't visit! Fácil, né? Agora clique no botão de nível fácil para fixar na prática.",
-        defaultDurationSec: 15,
+          "Atenção a duas armadilhas clássicas de brasileiros. Armadilha número um: dobrar o passado na mesma frase. Muita gente fala she didn't went ou did you studied. Nunca faça isso! O auxiliar did já carregou o passado sozinho, então o verbo principal fica limpo: she didn't go e did you study. Armadilha número dois: colocar did junto com was ou were. Errado dizer did you was late! O verbo to be faz a própria pergunta: Were you late?",
+        defaultDurationSec: 31,
+      },
+      {
+        id: "fn01-s6-desafio",
+        label: "Desafio guiado",
+        subtitle:
+          "Desafio: 'Yesterday, the biology club ___ (not / bring) the microscope.' (didn't brought vs didn't bring) · Pista: yesterday + didn't → Resposta: 'didn't bring'!",
+        narrationPt:
+          "Hora do seu desafio guiado! Complete a frase mentalmente: Yesterday, the biology club, espaço, the microscope, usando a forma negativa do verbo bring. As opções são didn't brought ou didn't bring. Pense comigo na pista: temos yesterday marcando passado fechado e uma frase negativa com didn't, que já carrega o passado. A resposta certa é didn't bring! Porque depois de didn't, o verbo volta sempre à forma base bring, nunca brought. Mandou muito bem!",
+        defaultDurationSec: 30,
+      },
+      {
+        id: "fn01-s7-resumo",
+        label: "Resumo + Treino",
+        subtitle:
+          "1) Tempo fechado = Simple Past · 2) Did/didn't devolve o verbo à forma base · 3) Was/were dispensa did. Clique abaixo: Praticar Fácil (1–2) e Modelo ELTiS (3–5)!",
+        narrationPt:
+          "Para fechar e nunca mais esquecer, guarde três regras de bolso. Primeira: ação concluída com data ou momento fechado pede Simple Past. Segunda: usou did ou didn't, o verbo principal volta na hora para a forma base, sem e d e sem segunda coluna. Terceira: com was e were, nunca misture did. Agora clique no botão de treino fácil níveis um e dois logo abaixo para aquecer, e depois encare as questões modelo Éltis de níveis três a cinco!",
+        defaultDurationSec: 30,
       },
     ],
   },
@@ -132,49 +150,67 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     },
     scenes: [
       {
-        id: "fn02-s1-conceito",
-        label: "1. Conceito",
+        id: "fn02-s1-gancho",
+        label: "Por que importa",
         subtitle:
-          "Simple Present = rotina, horários e fatos científicos sempre verdadeiros. Present Continuous = algo acontecendo agora ou nesta semana.",
+          "Simple Present = rotina, regras e fatos científicos (mural fixo). Present Continuous = ação ao vivo agora ou temporária (câmera ligada).",
         narrationPt:
-          "No inglês escolar e no Éltis, escolher o presente certo muda todo o sentido da frase. O Simple Present descreve rotinas, regras da escola e fatos científicos que são sempre verdade, como a água ferver a cem graus. Já o Present Continuous mostra uma ação em andamento agora mesmo ou um projeto temporário desta semana.",
-        defaultDurationSec: 16,
+          "No inglês escolar e nas provas do Éltis, escolher entre Simple Present e Present Continuous muda completamente o sentido da história. Use esta imagem mental muito simples: o Simple Present é como o mural de horários da escola — ele mostra rotinas, hábitos e fatos científicos que são sempre verdade, como a água ferver a cem graus. Já o Present Continuous é uma câmera filmando ao vivo: mostra algo que está acontecendo neste exato momento ou um projeto temporário desta semana.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn02-s2-formula",
-        label: "2. Estrutura",
+        id: "fn02-s2-mecanica",
+        label: "Como funciona",
         subtitle:
-          "Simple Present: He/She/It + verbo com -s/-es (does/doesn't). Present Continuous: am / is / are + verbo-ing.",
+          "Simple Present: He/She/It + verbo com -s/-es (does / doesn't). Present Continuous: am / is / are + verbo-ing.",
         narrationPt:
-          "Veja as fórmulas lado a lado. No Simple Present, com I, you, we e they o verbo fica normal, mas com he, she e it você coloca o s no final, como the bus arrives, e usa does ou doesn't em perguntas e negativas. No Present Continuous, nunca esqueça os dois pedaços juntos: am, is ou are seguido do verbo com i n g.",
-        defaultDurationSec: 17,
+          "Vamos ver como cada fórmula é montada. No Simple Present, com I, you, we e they o verbo fica intacto, mas com he, she e it ele ganha s ou e s no final, como the bus arrives e she studies. Para negar ou perguntar, usamos do ou does, e o verbo principal perde o s. Já no Present Continuous, você precisa sempre de duas peças inseparáveis: o verbo to be, am, is ou are, mais o verbo principal com i n g.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn02-s3-exemplos",
-        label: "3. Exemplos",
+        id: "fn02-s3-transformacao",
+        label: "Passo a passo",
         subtitle:
-          "Rotina/Fato: 'The library opens at 8 AM every day.' · Em andamento: 'Right now, students are testing a solar car.'",
+          "Rotina: 'Every Tuesday, Leo reads in the library' (doesn't read) → Agora: 'Right now, Leo is reading a physics guide' (isn't reading).",
         narrationPt:
-          "Compare estes dois exemplos típicos da prova: The library opens at eight a m every day. É horário fixo, rotina, então Simple Present com s em opens. Agora olhe o segundo: Right now, students are testing a solar car. Temos right now indicando ação acontecendo neste instante, então are testing.",
-        defaultDurationSec: 16,
+          "Veja a mesma pessoa mudando de rotina para ação ao vivo passo a passo. Na rotina de toda terça-feira: Every Tuesday, Leo reads in the library. Como Leo é he e a pista é every Tuesday, colocamos s em reads; na negativa vira Leo doesn't read. Agora ligue a câmera ao vivo: Right now, Leo is reading a physics guide. Entrou right now, então trocamos para is mais reading; e na negativa fica Leo isn't reading right now.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn02-s4-armadilha",
-        label: "4. Armadilha BR",
+        id: "fn02-s4-contexto",
+        label: "Exemplo escolar",
         subtitle:
-          "Cuidado duplo: (1) esquecer o '-s' em he/she/it ('The plant grow' × → 'grows' ✓) e (2) usar '-ing' em verbos de estado ('I am knowing' × → 'I know' ✓).",
+          "Aula de Ciências: 'Plants normally absorb sunlight through their leaves. This week, our class is measuring how shade slows that process.'",
         narrationPt:
-          "Duas pegadinhas clássicas de português: primeira, esquecer o s quando o sujeito é singular, como the sensor measures, não measure. Segunda, colocar i n g em verbos de estado mental, como know, believe e prefer. Nunca diga I am knowing ou she is preferring; use sempre I know e she prefers!",
-        defaultDurationSec: 16,
+          "No Éltis, os dois presentes costumam aparecer lado a lado no mesmo parágrafo de ciências! Leia este exemplo real de aula: Plants normally absorb sunlight through their leaves. This week, our class is measuring how shade slows that process. Olhe a lógica cristalina: a primeira frase traz normally e uma lei geral da biologia, por isso Simple Present em absorb. A segunda traz this week, um experimento temporário em andamento, por isso Present Continuous em is measuring.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn02-s5-checagem",
-        label: "5. Mini-checagem",
+        id: "fn02-s5-armadilha",
+        label: "Armadilhas BR",
         subtitle:
-          "Teste rápido: 'Usually Anna walks to school, but today she ___ (take) the bus.' → Resposta: 'is taking'. Hora de praticar!",
+          "Armadilha 1: 'The sensor measure heat' × → 'The sensor measures heat' ✓ · Armadilha 2: 'I am knowing the answer' × → 'I know the answer' ✓",
         narrationPt:
-          "Mini-checagem para fechar: Usually Anna walks to school, but today she, tracinho, the bus. A primeira parte é rotina com usually, por isso walks. Já o but today mostra uma exceção acontecendo hoje, então a resposta certa é is taking! Bora treinar nos exercícios fáceis.",
-        defaultDurationSec: 15,
+          "Cuidado com duas armadilhas brasileiras muito comuns. Primeira armadilha: esquecer o s quando o sujeito é singular sem ser pessoa, como a máquina, a escola ou o sensor. Errado escrever the sensor measure heat; como sensor equivale a it, o certo é the sensor measures heat. Segunda armadilha: colocar i n g em verbos de estado mental, como know, believe, understand e prefer. Nunca diga I am knowing ou she is preferring; use sempre I know e she prefers.",
+        defaultDurationSec: 32,
+      },
+      {
+        id: "fn02-s6-desafio",
+        label: "Desafio guiado",
+        subtitle:
+          "Desafio: 'Usually Anna walks to school, but today she ___ (take) the bus.' (takes vs is taking) · Pista: 'but today' (temporário) → Resposta: 'is taking'!",
+        narrationPt:
+          "Desafio guiado na tela! Leia com calma e complete a frase: Usually Anna walks to school, but today she, espaço, the bus. Entre as duas opções, você escolheria takes ou is taking? Olhe a pista de contraste bem no meio: usually marca a rotina, mas but today indica algo temporário. A resposta certa é is taking! Como hoje ela mudou a rotina, usamos is mais verbo com i n g para a ação temporária. Excelente!",
+        defaultDurationSec: 30,
+      },
+      {
+        id: "fn02-s7-resumo",
+        label: "Resumo + Treino",
+        subtitle:
+          "1) Rotina/fato = Simple Present (+ -s em he/she/it) · 2) Agora/temporário = am/is/are + -ing · 3) Verbos de estado sem -ing. Pratique abaixo!",
+        narrationPt:
+          "Vamos fechar com três lembretes rápidos para acertar de primeira. Primeiro: rotina, horário fixo e fato científico pedem Simple Present, sempre checando o s com he, she e it. Segundo: ação acontecendo agora ou nesta semana pede am, is ou are mais verbo com i n g. Terceiro: verbos de estado como know, believe e prefer ficam no Simple Present, nunca com i n g. Clique agora no treino fácil níveis um e dois abaixo e depois avance para o modelo Éltis!",
+        defaultDurationSec: 31,
       },
     ],
   },
@@ -208,49 +244,67 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     },
     scenes: [
       {
-        id: "fn03-s1-conceito",
-        label: "1. Conceito",
+        id: "fn03-s1-gancho",
+        label: "Por que importa",
         subtitle:
-          "Simple Past = porta fechada no passado (quando aconteceu importa). Present Perfect = ponte entre o passado e o AGORA (o resultado ainda vale!).",
+          "Simple Past = porta fechada no passado (quando aconteceu). Present Perfect = ponte ligando o passado ao AGORA (ainda vale hoje!).",
         narrationPt:
-          "Esta é a dúvida número um de estudantes brasileiros no Éltis: Present Perfect versus Simple Past. A lógica é visual: o Simple Past é uma porta fechada lá atrás, quando você diz exatamente quando algo aconteceu. Já o Present Perfect é uma ponte que liga o passado ao presente — a ação começou antes e continua ativa, ou o resultado dela importa agora.",
-        defaultDurationSec: 17,
+          "Chegamos à dúvida número um de estudantes brasileiros no Éltis: Present Perfect versus Simple Past. Em português a gente usa quase sempre o mesmo passado, mas em inglês a diferença é visual e super clara. Imagine o Simple Past como uma porta fechada lá atrás: você diz exatamente quando o evento aconteceu e pronto. Já o Present Perfect é uma ponte que liga o passado até o presente — a ação começou antes e continua viva hoje, ou o resultado dela importa neste momento.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn03-s2-formula",
-        label: "2. Estrutura",
+        id: "fn03-s2-mecanica",
+        label: "Como funciona",
         subtitle:
-          "Present Perfect: have / has + particípio (3ª coluna: written, been, studied). Pistas: since, for, already, yet, ever, recently.",
+          "Present Perfect: have / has + particípio (3ª coluna: written, been, studied). Pistas: since, for, already, yet, ever, recently. Simple Past: yesterday, ago, in 2021.",
         narrationPt:
-          "A fórmula do Present Perfect é have ou has mais o verbo na terceira coluna, o particípio passado, como have finished ou has grown. Fique de olho nas palavras-chave amigas dele: since para ponto de início, for para duração até hoje, already, yet, ever e recently. Já yesterday, last year e ago pertencem ao Simple Past.",
-        defaultDurationSec: 17,
+          "Veja a fórmula do Present Perfect. Você combina o auxiliar have para I, you, we e they, ou has para he, she e it, mais o verbo na terceira coluna, o particípio passado — como have finished, has studied ou has written. E repare nas palavras-chave amigas dessa ponte: since marca quando começou, for marca a duração até agora, além de already, yet, ever e recently. Já yesterday, last month, ago e datas fechadas pertencem sempre ao Simple Past.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn03-s3-exemplos",
-        label: "3. Exemplos",
+        id: "fn03-s3-transformacao",
+        label: "Passo a passo",
         subtitle:
-          "Ligado ao agora: 'The school has used solar panels since 2022.' (ainda usa!) · Fechado: 'The school installed them in 2022.' (evento pontual).",
+          "Ponto fechado (2022): 'The school installed solar panels in 2022.' → Ponte até hoje: 'has used since 2022' / 'has used for four years.'",
         narrationPt:
-          "Veja como o sentido muda de verdade num texto escolar: The school has used solar panels since twenty twenty-two significa que a escola ainda usa painéis solares hoje. Já The school installed them in twenty twenty-two foca só no momento fechado em que a instalação aconteceu. No Éltis, essa diferença decide questões inteiras de interpretação!",
-        defaultDurationSec: 17,
+          "Vamos ver essa linha do tempo se transformar passo a passo. Primeiro, um ponto fechado no passado: The school installed solar panels in twenty twenty-two. Só estamos contando o dia da instalação, então Simple Past em installed. Agora puxamos a ponte de dois mil e vinte e dois até hoje: The school has used solar panels since twenty twenty-two. Quer falar da duração até hoje? Troque since por for: The school has used solar panels for four years!",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn03-s4-armadilha",
-        label: "4. Armadilha BR",
+        id: "fn03-s4-contexto",
+        label: "Exemplo escolar",
         subtitle:
-          "NUNCA junte Present Perfect com data fechada! Errado: 'I have finished yesterday.' × → Certo: 'I finished yesterday.' ✓ ou 'I have already finished.' ✓.",
+          "Jornal escolar: 'In 2023, the robotics club won its first regional prize. Since then, twelve new students have joined the team.'",
         narrationPt:
-          "Cuidado com duas armadilhas clássicas do português: primeiro, nunca misture have ou has com data fechada, como I have finished yesterday — se tem yesterday, use só finished. Segundo, não traduza eu estudo aqui há três anos como I study here for three years; em inglês, algo que começou antes e segue até hoje exige I have studied here for three years!",
-        defaultDurationSec: 17,
+          "Veja como o Éltis mistura os dois tempos no mesmo texto de jornal escolar para testar se você percebe a diferença: In twenty twenty-three, the robotics club won its first regional prize. Since then, twelve new students have joined the team. Na primeira frase, a data fechada in twenty twenty-three exige Simple Past em won. Na segunda frase, since then abre a ponte até o presente, mostrando que a equipe cresceu e continua com esses doze novos alunos: have joined.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn03-s5-checagem",
-        label: "5. Mini-checagem",
+        id: "fn03-s5-armadilha",
+        label: "Armadilhas BR",
         subtitle:
-          "Teste rápido: 'Our club ___ (collect) 200 books since March.' → Pista 'since March' = ação ligada ao agora → 'has collected'!",
+          "Armadilha 1: 'I have finished yesterday' × → 'I finished yesterday' ✓ · Armadilha 2: 'I study here for 3 years' × → 'I have studied here for 3 years' ✓",
         narrationPt:
-          "Mini-checagem relâmpago: Our club, tracinho, two hundred books since March. Qual é a pista mágica? Since March! Como liga março até hoje e club é singular, usamos has mais particípio: has collected. Pronto! Clique em praticar no nível fácil para treinar esse contraste.",
-        defaultDurationSec: 15,
+          "Fique de olho em duas armadilhas que derrubam muitos brasileiros. Armadilha um: misturar Present Perfect com data fechada. Nunca diga I have finished the essay yesterday! Se apareceu yesterday ou last night, a porta fechou: diga apenas I finished the essay yesterday. Armadilha dois: traduzir eu estudo aqui há três anos usando presente simples. Errado dizer I study here for three years! Como começou no passado e segue até hoje, em inglês é obrigatório dizer I have studied here for three years.",
+        defaultDurationSec: 32,
+      },
+      {
+        id: "fn03-s6-desafio",
+        label: "Desafio guiado",
+        subtitle:
+          "Desafio: 'Our club ___ (collect) 200 books since March.' (collected vs has collected) · Pista: 'since March' + singular → Resposta: 'has collected'!",
+        narrationPt:
+          "Agora é sua vez no desafio guiado! Leia a frase e escolha a opção correta: Our club, espaço, two hundred books since March. Você preencheria a lacuna com collected ou com has collected? Pare um segundo e olhe a pista de tempo no final: since March liga março diretamente até o presente, e our club é um sujeito singular. A resposta certa é has collected! Porque since exige Present Perfect com has mais particípio, mostrando uma coleta ainda ligada ao agora.",
+        defaultDurationSec: 31,
+      },
+      {
+        id: "fn03-s7-resumo",
+        label: "Resumo + Treino",
+        subtitle:
+          "1) Data fechada (yesterday, in 2021, ago) = Simple Past · 2) Ligado ao agora (since, for, yet, already) = have/has + particípio · 3) Nunca misture have com yesterday. Treine abaixo!",
+        narrationPt:
+          "Para consolidar este tema de ouro, leve três regras com você. Primeira: apareceu data fechada como yesterday, ago ou um ano específico, vá direto de Simple Past. Segunda: apareceu ponte até hoje com since, for, already, yet ou ever, use have ou has mais o particípio. Terceira: nunca junte Present Perfect com tempo fechado e nunca use presente simples para duração até hoje. Clique abaixo no treino fácil níveis um e dois e depois teste no modelo Éltis!",
+        defaultDurationSec: 30,
       },
     ],
   },
@@ -284,49 +338,67 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     },
     scenes: [
       {
-        id: "fn04-s1-conceito",
-        label: "1. Conceito",
+        id: "fn04-s1-gancho",
+        label: "Por que importa",
         subtitle:
-          "Conectivos são placas de trânsito do texto: mostram se a próxima ideia vai virar (contraste), explicar (causa), concluir (efeito) ou somar (adição).",
+          "Conectivos são placas de trânsito do texto: avisam se a próxima ideia vai virar (contraste), explicar (causa), concluir (efeito) ou impor condição.",
         narrationPt:
-          "Se você dominar conectivos, destrava tanto gramática quanto leitura no Éltis. Pense nos conectivos como placas de trânsito entre duas ideias: eles avisam na hora se o autor vai dar uma virada de contraste, explicar uma causa, mostrar uma consequência, somar uma informação ou impor uma condição.",
-        defaultDurationSec: 15,
+          "Se existe um assunto que turbina tanto gramática quanto interpretação de texto no Éltis, esse assunto é conectivos. Pense nos conectivos como placas de trânsito numa estrada entre duas frases. Antes mesmo de terminar o parágrafo, a placa já te avisa o caminho: vai fazer uma curva fechada de contraste, explicar o motivo por trás de um fato, mostrar a consequência final ou impor uma condição obrigatória? Quem lê as placas nunca se perde no meio da prova.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn04-s2-formula",
-        label: "2. Estrutura",
+        id: "fn04-s2-mecanica",
+        label: "Como funciona",
         subtitle:
-          "Contraste: although / even though (+ frase) · despite (+ substantivo/-ing) · however (nova frase). Causa: because / since. Efeito: so / therefore. Condição: unless (= if not).",
+          "Contraste: although (+ frase), despite (+ substantivo/-ing), however (nova frase). Causa: because / since. Efeito: so / therefore. Condição: if / unless (= se não).",
         narrationPt:
-          "Organize os quatro grupos essenciais na cabeça. Contraste usa although e even though antes de sujeito e verbo, despite antes de substantivo ou verbo com i n g, e however ligando frases com ponto ou ponto e vírgula. Causa usa because e since. Consequência usa so e therefore. E condição traz if e unless, que significa a menos que.",
-        defaultDurationSec: 18,
+          "Organize os quatro grandes grupos de placas na memória. No grupo de contraste, temos although e even though antes de sujeito mais verbo, despite antes de substantivo ou verbo com i n g, e however iniciando uma nova frase após ponto ou ponto e vírgula. No grupo de causa, usamos because e since. Para consequência, usamos so e therefore, que significa portanto. E na condição, além de if, guarde unless, que significa a menos que, ou seja, se não.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn04-s3-exemplos",
-        label: "3. Exemplos",
+        id: "fn04-s3-transformacao",
+        label: "Passo a passo",
         subtitle:
-          "Contraste: 'Although it rained, we played.' / 'Despite the rain, we played.' · Causa/Efeito: 'The trail flooded; therefore, the hike was canceled.'",
+          "Mesma ideia, 3 placas de contraste: 'Although it rained, we played.' → 'Despite the rain, we played.' → 'It rained; however, we played.'",
         narrationPt:
-          "Observe a engrenagem em frases reais: Although it rained, we played — tem sujeito it e verbo rained, por isso although. Já em Despite the rain, we played, vem só o substantivo the rain. E veja causa e consequência: The trail flooded; therefore, the hike was canceled. A trilha alagou; portanto, a caminhada foi cancelada.",
-        defaultDurationSec: 17,
+          "Veja a mesma ideia de contraste trocando de roupa passo a passo conforme a estrutura muda. Primeira versão: Although it rained, we played. Repare que depois de although existe sujeito it e verbo rained. Agora vamos enxugar it rained para o substantivo the rain: sai although e entra despite — Despite the rain, we played. Terceira forma: separamos com ponto e vírgula e ligamos com however — It rained; however, we played. Mesma ideia lógica, gramática perfeita em cada encaixe!",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn04-s4-armadilha",
-        label: "4. Armadilha BR",
+        id: "fn04-s4-contexto",
+        label: "Exemplo escolar",
         subtitle:
-          "Erro clássico: traduzir 'although' e 'but' juntos ('Although it was late, but we stayed' ×) ou usar 'despite of' × (certo: 'despite' ou 'in spite of').",
+          "Comunicado escolar: 'Because heavy wind damaged the gym roof, practice was canceled; therefore, players must meet in Room 12 unless the coach emails an update.'",
         narrationPt:
-          "Fique alerta a duas pegadinhas que derrubam muita gente: nunca use although e but na mesma frase, porque os dois já fazem o contraste sozinhos! E nunca escreva despite of — o certo é só despite, sem of, ou então in spite of com três palavras. Conferir a palavra logo após a lacuna evita esse erro em dois segundos.",
-        defaultDurationSec: 16,
+          "Olhe como três placas trabalham juntas num único comunicado típico de High School no Éltis: Because heavy wind damaged the gym roof, basketball practice was canceled; therefore, players must meet in Room twelve unless the coach emails an update. Veja o mapa completo: because explica a causa, o vento danificou o telhado; therefore aponta a consequência, reunir na sala doze; e unless cria a exceção, a menos que o técnico mande um aviso novo.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn04-s5-checagem",
-        label: "5. Mini-checagem",
+        id: "fn04-s5-armadilha",
+        label: "Armadilhas BR",
         subtitle:
-          "Teste rápido: '___ the tight budget, the club built two robots.' (Sem verbo depois da lacuna!) → Resposta: 'Despite'. Agora treine!",
+          "Armadilha 1: 'Although it was late, but we stayed' × → 'Although it was late, we stayed' ✓ · Armadilha 2: 'Despite of the rain' × → 'Despite the rain' ✓",
         narrationPt:
-          "Mini-checagem rápida: Tracinho, the tight budget, the club built two robots. Há contraste entre orçamento apertado e construir dois robôs, e logo após a lacuna só temos o substantivo the tight budget, sem verbo conjugado. Logo, a resposta exata é Despite! Partiu praticar no nível fácil.",
-        defaultDurationSec: 15,
+          "Atenção a duas armadilhas clássicas que custam pontos bobos na prova. Armadilha um: colocar although e but na mesma frase, tipo although it was late, but we stayed. Nunca duplique o contraste! Escolha só um deles: Although it was late, we stayed. Armadilha dois: escrever despite of por influência do português apesar de. Errado! A palavra despite já carrega o sentido inteiro sozinha, sem of: diga sempre despite the rain, ou então a forma longa in spite of the rain.",
+        defaultDurationSec: 32,
+      },
+      {
+        id: "fn04-s6-desafio",
+        label: "Desafio guiado",
+        subtitle:
+          "Desafio: '___ the tight budget, the club built two robots.' (Although vs Despite) · Pista: contraste + só substantivo (sem verbo!) → Resposta: 'Despite'!",
+        narrationPt:
+          "Vamos testar agora no desafio guiado! Leia com atenção e complete o início desta frase: espaço, the tight budget, the club built two robots. Qual conectivo encaixa perfeitamente: Although ou Despite? Duas pistas rápidas: há contraste entre orçamento apertado e dois robôs, e depois da lacuna não existe verbo. A resposta certa é Despite! Quando vem apenas um substantivo sem verbo conjugado, usamos Despite; se houvesse sujeito e verbo, usaríamos although. Excelente!",
+        defaultDurationSec: 30,
+      },
+      {
+        id: "fn04-s7-resumo",
+        label: "Resumo + Treino",
+        subtitle:
+          "1) Descubra a relação lógica (contraste, causa, efeito, condição) · 2) Olhe depois da lacuna (frase vs substantivo) · 3) Corte although+but e despite of. Pratique abaixo!",
+        narrationPt:
+          "Para dominar qualquer questão de conectivos em segundos, siga este checklist de três passos. Primeiro: leia as duas metades e decida a relação lógica — contraste, causa, consequência ou condição. Segundo: olhe imediatamente depois da lacuna para conferir se vem frase completa com verbo ou apenas substantivo. Terceiro: elimine na hora armadilhas proibidas como although junto com but e despite of. Agora clique no treino fácil níveis um e dois abaixo e depois avance para o modelo Éltis!",
+        defaultDurationSec: 31,
       },
     ],
   },
@@ -360,49 +432,67 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     },
     scenes: [
       {
-        id: "fn05-s1-conceito",
-        label: "1. Conceito",
+        id: "fn05-s1-gancho",
+        label: "Por que importa",
         subtitle:
-          "Ler bem em inglês NÃO é traduzir 100% das palavras: é capturar o assunto geral, localizar pistas explícitas e ligar quem fez o quê.",
+          "Ler bem em inglês NÃO é traduzir 100% das palavras: é capturar o assunto geral, localizar palavras-chave e confirmar a frase-âncora.",
         narrationPt:
-          "Muita gente trava na leitura em inglês porque acha que precisa saber todas as palavras do texto antes de responder. Relaxa: ninguém lê assim na prova! Interpretar texto do zero é usar estratégia: primeiro entender sobre o que o aviso ou parágrafo fala, depois caçar a informação exata que a pergunta pediu.",
-        defaultDurationSec: 16,
+          "Muita gente trava quando vê um texto em inglês porque acredita que precisa traduzir cem por cento das palavras antes de olhar as perguntas. Respira fundo: ninguém lê assim na prova! Interpretar texto do zero é como usar um radar inteligente. Primeiro você descobre quem fala e qual é o tema geral do aviso ou artigo; depois você usa a própria pergunta como bússola para pousar exatamente na frase que guarda a resposta, sem pânico com palavras desconhecidas.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn05-s2-formula",
-        label: "2. Método 3 Passos",
+        id: "fn05-s2-mecanica",
+        label: "Como funciona",
         subtitle:
-          "1) Título + 1ª frase = Ideia Principal · 2) Leia a pergunta e grife 2 palavras-chave · 3) Volte ao texto e ache a frase-âncora (mesmo com sinônimo).",
+          "Método 3 Passos: 1) Título + 1ª frase = Ideia Principal · 2) Pergunta = 2 palavras-chave (Quem/Onde/Quando/Por quê) · 3) Varredura = Frase-âncora + sinônimos.",
         narrationPt:
-          "Guarde este método em três passos simples. Passo um: leia o título e a primeira frase para descobrir a ideia principal. Passo dois: leia a pergunta e destaque duas palavras-chave, como uma data, um local ou um motivo. Passo três: passe o olho no texto até achar a frase-âncora que responde exatamente aquilo, lembrando que a resposta certa pode usar sinônimos.",
-        defaultDurationSec: 17,
+          "Guarde este método em três passos que funciona do texto mais curto até o texto mais longo do Éltis. Passo um: leia o título e a primeira frase para capturar a ideia principal — sobre o que é este texto? Passo dois: vá à pergunta e circule duas palavras-chave concretas, como um local, um horário, um objeto ou um porquê. Passo três: passe o olho no texto até localizar a frase-âncora, lembrando que a alternativa certa muitas vezes usa sinônimos daquela frase.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn05-s3-exemplos",
-        label: "3. Exemplo Guiado",
+        id: "fn05-s3-transformacao",
+        label: "Passo a passo",
         subtitle:
-          "Aviso: 'The science room closes at 3:30 PM on Friday for floor waxing. Bring projects to Room 104.' → Pergunta: Onde entregar projetos na sexta? → Room 104!",
+          "Aviso: 'Library Robotics Fair · Friday 3 PM · Students must show a valid ID at the front desk to borrow kits.' → Palavra-chave 'borrow kits' → Âncora: 'valid ID'!",
         narrationPt:
-          "Vamos fazer juntos num aviso curto da escola: The science room closes at three thirty p m on Friday for floor waxing. Bring projects to Room one oh four. Se a pergunta quiser saber onde levar os projetos na sexta, você não trava em floor waxing! Você procura a palavra projects no texto e encontra na hora: Room one oh four.",
-        defaultDurationSec: 17,
+          "Vamos aplicar os três passos ao vivo num aviso da biblioteca: Library Robotics Fair, Friday at three p m. Students must show a valid ID at the front desk to borrow kits. Passo um: pelo título, o tema é a feira de robótica na sexta. Passo dois: a pergunta pede o que é obrigatório mostrar para pegar um kit. Passo três: localizamos borrow kits e grifamos a frase-âncora: must show a valid ID, ou seja, carteirinha válida!",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn05-s4-armadilha",
-        label: "4. Armadilha BR",
+        id: "fn05-s4-contexto",
+        label: "Exemplo escolar",
         subtitle:
-          "Não marque uma opção só porque repete palavras do texto! Distratores misturam horários, trocam pessoas ou inventam detalhes fora do trecho.",
+          "Aviso escolar: 'The science room closes at 3:30 PM on Friday for floor waxing. Please drop off lab posters in Room 104 before noon.' → Pôsteres: Room 104!",
         narrationPt:
-          "A maior armadilha na leitura básica é o efeito espelho: uma alternativa errada copia palavras idênticas do texto, mas troca o horário, inverte quem faz a ação ou inventa algo que não está escrito. Sempre confira se a alternativa diz a mesma verdade da frase-âncora, e não apenas palavras parecidas.",
-        defaultDurationSec: 15,
+          "Veja como funciona num aviso escolar de dois detalhes parecidos, igualzinho ao Éltis: The science room closes at three thirty p m on Friday for floor waxing. Please drop off lab posters in Room one oh four before noon. Note que existem dois horários e duas salas! Se a pergunta pedir onde entregar os pôsteres na sexta, você não trava em floor waxing nem se confunde com três e meia: você busca lab posters e encontra direto Room one oh four, antes do meio-dia.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn05-s5-checagem",
-        label: "5. Mini-checagem",
+        id: "fn05-s5-armadilha",
+        label: "Armadilhas BR",
         subtitle:
-          "No mesmo aviso, por que a sala fecha às 15h30? 'for floor waxing' = manutenção do piso! Pronto para praticar textos curtos fáceis?",
+          "Armadilha 1: 'Efeito espelho' (opção repete palavras do texto mas mistura horário/lugar!) × · Armadilha 2: Inventar detalhes fora do texto ×",
         narrationPt:
-          "Mini-checagem no mesmo aviso: se perguntarem por que a sala de ciências fecha às três e meia, olhamos logo depois do horário e vemos for floor waxing, ou seja, manutenção do piso! Mesmo sem traduzir cada sílaba, você acertou cem por cento. Agora clique para praticar leitura fácil passo a passo.",
-        defaultDurationSec: 15,
+          "Cuidado com duas armadilhas que pegam muita gente na leitura. Primeira armadilha: o efeito espelho. A alternativa errada repete palavras idênticas do texto, como science room e three thirty, só que mistura o horário de fechar a sala com o horário de entregar os pôsteres! Sempre confira quem faz o quê. Segunda armadilha: escolher uma opção que parece fazer sentido na vida real, mas não está escrita no texto. No Éltis, a resposta certa sempre tem prova explícita na frase-âncora.",
+        defaultDurationSec: 32,
+      },
+      {
+        id: "fn05-s6-desafio",
+        label: "Desafio guiado",
+        subtitle:
+          "Desafio: Por que a sala de ciências fecha às 15h30? A) Reunião de professores · B) Manutenção do piso ('for floor waxing') → Resposta: B!",
+        narrationPt:
+          "Desafio guiado usando o mesmo aviso da sala de ciências! Responda: por que a sala fecha às três e meia na sexta-feira? Opção A: para uma reunião de professores. Opção B: para limpeza e enceramento do piso. Olhe a pista bem depois do horário na primeira frase: aparece for floor waxing, onde floor é piso. A resposta certa é a letra B! Mesmo sem conhecer a palavra waxing, ligar floor ao contexto resolve a questão com cem por cento de segurança!",
+        defaultDurationSec: 31,
+      },
+      {
+        id: "fn05-s7-resumo",
+        label: "Resumo + Treino",
+        subtitle:
+          "1) Título + 1ª frase revelam o tema · 2) Pergunta primeiro = palavras-chave na mão · 3) Confirme na frase-âncora (evite efeito espelho). Pratique abaixo!",
+        narrationPt:
+          "Leve estes três passos de leitura para todas as provas. Primeiro: capture o assunto geral pelo título e pela primeira frase sem tentar traduzir cada palavra. Segundo: use a pergunta para caçar duas palavras-chave e pousar direto na frase-âncora. Terceiro: desconfie de alternativas espelho que misturam horários ou inventam fatos fora do texto. Agora clique no treino fácil níveis um e dois logo abaixo para praticar textos curtos e depois encare as questões modelo Éltis!",
+        defaultDurationSec: 30,
       },
     ],
   },
@@ -436,49 +526,67 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     },
     scenes: [
       {
-        id: "fn06-s1-conceito",
-        label: "1. Linha do Tempo",
+        id: "fn06-s1-gancho",
+        label: "Por que importa",
         subtitle:
-          "Na linha do tempo: Past Perfect (1º evento) → Past Continuous (ação em curso) + Simple Past (interrupção) → Condicionais (causa hipotética).",
+          "Linha do tempo: Past Perfect (1º evento) → Past Continuous (em andamento) + Simple Past (interrupção) → Condicionais (causa e hipótese com If).",
         narrationPt:
-          "Agora que você já conhece o Simple Past, vamos dar o próximo passo que aparece direto nos textos de ciências e histórias do Éltis: organizar dois eventos no passado e falar de hipóteses com if. Pense sempre numa linha do tempo: o que estava acontecendo, o que aconteceu antes de tudo, e o que aconteceria se algo mudasse.",
-        defaultDurationSec: 16,
+          "Agora que você já domina o Simple Past, vamos subir de nível para duas estruturas que aparecem direto nos textos de ciências e narrativas do Éltis: organizar dois eventos no passado e montar frases condicionais com if. Pense sempre numa linha do tempo dupla: o que estava em andamento quando algo interrompeu, o que já tinha acontecido ainda antes, e qual seria o resultado se uma condição mudasse. Com essa linha visual na cabeça, a gramática vira pura lógica.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn06-s2-formula",
-        label: "2. Fórmulas",
+        id: "fn06-s2-mecanica",
+        label: "Como funciona",
         subtitle:
-          "Past Continuous: was/were + -ing (interrompido por when + Simple Past). Past Perfect: had + particípio. Condicionais: If + Present → will · If + Past → would · If + had → would have.",
+          "Past Continuous: was/were + -ing (+ when + Simple Past). Past Perfect: had + particípio. Condicionais: If + Present → will · If + Past → would · If + had → would have.",
         narrationPt:
-          "Veja as três fórmulas-chave. Uma ação em andamento interrompida usa was ou were mais i n g junto com Simple Past. O evento que aconteceu antes de outro no passado usa had mais particípio, o Past Perfect. E nas condicionais, cada par anda casado: if mais presente chama will; if mais passado chama would; e if mais had chama would have.",
-        defaultDurationSec: 18,
+          "Confira os três blocos de fórmula lado a lado. Primeiro, o Past Continuous: was ou were mais verbo com i n g para a ação longa em andamento, interrompida por when mais Simple Past. Segundo, o Past Perfect: had mais o verbo na terceira coluna para marcar o evento mais antigo de dois passados. Terceiro, a escada das condicionais com if: if mais presente chama will; if mais passado chama would; e if mais had mais particípio chama would have.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn06-s3-exemplos",
-        label: "3. Exemplos",
+        id: "fn06-s3-transformacao",
+        label: "Passo a passo",
         subtitle:
-          "Interrupção: 'We were measuring the liquid when the bell rang.' · Anterioridade: 'By 9 AM, the team had finished.' · Condicional: 'If it rains, the lab will move indoors.'",
+          "Interrupção: 'We were heating the beaker when the bell rang.' · Anterioridade: 'Before class began, Leo had labeled the tubes.' · If: 'melts → will rise' / 'melted → would rise'.",
         narrationPt:
-          "Escute como fica natural em contexto escolar: We were measuring the liquid when the bell rang — estávamos medindo quando o sinal tocou. No Past Perfect: By nine a m, the team had finished — às nove, a equipe já tinha terminado antes. E na condicional: If it rains, the lab will move indoors.",
-        defaultDurationSec: 17,
+          "Veja na linha do tempo cada estrutura em ação. Primeiro, interrupção: We were heating the beaker when the bell rang — estávamos aquecendo o vidro quando o sinal tocou. Segundo, passado antes do passado: Before class began, Leo had labeled the tubes — Leo etiquetou antes da aula começar, por isso had labeled. Terceiro, mudando o degrau da condicional: If the ice melts, water will rise; no plano imaginário, If the ice melted, water would rise.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn06-s4-armadilha",
-        label: "4. Armadilha BR",
+        id: "fn06-s4-contexto",
+        label: "Exemplo escolar",
         subtitle:
-          "Nunca coloque 'will' ou 'would' dentro da parte do 'If'! Errado: 'If it will rain...' × → Certo: 'If it rains, we will...' ✓.",
+          "Laboratório escolar: 'By 9 AM, the team had checked the wires. They were testing the battery when a spark appeared. If a wire breaks, the circuit will stop.'",
         narrationPt:
-          "Armadilha clássica para brasileiros: colocar will ou would logo depois de if! A gente pensa se choverá ou se eu iria, mas em inglês a cláusula com if quase nunca leva will nem would. Diga sempre If it rains, we will stay inside, ou no plano imaginário, If I had more time, I would join the robotics club.",
-        defaultDurationSec: 16,
+          "Olhe como um único trecho de laboratório escolar no Éltis junta tudo isso naturalmente: By nine a m, the team had checked the wires. They were testing the battery when a spark appeared. If a wire breaks, the circuit will stop. Veja cada peça no lugar: by nine a m marca algo concluído antes das nove, had checked; were testing mostra o momento interrompido pela faísca, appeared; e if a wire breaks fecha o par real com will stop.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn06-s5-checagem",
-        label: "5. Mini-checagem",
+        id: "fn06-s5-armadilha",
+        label: "Armadilhas BR",
         subtitle:
-          "Teste rápido: 'Before the teacher arrived, the students ___ (already / open) their books.' → Ação anterior no passado = 'had already opened'!",
+          "Armadilha 1: 'If it will rain, we stay' × → 'If it rains, we will stay' ✓ · Armadilha 2: Esquecer 'had' com 'before / by 9 AM' (passado anterior) ×",
         narrationPt:
-          "Mini-checagem para testar a linha do tempo: Before the teacher arrived, the students, tracinho, their books. Os alunos abriram os livros antes de a professora chegar — passado antes do passado! Portanto, Past Perfect: had already opened. Agora pratique no nível fácil para consolidar!",
-        defaultDurationSec: 15,
+          "Atenção a duas armadilhas fortes para quem fala português. Primeira: colocar will ou would dentro da parte que tem if! A gente pensa se choverá ou se eu teria, e acaba escrevendo if it will rain. Nunca faça isso! O will e o would ficam só na outra metade da frase: If it rains, we will stay inside. Segunda armadilha: esquecer o had quando há pistas como by nine a m ou before the bell rang indicando qual ação veio primeiro no passado.",
+        defaultDurationSec: 32,
+      },
+      {
+        id: "fn06-s6-desafio",
+        label: "Desafio guiado",
+        subtitle:
+          "Desafio: 'Before the teacher arrived, the students ___ (already / open) their notebooks.' (already opened vs had already opened) → Resposta: 'had already opened'!",
+        narrationPt:
+          "Desafio guiado na linha do tempo! Leia a frase e escolha a melhor forma: Before the teacher arrived, the students, espaço, their notebooks. Você escolheria already opened ou had already opened? Repare na pista logo no começo: before the teacher arrived mostra que os alunos abriram o caderno antes de outro evento no passado. A resposta certa é had already opened! Porque passado anterior a outro passado pede Past Perfect com had mais particípio. Mandou bem demais!",
+        defaultDurationSec: 31,
+      },
+      {
+        id: "fn06-s7-resumo",
+        label: "Resumo + Treino",
+        subtitle:
+          "1) Ação interrompida = was/were + -ing + when + Past · 2) Passado anterior = had + particípio · 3) Nunca coloque will/would no lado do If. Pratique abaixo!",
+        narrationPt:
+          "Vamos fechar com três regras de ouro para acertar passado avançado e condicionais. Primeira: cena em andamento interrompida junta was ou were mais i n g com Simple Past. Segunda: dois eventos no passado com pistas como before ou by nine a m pedem had mais particípio no evento mais antigo. Terceira: nunca coloque will ou would dentro da cláusula com if; sempre combine o par certo. Clique abaixo no treino fácil níveis um e dois e depois encare o modelo Éltis!",
+        defaultDurationSec: 31,
       },
     ],
   },
@@ -512,49 +620,67 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     },
     scenes: [
       {
-        id: "fn07-s1-conceito",
-        label: "1. Conceito",
+        id: "fn07-s1-gancho",
+        label: "Por que importa",
         subtitle:
-          "Ninguém conhece todas as palavras de um texto acadêmico! O ELTiS testa se você usa pistas da frase para deduzir sentido e grau de certeza.",
+          "Ninguém sabe todas as palavras acadêmicas! O ELTiS testa se você usa pistas da frase para deduzir sentido e grau de certeza (hedging).",
         narrationPt:
-          "Quando aparece uma palavra difícil num texto de biologia ou história, a reação natural é travar. Mas saiba de um segredo: o Éltis coloca palavras acadêmicas justamente para ver se você sabe usar as pistas ao redor da frase e perceber se o autor está afirmando com certeza ou apenas levantando uma hipótese.",
-        defaultDurationSec: 16,
+          "Quando aparece uma palavra difícil num texto de biologia, geografia ou história, a reação natural é travar e achar que não sabe inglês suficiente. Mas guarde este segredo do Éltis: a banca coloca vocabulário acadêmico de propósito justamente para ver se você sabe agir como detetive! Quase sempre a própria frase entrega pistas de significado ao redor da palavra, além de sinais sutis que mostram se o autor está cravando uma certeza ou apenas levantando uma hipótese científica.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn07-s2-formula",
-        label: "2. 3 Pistas + Certeza",
+        id: "fn07-s2-mecanica",
+        label: "Como funciona",
         subtitle:
-          "Pistas: (1) Definição ('or', 'such as', vírgula), (2) Contraste ('unlike', 'but'), (3) Causa ('because'). Cautela (hedging): 'suggests', 'might', 'likely' ≠ 'proves / always'.",
+          "3 Pistas: (1) Definição (vírgula, 'or', 'such as') · (2) Contraste ('unlike', 'but') · (3) Causa/Efeito ('because', 'so'). Certeza: 'might/suggests/likely' ≠ 'proves/always'.",
         narrationPt:
-          "Use três pistas detetives. Primeira: definição ou exemplo logo depois de vírgula, or ou such as. Segunda: contraste com but ou unlike, que entrega o oposto da palavra. Terceira: escala de certeza! Na ciência, verbos como suggests, might e likely indicam cautela e evidência parcial, bem diferente de proves ou always.",
-        defaultDurationSec: 17,
+          "Conheça as três lentes do detetive de vocabulário mais o termômetro da certeza. Lente um, definição: procure vírgulas, travessões, or ou such as explicando a palavra logo ao lado. Lente dois, contraste: palavras como unlike, but e however revelam que o termo desconhecido é o oposto do exemplo conhecido. Lente três, causa e efeito: because e so mostram a consequência da palavra. E no termômetro da certeza, verbos cautelosos como suggests, might e likely indicam hipótese, nunca garantia total como proves ou always.",
+        defaultDurationSec: 33,
       },
       {
-        id: "fn07-s3-exemplos",
-        label: "3. Exemplos",
+        id: "fn07-s3-transformacao",
+        label: "Passo a passo",
         subtitle:
-          "Contexto: 'Unlike arid deserts, coastal valleys stay damp.' → 'arid' = seco! · Cautela: 'Early data suggest the river may recover.' → hipótese, não garantia total.",
+          "Contraste: 'Unlike abundant rain, water is scarce' (= escasso) · Definição: 'nocturnal, or active only at night' · Certeza: 'suggest / may recover' (hipótese).",
         narrationPt:
-          "Olhe como funciona na prática: Unlike arid deserts, coastal valleys stay damp. Mesmo sem saber arid, a palavra unlike faz contraste com vales úmidos, revelando que arid significa seco! E em Early data suggest the river may recover, os termos suggest e may avisam que é uma tendência provável, não uma garantia absoluta.",
-        defaultDurationSec: 17,
+          "Vamos decifrar palavras difíceis passo a passo sem dicionário! Primeira: Unlike abundant coastal rain, water in the basin is scarce. Como unlike marca o oposto de chuva abundante, scarce significa escasso! Segunda: Owls are nocturnal, or active only at night. Aqui o conector or entrega a definição pronta: ativo só à noite. Terceira: Early data suggest the river may recover. Os termos suggest e may avisam que é hipótese provável, e nunca certeza absoluta.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn07-s4-armadilha",
-        label: "4. Armadilha BR",
+        id: "fn07-s4-contexto",
+        label: "Exemplo escolar",
         subtitle:
-          "Cuidado com falsos cognatos! 'actually' = na verdade (não atualmente), 'pretend' = fingir (não pretender), 'eventually' = finalmente (não eventualmente).",
+          "Texto de Ciências: 'Because desert soil is porous, rainwater drains rapidly underground. Scientists say this feature likely helps roots survive dry seasons.'",
         narrationPt:
-          "Atenção total aos falsos cognatos que enganam brasileiros! Actually significa na verdade, e não atualmente. Pretend significa fingir, e não pretender. Eventually quer dizer finalmente, com o tempo, e não de vez em quando. Sempre teste o significado escolhido dentro da frase inteira para ver se a lógica bate.",
-        defaultDurationSec: 16,
+          "Veja um mini-parágrafo de ciências no estilo exato do Éltis: Because desert soil is porous, rainwater drains rapidly underground. Scientists say this feature likely helps roots survive dry seasons. Mesmo sem decorar a palavra porous, a relação de causa e efeito resolve tudo: se a água da chuva escoa rápido para o subsolo, porous significa poroso, cheio de furinhos que deixam a água passar. E repare na palavra likely: os cientistas apontam algo provável, não garantido cem por cento.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn07-s5-checagem",
-        label: "5. Mini-checagem",
+        id: "fn07-s5-armadilha",
+        label: "Armadilhas BR",
         subtitle:
-          "Teste rápido: 'The fragile glass cracked easily, so students handled it carefully.' → O que é 'fragile'? → Delicado / fácil de quebrar! Vamos treinar!",
+          "Armadilha 1: Falsos cognatos ('actually' = na verdade, 'pretend' = fingir, 'eventually' = finalmente) · Armadilha 2: Trocar 'suggests' por 'proves' ×",
         narrationPt:
-          "Mini-checagem de contexto: The fragile glass cracked easily, so students handled it carefully. O próprio verbo cracked easily entrega que fragile significa delicado, que quebra fácil. Viu como o contexto resolve? Agora clique para praticar no nível fácil e depois encarar questões modelo Éltis!",
-        defaultDurationSec: 15,
+          "Atenção total a duas armadilhas clássicas no vocabulário acadêmico. Primeira armadilha: falsos cognatos que parecem português mas significam outra coisa! Actually significa na verdade, e não atualmente; pretend significa fingir, e não pretender; e eventually quer dizer finalmente, com o tempo, e não de vez em quando. Segunda armadilha: cair em alternativas exageradas na interpretação científica. Se o texto diz data suggests ou might help, corte na hora qualquer opção que diga proves ou guarantees!",
+        defaultDurationSec: 31,
+      },
+      {
+        id: "fn07-s6-desafio",
+        label: "Desafio guiado",
+        subtitle:
+          "Desafio: 'The fragile glass cracked easily, so students handled it carefully.' → 'fragile' = A) Pesado · B) Delicado/quebrável · Pista: 'cracked easily' → Resposta: B!",
+        narrationPt:
+          "Desafio guiado de detetive! Leia esta frase de laboratório: The fragile glass cracked easily, so students handled it carefully. Pelo contexto, o que significa a palavra fragile? Opção A: muito pesado e resistente. Opção B: delicado e fácil de quebrar. Olhe a pista de efeito logo depois: cracked easily, rachou com facilidade, e os alunos seguraram com cuidado. A resposta certa é a letra B! O próprio contexto entregou o sentido sem precisar chutar. Excelente trabalho!",
+        defaultDurationSec: 31,
+      },
+      {
+        id: "fn07-s7-resumo",
+        label: "Resumo + Treino",
+        subtitle:
+          "1) Use pistas de definição, contraste e causa · 2) Respeite o grau de certeza (suggests/might ≠ proves) · 3) Cuidado com falsos cognatos. Treine abaixo!",
+        narrationPt:
+          "Para nunca mais travar diante de uma palavra nova, guarde três chaves. Primeira: use a frase ao redor como lupa — procure definições com or, contrastes com unlike e efeitos com so ou because. Segunda: meça sempre o termômetro da certeza, diferenciando hipóteses com suggests e might de certezas absolutas. Terceira: fique esperta com falsos cognatos como actually, pretend e eventually. Clique agora no treino fácil níveis um e dois abaixo e depois enfrente as questões modelo Éltis!",
+        defaultDurationSec: 31,
       },
     ],
   },
@@ -588,49 +714,67 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     },
     scenes: [
       {
-        id: "fn08-s1-conceito",
-        label: "1. Conceito",
+        id: "fn08-s1-gancho",
+        label: "Por que importa",
         subtitle:
-          "Ouvir em inglês fica leve quando você busca 3 âncoras: AÇÃO (verbo imperativo), DADOS (números, salas, horários) e VIRADA (mudança de plano).",
+          "Ouvir bem NÃO é traduzir cada sílaba: pesque 3 âncoras sonoras — AÇÃO (imperativo), DADOS (números/horários) e VIRADA (mudança de plano).",
         narrationPt:
-          "Muita gente acha que Listening é difícil porque tenta traduzir cada palavra na velocidade do áudio. A virada de chave é simples: seu ouvido só precisa pescar três âncoras principais — o verbo que manda fazer uma ação, os números e horários importantes, e qualquer palavra que mude o plano no meio da fala.",
-        defaultDurationSec: 16,
+          "Muita gente sente frio na barriga no Listening porque tenta traduzir cada sílaba na velocidade do áudio e acaba se perdendo no meio. A virada de chave é muito mais simples: você não precisa entender cem por cento das palavras para gabaritar! Treine o seu ouvido como um radar de três âncoras: primeiro o verbo de ação que diz o que fazer; segundo os números, salas e horários; e terceiro qualquer palavra de virada que mude o combinado no final.",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn08-s2-formula",
-        label: "2. 3 Âncoras",
+        id: "fn08-s2-mecanica",
+        label: "Como funciona",
         subtitle:
-          "1) Imperativo: 'Turn in / Do not open / Make sure to...' · 2) Quantidades: 'half / twice / by 3 PM / at least' · 3) Virada: 'but / actually / instead'.",
+          "1) Imperativo: 'Turn in / Do not open / Make sure to...' · 2) Dados: 'half / twice / by 3 PM / at least' · 3) Virada: 'but / actually / instead / unless'.",
         narrationPt:
-          "Fique craque nessas três famílias sonoras. Primeiro, comandos de sala de aula no imperativo, como turn in, entregar, do not open, não abra, e make sure to, certifique-se de. Segundo, números e expressões de quantidade como half, twice e at least. Terceiro, sinais de correção como actually e instead, que mudam a resposta final.",
-        defaultDurationSec: 17,
+          "Vamos afinar o ouvido para essas três famílias que caem em quase todo áudio escolar do Éltis. Família um, imperativos de sala de aula: turn in significa entregar, hand out é distribuir, do not open é não abra, e make sure to é certifique-se de. Família dois, números e quantidades: half é metade, twice é o dobro, at least é pelo menos, e by three p m significa até às três. Família três, palavras de virada: but, actually, instead e unless.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn08-s3-exemplos",
-        label: "3. Exemplos",
+        id: "fn08-s3-transformacao",
+        label: "Passo a passo",
         subtitle:
-          "Instrução: 'Leave your backpack by the door before entering the lab.' · Virada: 'We planned to meet at 2, but Room 12 is booked, so let's meet at 3 instead.'",
+          "Diálogo com virada: 'Room 14 at 3:30' → 'Actually, choir booked Room 14, so let's move to Room 20 at 4 instead.' → Risca 14/3:30, vale Room 20 / 4:00!",
         narrationPt:
-          "Ouça dois modelos que caem direto na escola: Leave your backpack by the door before entering the lab. Ação um: deixar a mochila na porta; ação dois: entrar no laboratório. Agora o diálogo com virada: We planned to meet at two, but Room twelve is booked, so let's meet at three instead. Esqueça as duas horas; a resposta final é às três!",
-        defaultDurationSec: 17,
+          "Observe ao vivo como uma virada muda a resposta certa num diálogo escolar. O aluno propõe: Let's meet in Room fourteen at three thirty. Você anota sala quatorze às três e meia. Mas a colega responde: Actually, choir booked Room fourteen, so let's move to Room twenty at four instead. Ouviu as pistas actually e instead? Risca sala quatorze e três e meia na hora: a resposta final correta é sala vinte às quatro!",
+        defaultDurationSec: 31,
       },
       {
-        id: "fn08-s4-armadilha",
-        label: "4. Armadilha BR",
+        id: "fn08-s4-contexto",
+        label: "Exemplo escolar",
         subtitle:
-          "Não trave numa palavra que você não entendeu! E cuidado com sons parecidos: 15 (fifTEEN) vs 50 (FIFty), e instruções negativas ('don't forget' / 'except').",
+          "Instrução no laboratório: 'Before entering the lab, leave your backpack by the door, put on safety goggles, and do not touch the microscopes until I call your group.'",
         narrationPt:
-          "Dois cuidados de ouro no Listening: primeiro, se escapou uma palavra, deixe ir e continue ouvindo o resto da frase — travar faz você perder a resposta logo à frente. Segundo, atenção aos pares de números parecidos como fifteen e fifty, e a negativos rápidos como don't e except que invertem a instrução.",
-        defaultDurationSec: 16,
+          "Agora escute uma instrução completa de professor em laboratório, bem no ritmo do Éltis: Before entering the lab, leave your backpack by the door, put on safety goggles, and do not touch the microscopes until I call your group. Repare nas três âncoras em sequência clara: ação um, deixar a mochila na porta antes de entrar; ação dois, colocar os óculos de proteção; e atenção à regra negativa no final, não tocar nos microscópios até o professor chamar o grupo.",
+        defaultDurationSec: 32,
       },
       {
-        id: "fn08-s5-checagem",
-        label: "5. Mini-checagem",
+        id: "fn08-s5-armadilha",
+        label: "Armadilhas BR",
         subtitle:
-          "Ouça a lógica: 'Submit the worksheet by noon, unless you have lab today.' → Se você NÃO tem lab hoje, entrega até que horas? → Até meio-dia (noon)!",
+          "Armadilha 1: Travar numa palavra perdida e perder o resto × · Armadilha 2: Sons parecidos (15 fifTEEN vs 50 FIFty) e negativos ('don't', 'except', 'unless')!",
         narrationPt:
-          "Mini-checagem rápida: o professor diz Submit the worksheet by noon, unless you have lab today. Entregue a folha até meio-dia, a menos que tenha laboratório hoje. Quem não tem laboratório entrega até meio-dia! Perfeito — agora comece pelos áudios fáceis para aquecer o ouvido.",
-        defaultDurationSec: 16,
+          "Fique ligada em duas armadilhas clássicas no Listening. Primeira: congelar numa única palavra que você não entendeu! Se uma palavra escapou, solte ela na hora e continue pescando o resto da frase, porque a resposta quase sempre aparece logo à frente. Segunda armadilha: confundir pares de números com som parecido, como fifteen com final forte versus fifty com começo forte, além de negativos rápidos como don't, except e unless, que invertem completamente o que o aluno deve fazer.",
+        defaultDurationSec: 32,
+      },
+      {
+        id: "fn08-s6-desafio",
+        label: "Desafio guiado",
+        subtitle:
+          "Desafio: 'Submit the worksheet by noon, unless you have lab today.' → Sem lab hoje, entrega: A) Até meio-dia · B) Só amanhã · Pista: 'unless' → Resposta: A!",
+        narrationPt:
+          "Desafio guiado para testar seu ouvido! Ouça a instrução: Submit the worksheet by noon, unless you have lab today. Se você não tem laboratório hoje, quando entrega? Opção A: até meio-dia. Opção B: só amanhã. Olhe a pista de condição: unless significa a menos que, criando exceção só para quem tem lab. A resposta certa é a letra A! Como você não tem laboratório hoje, vale a regra principal: entregar by noon, até meio-dia. Parabéns!",
+        defaultDurationSec: 31,
+      },
+      {
+        id: "fn08-s7-resumo",
+        label: "Resumo + Treino",
+        subtitle:
+          "1) Pesque Ação + Dados + Virada (sem traduzir tudo) · 2) Risca o plano antigo após 'actually / instead' · 3) Não trave em 1 palavra perdida. Treine abaixo!",
+        narrationPt:
+          "Fechamos as oito aulas de base com chave de ouro! Para mandar bem no Listening, leve três hábitos com você. Primeiro: foque sempre nas três âncoras — verbo de ação, números e horários, e palavras de virada. Segundo: quando ouvir actually, but ou instead, risque o plano antigo e fique com o plano final. Terceiro: nunca trave se perder uma palavra. Clique abaixo nos áudios fáceis níveis um e dois para aquecer o ouvido e depois encare o modelo Éltis!",
+        defaultDurationSec: 31,
       },
     ],
   },

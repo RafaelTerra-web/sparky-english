@@ -13,10 +13,15 @@ async function prepare(page:Page, language="pt-BR") {
   localStorage.setItem("sparky-support-language:"+userId,language);
  },{userId,language});
  await page.route("**/api/appearance",r=>r.fulfill({json:{storage:"device",preference:{palette:"sparky",mode:"light"}}}));
+ await page.route("**/api/session",async route=>{
+  if(route.request().method()!=="GET") return route.continue();
+  const response=await route.fetch();
+  await route.fulfill({response,json:{...await response.json(),eltisFocusEligible:false}});
+ });
  await page.goto("/");
  await expect(page.locator(".quick-today h1")).toBeVisible();
 }
-async function openLesson(page:Page, lesson:Lesson, mode="normal") {
+async function openLesson(page:Page, lesson:Lesson, mode="normal", beforePractice?: () => Promise<void>) {
  await page.locator(".quick-home-links button").first().click();
  await page.getByRole("button",{name:/Buscar lições|Find lessons/}).click();
  await page.locator(".quick-filter-details summary").click();
@@ -27,9 +32,43 @@ async function openLesson(page:Page, lesson:Lesson, mode="normal") {
  await expect(dialog(page)).toBeVisible();
  if(mode==="challenge") await dialog(page).getByRole("radio",{name:/Desafio|Challenge/}).check();
  else await expect(dialog(page).getByRole("radio",{name:"Normal",exact:false})).toBeChecked();
- await dialog(page).getByRole("button",{name:/^(Começar|Start)$/}).click();
+ await expect(dialog(page).locator("[data-lesson-opening]")).toHaveAttribute("data-lesson-opening", lesson.opening!.format);
+ await beforePractice?.();
+ await dialog(page).getByRole("button",{name:/^(Praticar|Practice)$/}).click();
  await expect(dialog(page).getByText("1/6",{exact:true})).toBeVisible();
 }
+
+test("Pinky teaches the quantifier rule before the challenge and explains the answer", async ({page}) => {
+ await page.route("**/api/rewards**",async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,json:{...await response.json(),mascot:"pinky"}});
+ });
+ await prepare(page);
+ const lesson=lessons.find(item=>item.id==="a2-escolhas-05")!;
+ await openLesson(page,lesson,"challenge",async()=>{
+  const area=dialog(page), opening=area.locator("[data-lesson-opening]");
+  await expect(opening).toContainText("many com substantivos contáveis no plural");
+  await expect(opening.getByText("Do we have many tickets? We don’t have much rice.")).toBeVisible();
+  await expect(area.getByLabel("Tempo restante")).toHaveCount(0);
+  await expect(area.getByRole("button",{name:"Verificar",exact:true})).toHaveCount(0);
+  await expect(opening.locator("audio")).toHaveAttribute("src", /lesson-opening-audio\?lesson=a2-escolhas-05/);
+  await expect(opening.locator("audio")).toHaveAttribute("src", /mascot=pinky/);
+  const play=opening.getByRole("button",{name:"Ouvir explicação"});
+  if(await play.isVisible()) await play.click();
+  await expect.poll(()=>opening.locator("audio").evaluate((media:HTMLAudioElement)=>media.currentTime)).toBeGreaterThan(0);
+  await expect(area.getByRole("button",{name:"Praticar",exact:true})).toBeInViewport();
+ });
+ const area=dialog(page);
+ await expect(area.locator("[data-lesson-opening], audio")).toHaveCount(0);
+ await expect(area.getByLabel("Tempo restante")).toBeVisible();
+ for(let index=0;index<2;index++){await answer(page,lesson,index);await advance(page);}
+ await area.getByRole("button",{name:/^[A-C] many of$/}).click({timeout:10000});
+ await area.getByRole("button",{name:"Verificar",exact:true}).click();
+ await expect(area.locator("[data-answer-feedback]")).toContainText(/Chairs é contável plural/);
+ await area.getByRole("button",{name:"Tentar novamente",exact:true}).click();
+ await answer(page,lesson,2);
+ await expect(area.locator("[data-answer-feedback]")).toContainText(/pede many/);
+});
 async function answer(page:Page, lesson:Lesson, index:number, keyboard=false, reviewIds?:string[]) {
  const steps=studyExercises(lesson,Boolean(reviewIds),reviewIds),step=steps[index];
  const area=dialog(page);
@@ -51,6 +90,37 @@ async function answer(page:Page, lesson:Lesson, index:number, keyboard=false, re
 }
 async function advance(page:Page,last=false){
  await dialog(page).getByRole("button",{name:last?/^(Concluir|Finish)$/:/^(Continuar|Continue)$/}).click();
+}
+
+for (const language of ["pt-BR", "en"]) {
+ test(`coffee dialogue grades the requested reply in ${language}`, async ({page}) => {
+  await prepare(page,language);
+  const lesson=lessons.find(l=>l.id==="a1-rotina-02")!;
+  await openLesson(page,lesson);
+  for(let index=0;index<4;index++){await answer(page,lesson,index);await advance(page);}
+  const area=dialog(page);
+  await expect(area.getByRole("heading")).toContainText(language==="en"
+   ? "Reply that you do not drink coffee."
+   : "Responda que você não bebe café.");
+  await expect(area.getByText("Jo: Do you drink coffee?")).toBeVisible();
+  const yes=area.getByRole("button",{name:/^[A-C] Yes, I do\.$/});
+  const no=area.getByRole("button",{name:/^[A-C] No, I do not\.$/});
+  const verify=area.getByRole("button",{name:/^(Verificar|Check)$/});
+  await yes.click();
+  await expect(yes.locator("svg")).toHaveCount(0);
+  await verify.click();
+  await expect(yes).toHaveAttribute("data-result","incorrect");
+  await expect(yes.locator(".lucide-check")).toHaveCount(0);
+  await expect(area.locator("[data-answer-feedback]")).toContainText(language==="en"
+   ? "says that you drink coffee"
+   : "afirma que você bebe café");
+  await area.getByRole("button",{name:/^(Tentar novamente|Try again)$/}).click();
+  await no.click();
+  await expect(no.locator("svg")).toHaveCount(0);
+  await verify.click();
+  await expect(no).toHaveAttribute("data-result","correct");
+  await expect(no.locator(".lucide-check")).toBeVisible();
+ });
 }
 
 test("normal session requires correction, keyboard ordering and exactly six server answers",async({page},info)=>{
@@ -137,11 +207,11 @@ test("challenge pauses in hints, feedback and network; timeout continues with va
  const lesson=lessons.find(l=>l.id==="a1-pessoas-03")!;
  await openLesson(page,lesson,"challenge");
  await page.clock.fastForward(15000);
- await dialog(page).getByText("Entender melhor",{exact:true}).click();
+ await dialog(page).getByText("Mais informações",{exact:true}).click();
  await page.clock.fastForward(60000);
  let checkpoint=await page.evaluate(userId=>Object.values(JSON.parse(localStorage.getItem("sparky-learning:"+userId)!).checkpoints)[0] as {challenge:{activeMs:number}},userId);
  expect(checkpoint.challenge.activeMs).toBeLessThan(20000);
- await dialog(page).getByText("Entender melhor",{exact:true}).click();
+ await dialog(page).getByText("Mais informações",{exact:true}).click();
  await page.evaluate(()=>{
   Object.defineProperty(document,"hidden",{configurable:true,value:true});
   document.dispatchEvent(new Event("visibilitychange"));
@@ -322,10 +392,10 @@ test("expired evidence restarts without granting a reward",async({page})=>{
  await dialog(page).getByRole("button",{name:new RegExp(lesson.exercises![0].answer!)}).click();
  await dialog(page).getByRole("button",{name:"Verificar",exact:true}).click();
  await expect(dialog(page).getByRole("alert")).toContainText("A sessão expirou.");
- await expect(dialog(page).getByRole("button",{name:"Começar",exact:true})).toBeVisible();
+ await expect(dialog(page).getByRole("button",{name:"Praticar",exact:true})).toBeVisible();
  const wallet=await page.request.get("/api/rewards").then(r=>r.json());
  expect(wallet.completed[lesson.id]).toBeUndefined();
- await dialog(page).getByRole("button",{name:"Começar",exact:true}).click();
+ await dialog(page).getByRole("button",{name:"Praticar",exact:true}).click();
  await expect(dialog(page).getByText("1/6",{exact:true})).toBeVisible();
 });
 
