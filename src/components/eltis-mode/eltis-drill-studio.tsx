@@ -61,6 +61,8 @@ import {
 } from "@/lib/eltis-coach-audio";
 import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
 import { EltisVocabGlossaryCard, renderInteractiveBlankPrompt } from "@/components/eltis-mode/eltis-vocab-helpers";
+import { EltisMicroRemediationCard } from "@/components/eltis-mode/eltis-micro-remediation-card";
+import { VerbPractice } from "@/components/verb-practice";
 
 export type DrillPreset =
   | { kind: "optimal"; levelMode?: EltisDrillLevelMode; count?: number; planBlockId?: string }
@@ -389,24 +391,28 @@ function titleForPreset(preset: DrillPreset, targetLevel: 4 | 5 = 5): string {
 }
 
 export function EltisDrillStudio({
+  userId,
   mascot,
   state,
   projected,
   initialPreset,
   onAnswerItem,
   onCompletePlanBlock,
+  onCompleteVerbSprint,
   onCurrentItemChange,
   onLiveContextChange,
   onAskProfessor,
   onGoToExam,
   onReturnToLesson,
 }: {
+  userId: string;
   mascot: MascotId;
   state: EltisCoachState;
   projected: ProjectedEltisProfile;
   initialPreset: DrillPreset | null;
   onAnswerItem: (item: EltisCoachItem, selected: string, elapsedSec: number) => void;
   onCompletePlanBlock?: (blockId: string) => void;
+  onCompleteVerbSprint?: () => void;
   onCurrentItemChange: (item: EltisCoachItem | null) => void;
   onLiveContextChange?: (ctx: EltisLiveDrillContextPayload | null) => void;
   onAskProfessor: (prompt: string, contextOverride?: EltisAskProfessorContextOverride) => void;
@@ -417,6 +423,7 @@ export function EltisDrillStudio({
   const targetLevel = state.baseline.targetLevel;
   const askPinkyLabel =
     mascot === "pinky" ? "Perguntar à Pinky" : `Perguntar ${persona.toArticle} ${persona.name}`;
+  const [verbMode, setVerbMode] = useState(false);
   const [activePreset, setActivePreset] = useState<DrillPreset | null>(initialPreset);
   const [levelMode, setLevelMode] = useState<EltisDrillLevelMode>(
     () => getPresetLevelMode(initialPreset) ?? "progressive",
@@ -629,6 +636,18 @@ export function EltisDrillStudio({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeItem, checked, eliminated, selected, index, optionSeed]);
 
+  if (verbMode) {
+    return (
+      <VerbPractice
+        userId={userId}
+        mascot={mascot}
+        mode="eltis"
+        onBack={() => setVerbMode(false)}
+        onCompleteSession={() => onCompleteVerbSprint?.()}
+      />
+    );
+  }
+
   if (!queue) {
     const activeModeMeta =
       DRILL_LEVEL_MODES.find((m) => m.id === levelMode) ?? DRILL_LEVEL_MODES[1];
@@ -766,6 +785,27 @@ export function EltisDrillStudio({
               onClick={() => startPreset({ kind: "mistakes" })}
             >
               {t("Revisar erros")}
+            </button>
+          </article>
+
+          <article className="eltis-track-card">
+            <div>
+              <span className="eltis-priority-chip">
+                <Zap size={13} aria-hidden="true" /> 85 {t("verbos")}
+              </span>
+              <h2>{t("Verbos & Estruturas (Digitação)")}</h2>
+              <p lang={getSupportLocale()}>
+                {supportT(
+                  "Lembre base, passado, particípio e voz passiva sem chute, com revisão espaçada salva na conta.",
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => setVerbMode(true)}
+            >
+              {t("Praticar verbos")} <ArrowRight size={16} aria-hidden="true" />
             </button>
           </article>
         </div>
@@ -1366,6 +1406,8 @@ export function EltisDrillStudio({
               {item.part === "vocabulary" && (item.wordGlossPt || item.confusingPairsPt) && (
                 <EltisVocabGlossaryCard item={item} selected={selected} compact />
               )}
+
+              {!isCorrect && <EltisMicroRemediationCard item={item} />}
 
               <details
                 key={`more-info-${item.id}`}

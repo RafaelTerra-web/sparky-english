@@ -1,6 +1,6 @@
 import 'server-only';
 import { notificationDatabase, notificationsEnabled, reminderContext, type NotificationRow } from './notification-store';
-import { reminderDestination, reminderPresentation, brasiliaHour, reminderHour, deliveryOutcome } from './notification-rules';
+import { reminderDestination, reminderPresentation, isWithinReminderWindow, deliveryOutcome } from './notification-rules';
 import { pushConfigured, sendStudyPush, validPushSubscription } from './push-server';
 import { notificationUrl, type NotificationKind } from './notifications-shared';
 import { studyDay } from './review-plan';
@@ -10,7 +10,7 @@ export async function runNotificationCron(request: Request, kind: NotificationKi
   if(!process.env.CRON_SECRET || request.headers.get('authorization')!==`Bearer ${process.env.CRON_SECRET}`) return new Response(null,{status:401,headers});
   if(!notificationsEnabled()) return Response.json({enabled:false},{headers});
   if(process.env.VERCEL_ENV && process.env.VERCEL_ENV!=='production') return Response.json({skipped:'preview'},{headers});
-  if(brasiliaHour(new Date())!==reminderHour[kind]) return Response.json({skipped:'outside-window'},{headers});
+  if(!isWithinReminderWindow(kind,new Date())) return Response.json({skipped:'outside-window'},{headers});
   const stats={created:0,sent:0,expired:0,failed:0,uncertain:0,skipped:0};
   try {
     const db=notificationDatabase();

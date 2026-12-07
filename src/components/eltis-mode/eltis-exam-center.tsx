@@ -52,6 +52,7 @@ import {
 } from "@/lib/eltis-coach-audio";
 import { EltisVocabGlossaryCard, renderInteractiveBlankPrompt } from "@/components/eltis-mode/eltis-vocab-helpers";
 import { EltisVisualSceneCard } from "@/components/eltis-mode/eltis-visual-scene";
+import { EltisMicroRemediationCard } from "@/components/eltis-mode/eltis-micro-remediation-card";
 import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
 
 const fallbackItemById = new Map(eltisCoachBank.map((item) => [item.id, item]));
@@ -920,6 +921,8 @@ export function EltisExamCenter({
                             );
                           })()}
                         </section>
+
+                        {!ans.correct && <EltisMicroRemediationCard item={item} />}
 
                         {onAskProfessor && (
                         <div className="eltis-more-info-ask">

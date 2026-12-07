@@ -20,6 +20,14 @@ import { lessonById } from "@/lib/course-guide";
 import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import { MascotFigure } from "@/components/mascot-studio";
 import { ThemeQuickToggle } from "@/components/theme-preference";
+import NativeRefresh from "@/components/native-refresh";
+import { ConnectionNotice } from "@/components/connection-fallback";
+import { InstallAppPrompt } from "@/components/install-app-prompt";
+import {
+  NotificationBell,
+  NotificationPanel,
+  type useNotificationCenter,
+} from "@/components/notification-center";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
 import {
   computeProjectedProfile,
@@ -96,6 +104,14 @@ export function EltisModeShell({
   onCompletePlanBlock,
   externalAskProfessor,
   onConsumeExternalAsk,
+  notifications,
+  notificationLocale = "pt",
+  notificationRequest,
+  onConsumeNotificationRequest,
+  onSelectMascot,
+  onOpenWardrobe,
+  onRefreshApp,
+  onCreditEltisMilestone,
   onLogout,
   signingOut = false,
 }: {
@@ -128,6 +144,14 @@ export function EltisModeShell({
     override?: EltisAskProfessorOverride;
   } | null;
   onConsumeExternalAsk?: () => void;
+  notifications?: ReturnType<typeof useNotificationCenter>;
+  notificationLocale?: "pt" | "en";
+  notificationRequest?: "mistakes" | "exam" | "dashboard" | null;
+  onConsumeNotificationRequest?: () => void;
+  onSelectMascot?: (mascot: MascotId) => void;
+  onOpenWardrobe?: () => void;
+  onRefreshApp?: () => Promise<void>;
+  onCreditEltisMilestone?: (milestone: "drill-block" | "mistake-cleared" | "exam-complete" | "verb-sprint") => void;
   onLogout: () => void;
   signingOut?: boolean;
 }) {
@@ -154,6 +178,23 @@ export function EltisModeShell({
   const handledExternalSeqRef = useRef(0);
 
   const completedTopicIds = state.completedTopics ?? [];
+
+  useEffect(() => {
+    if (!notificationRequest) return;
+    const timer = window.setTimeout(() => {
+      onConsumeNotificationRequest?.();
+      if (notificationRequest === "mistakes") {
+        setDrillPreset({ kind: "mistakes" });
+        setDrillSessionSeq((s) => s + 1);
+        setTab("drills");
+      } else if (notificationRequest === "exam") {
+        setTab("exam");
+      } else {
+        setTab("dashboard");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [notificationRequest, onConsumeNotificationRequest]);
   const targetLevel = state.baseline.targetLevel;
   const targetScore = state.baseline.targetScore;
 
@@ -682,6 +723,8 @@ export function EltisModeShell({
 
             <ThemeQuickToggle userId={userId} />
 
+            {notifications && <NotificationBell center={notifications} />}
+
             <button
               type="button"
               className="account-chip profile-gear"
@@ -692,6 +735,9 @@ export function EltisModeShell({
             </button>
           </header>
 
+          <ConnectionNotice />
+          {tab === "dashboard" && <InstallAppPrompt />}
+
           {!state.onboardingCompleted ? (
             <EltisOnboarding
               userName={userName}
@@ -699,6 +745,7 @@ export function EltisModeShell({
               equipped={equipped}
               state={state}
               projected={projected}
+              onUpdateBaseline={onUpdateBaseline}
               onFinish={(action, dailyGoal) => {
                 onCompleteOnboarding(dailyGoal);
                 if (action === "start-drill") {
@@ -754,12 +801,23 @@ export function EltisModeShell({
               {tab === "drills" && (
                 <EltisDrillStudio
                   key={drillSessionSeq}
+                  userId={userId}
                   mascot={mascot}
                   state={state}
                   projected={projected}
                   initialPreset={drillPreset}
-                  onAnswerItem={onAnswerDrill}
-                  onCompletePlanBlock={onCompletePlanBlock}
+                  onAnswerItem={(item, selected, elapsedSec) => {
+                    const wasMistake = state.mistakeQueue.includes(item.id);
+                    onAnswerDrill(item, selected, elapsedSec);
+                    if (wasMistake && selected === item.answer) {
+                      onCreditEltisMilestone?.("mistake-cleared");
+                    }
+                  }}
+                  onCompletePlanBlock={(blockId) => {
+                    onCompletePlanBlock?.(blockId);
+                    onCreditEltisMilestone?.("drill-block");
+                  }}
+                  onCompleteVerbSprint={() => onCreditEltisMilestone?.("verb-sprint")}
                   onCurrentItemChange={setCurrentItem}
                   onLiveContextChange={setLiveDrillContext}
                   onAskProfessor={askProfessor}
@@ -781,7 +839,10 @@ export function EltisModeShell({
                   autoStartMode={autoStartExamMode}
                   onClearAutoStart={() => setAutoStartExamMode(null)}
                   onSaveActiveExam={onSaveActiveExam}
-                  onCompleteExam={onCompleteExam}
+                  onCompleteExam={(record) => {
+                    onCompleteExam(record);
+                    onCreditEltisMilestone?.("exam-complete");
+                  }}
                   onExamActiveChange={setExamActive}
                   onTrainAxis={(axis) => launchDrill({ kind: "axis", axis })}
                   onAskProfessor={askProfessor}
@@ -806,6 +867,9 @@ export function EltisModeShell({
                   state={state}
                   storage={storage}
                   voice={voice}
+                  notifications={notifications}
+                  onSelectMascot={onSelectMascot}
+                  onOpenWardrobe={onOpenWardrobe}
                   onUpdateProfessorPrefs={onUpdateProfessorPrefs}
                   onUpdateBaseline={onUpdateBaseline}
                   onUpdateDailyGoal={onUpdateDailyGoal}
@@ -818,6 +882,9 @@ export function EltisModeShell({
           )}
         </main>
       </div>
+
+      {onRefreshApp && <NativeRefresh onRefresh={onRefreshApp} />}
+      {notifications && <NotificationPanel center={notifications} locale={notificationLocale} />}
 
       <button
         ref={professorLauncherRef}

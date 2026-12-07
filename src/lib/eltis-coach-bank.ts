@@ -1690,6 +1690,10 @@ export const ELTIS_CURATED_SPARKY_LESSONS: EltisCuratedLessonLink[] = [
   { lessonId: "c1-sintese-02", axis: "inferential", focusPt: "Hedging (appears to / likely): calibrar certeza sem exagerar" },
   { lessonId: "c1-interacao-03", axis: "inferential", focusPt: "Pragmática: entender pedidos e intenções implícitas" },
   { lessonId: "c2-nuance-03", axis: "inferential", focusPt: "Pressupostos e sentido implícito na escolha de palavras" },
+  { lessonId: "a2-escolhas-05", axis: "vocabulary", focusPt: "Quantificadores e precisão lexical em contexto" },
+  { lessonId: "b2-argumentacao-03", axis: "vocabulary", focusPt: "Vocabulário de argumentação e falsos cognatos" },
+  { lessonId: "a1-casa-04", axis: "listening", focusPt: "Instruções diretas, sequência e imperativos" },
+  { lessonId: "b1-leitura-03", axis: "literal", focusPt: "Localização de detalhes literais e datas em avisos" },
 ];
 
 export type EltisStrategyPlaybook = {

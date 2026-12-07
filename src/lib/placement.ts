@@ -1,5 +1,6 @@
 import { placementBank, type PlacementSkill } from "./placement-bank.ts";
 import { onboardingLevels } from "./onboarding-shared.ts";
+import { estimateBayesianTheta, selectNextAdaptiveItem } from "./adaptive-cat.ts";
 export type PlacementState = {
   answers: { id: string; answer: number }[];
   currentId: string | null;
@@ -14,21 +15,23 @@ const minimum: Record<PlacementSkill, number> = {
 };
 export function estimate(state: PlacementState) {
   // Discrete Bayesian Rasch-style estimate. Editorial difficulty is not psychometric calibration.
-  const grid = Array.from({ length: 121 }, (_, i) => -0.5 + i * 0.05);
-  const logs = grid.map((theta) =>
-    state.answers.reduce(
-      (sum, a) => {
-        const item = placementBank.find((i) => i.id === a.id)!;
-        const difficulty = onboardingLevels.indexOf(item.level);
-        const p = 0.25 + 0.75 / (1 + Math.exp(-(theta - difficulty) * 1.7));
-        return sum + Math.log(a.answer === item.answer ? p : 1 - p);
-      },
-      -((theta - 2.5) ** 2) / 18,
-    ),
+  const posterior = estimateBayesianTheta(
+    state.answers.map((a) => {
+      const item = placementBank.find((i) => i.id === a.id)!;
+      return {
+        difficulty: onboardingLevels.indexOf(item.level),
+        correct: a.answer === item.answer,
+      };
+    }),
+    {
+      grid: Array.from({ length: 121 }, (_, i) => -0.5 + i * 0.05),
+      priorMean: 2.5,
+      priorVariance: 9,
+      discrimination: 1.7,
+      guessing: 0.25,
+    },
   );
-  const max = Math.max(...logs),
-    weights = logs.map((v) => Math.exp(v - max)),
-    total = weights.reduce((a, b) => a + b, 0);
+  const { grid, weights, totalWeight: total } = posterior;
   const masses = onboardingLevels.map(
     (_, level) =>
       weights.reduce(
@@ -83,19 +86,15 @@ export function nextItem(state: PlacementState) {
   const target = state.answers.length
     ? onboardingLevels.indexOf(result.level)
     : 2.5;
+  const answeredIds = new Set(state.answers.map((a) => a.id));
   return (
-    placementBank
-      .filter((i) => !state.answers.some((a) => a.id === i.id))
-      .sort((a, b) => {
-        const priority = (s: PlacementSkill) => (missing.includes(s) ? -10 : 0);
-        return (
-          priority(a.skill) -
-            priority(b.skill) +
-            Math.abs(onboardingLevels.indexOf(a.level) - target) -
-            Math.abs(onboardingLevels.indexOf(b.level) - target) ||
-          a.id.localeCompare(b.id)
-        );
-      })[0]?.id ?? null
+    selectNextAdaptiveItem(
+      placementBank,
+      answeredIds,
+      (item) => onboardingLevels.indexOf(item.level),
+      target,
+      (item) => (missing.includes(item.skill) ? -10 : 0),
+    )?.id ?? null
   );
 }
 export function startPlacement(): PlacementState {

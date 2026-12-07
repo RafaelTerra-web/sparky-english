@@ -63,6 +63,15 @@ import {
 import { ELTIS_CANONICAL_MICRO_SKILL_IDS } from "../src/lib/eltis-taxonomy.ts";
 import { buildDailyStudyPlan } from "../src/lib/eltis-study-plan.ts";
 import {
+  answerEltisDiagnostic,
+  estimateEltisDiagnosticBaseline,
+  startEltisDiagnostic,
+} from "../src/lib/adaptive-cat.ts";
+import { eltisVerbBank, eltisVerbCards, mergeVerbReviews, blankVerbReview } from "../src/lib/verb-practice.ts";
+import { getRemediationCardForItem } from "../src/lib/eltis-remediation.ts";
+import { emptyRewardState, recordEltisMilestone } from "../src/lib/rewards.ts";
+import { createEltisOfflinePack } from "../src/lib/offline-pack.ts";
+import {
   extractHighlightedTakeaways,
   sanitizePedagogicalHighlights,
   tokenizeEnglishSignals,
@@ -979,4 +988,53 @@ test("Fase 2 psychometrics: canonical micro-skills, 1x directions / 2x math, 3x5
   assert.ok(listeningBlock && grammarBlock);
   assert.ok(listeningBlock.minutes > grammarBlock.minutes, `Expected listening (${listeningBlock.minutes}m) > grammar (${grammarBlock.minutes}m)`);
   assert.match(plan.focusSummaryPt, /Reta final/);
+});
+
+test("Fase 3 integration: adaptive diagnostic, 85-verb bank, 60s remediation, real-effort streak, and ELTiS offline pack", () => {
+  // 1. Adaptive CAT diagnostic (16-18q, zero exam-pool leakage, covers 6 axes)
+  let diag = startEltisDiagnostic(eltisCoachBank);
+  const byId = new Map(eltisCoachBank.map((i) => [i.id, i]));
+  while (!diag.complete && diag.currentItemId) {
+    const item = byId.get(diag.currentItemId);
+    assert.ok(item);
+    assert.notEqual(item.pool, "exam", `Diagnostic leaked exam item ${item.id}`);
+    diag = answerEltisDiagnostic(diag, eltisCoachBank, item.id, item.answer);
+  }
+  assert.ok(diag.complete);
+  assert.ok(diag.answers.length >= 16 && diag.answers.length <= 18);
+  const calibrated = estimateEltisDiagnosticBaseline(diag, blankEltisCoachState().baseline);
+  assert.equal(calibrated.hasOfficialReport, false);
+  assert.ok(calibrated.overall >= 650 && calibrated.overall <= 800);
+
+  // 2. Expanded 85-verb bank & merge
+  assert.ok(eltisVerbBank.length >= 80, `Expected >=80 verbs, got ${eltisVerbBank.length}`);
+  assert.ok(eltisVerbCards.length >= 240);
+  const r1 = blankVerbReview();
+  r1.items["be:past"] = { attempts: 1, independentSuccesses: 1, stage: 1, dueAt: 1000, lastAttemptAt: 500, lastCorrect: true, lastAssisted: false };
+  const r2 = blankVerbReview();
+  r2.items["go:past"] = { attempts: 2, independentSuccesses: 1, stage: 1, dueAt: 2000, lastAttemptAt: 900, lastCorrect: true, lastAssisted: false };
+  const mergedVerb = mergeVerbReviews(r1, r2);
+  assert.ok(mergedVerb.items["be:past"] && mergedVerb.items["go:past"]);
+
+  // 3. 60s remediation cards
+  const grammarItem = eltisCoachBank.find((i) => i.part === "grammar");
+  assert.ok(grammarItem);
+  const card = getRemediationCardForItem(grammarItem);
+  assert.ok(card.ruleSummaryPt.length > 20 && Boolean(card.conversationTip));
+
+  // 4. Real-effort streak & passive check-in removed from sparky-app.tsx
+  const rewardRes = recordEltisMilestone(emptyRewardState(), "drill-block", new Date("2026-12-07T15:00:00Z"));
+  assert.equal(rewardRes.streakAdvanced, true);
+  assert.equal(rewardRes.state.streakCount, 1);
+  assert.equal(rewardRes.earned, 15);
+  const sparkyAppSrc = readFileSync(join(process.cwd(), "src", "components", "sparky-app.tsx"), "utf8");
+  assert.doesNotMatch(sparkyAppSrc, /action:\s*["']check-in["']/);
+
+  // 5. ELTiS offline pack (30+ Reading/Grammar/Vocab items, 0 exam-pool)
+  const offline = createEltisOfflinePack();
+  assert.ok(offline.items.length >= 30);
+  assert.ok(offline.strategies.length >= 4);
+  for (const item of offline.items) {
+    assert.notEqual(item.pool, "exam");
+  }
 });

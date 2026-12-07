@@ -420,7 +420,51 @@ export function completeStudy(
       reason = "module";
     }
   }
-  return { state, earned, reason };
+  let streakAdvanced = false;
+  let streakMilestone = false;
+  if (reason !== "repeat") {
+    const streak = checkIn(state, now);
+    state.streakCount = streak.state.streakCount;
+    state.streakDay = streak.state.streakDay;
+    state.longestStreak = streak.state.longestStreak;
+    state.coins = Math.min(100000, state.coins + streak.earned);
+    earned += streak.earned;
+    streakAdvanced = streak.advanced;
+    streakMilestone = streak.milestone;
+  }
+  return { state, earned, reason, streakAdvanced, streakMilestone };
+}
+
+export type EltisMilestoneKind =
+  | "drill-block"
+  | "mistake-cleared"
+  | "exam-complete"
+  | "verb-sprint";
+
+const ELTIS_MILESTONE_COINS: Record<EltisMilestoneKind, number> = {
+  "drill-block": 15,
+  "verb-sprint": 15,
+  "mistake-cleared": 10,
+  "exam-complete": 40,
+};
+
+export function recordEltisMilestone(
+  current: RewardState,
+  milestone: EltisMilestoneKind,
+  now = new Date(),
+) {
+  const streak = checkIn(current, now);
+  const state = streak.state;
+  const baseCoins = ELTIS_MILESTONE_COINS[milestone];
+  const earned = baseCoins + streak.earned;
+  state.coins = Math.min(100000, state.coins + baseCoins);
+  return {
+    state,
+    earned,
+    reason: milestone,
+    streakAdvanced: streak.advanced,
+    streakMilestone: streak.milestone,
+  };
 }
 
 export function buyCosmetic(current: RewardState, itemId: string) {

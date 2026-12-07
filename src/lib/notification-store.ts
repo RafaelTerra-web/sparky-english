@@ -99,19 +99,39 @@ export async function recordPresence(account: string, active: boolean) {
 }
 export async function reminderContext(account: string) {
   const db=notificationDatabase();
-  const [pref,progress,session,time]=await Promise.all([
+  const [pref,progress,session,time,eltisRow,examRow]=await Promise.all([
     db.from('sparky_notification_preferences').select('*').eq('account_key',account).single(),
     db.from('sparky_account_progress').select('state,revision').eq('account_key',account).maybeSingle(),
     db.from('sparky_study_activity').select('lesson_id,last_activity_at,completed_at,review').eq('account_key',account).eq('review',false).order('last_activity_at',{ascending:false}).limit(1),
     dailyStudyTime(account),
+    db.from('sparky_eltis_progress').select('state').eq('account_key',account).maybeSingle(),
+    db.from('sparky_eltis_exam_sessions').select('id').eq('account_key',account).eq('status','active').limit(1),
   ]);
   if(pref.error || progress.error || session.error) throw Error('notifications-unavailable');
   // Unrecognized or incomplete persisted progress suspends review reminders.
   const raw=progress.data?.state;
   const complete=raw && [1,3,4,5,6,7].includes(raw.version) && typeof raw.completedBits==='string' && Array.isArray(raw.dueDays);
   const state=complete ? normalizeRewardState(raw) : null;
+  let eltis: ReminderContext['eltis'];
+  if(!eltisRow.error && eltisRow.data?.state && typeof eltisRow.data.state==='object'){
+    const es=eltisRow.data.state as { mistakeQueue?: unknown[]; dailyAnswered?: number; dailyGoalQuestions?: number; dailyDate?: string; baseline?: { nextExamDate?: string } };
+    const todayIso=new Date().toISOString().slice(0,10);
+    const nextExamDate=es.baseline?.nextExamDate;
+    let daysUntilExam: number | null=null;
+    if(nextExamDate && /^\d{4}-\d{2}-\d{2}$/.test(nextExamDate)){
+      const target=Date.parse(`${nextExamDate}T12:00:00Z`);
+      if(Number.isFinite(target)) daysUntilExam=Math.max(0,Math.round((target-Date.now())/86400000));
+    }
+    eltis={
+      mistakesDue: Array.isArray(es.mistakeQueue) ? es.mistakeQueue.length : 0,
+      activeExamId: !examRow.error && examRow.data?.[0]?.id ? String(examRow.data[0].id) : null,
+      dailyAnswered: es.dailyDate===todayIso && typeof es.dailyAnswered==='number' ? es.dailyAnswered : 0,
+      dailyGoalQuestions: typeof es.dailyGoalQuestions==='number' ? es.dailyGoalQuestions : 15,
+      daysUntilExam,
+    };
+  }
   const context: ReminderContext={preferences:pref.data,progress:state ? publicRewardState(state) : null,
-    session:session.data[0] ?? null,dailyActiveMs:time};
+    session:session.data[0] ?? null,dailyActiveMs:time, ...(eltis ? { eltis } : {})};
   return {context,revision:progress.data?.revision ?? null,preferences:publicPreferences(pref.data)};
 }
 export async function pruneNotifications(now = new Date()) {

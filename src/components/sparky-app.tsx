@@ -1,4 +1,9 @@
 "use client";
+import {
+  clearOfflineEltisQueue,
+  enqueueOfflineEltisAnswer,
+  readOfflineEltisQueue,
+} from "@/lib/eltis-offline-queue";
 import { savePersonalRecord, type PracticeResult } from "@/lib/quick-practice";
 import { getInterfaceLocale, getSupportLocale, t, supportT, localizeAttribute } from "@/lib/interface-language";
 import { useInterfaceLanguage } from "@/lib/interface-language";
@@ -89,7 +94,7 @@ import {
   MascotStudio,
   type RewardAction,
 } from "./mascot-studio";
-import type { PublicRewardState } from "@/lib/rewards-shared";
+import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import type { LearnerProfile } from "@/lib/onboarding-shared";
 const Onboarding = dynamic(() => import('./onboarding'), { loading: () => <SectionLoading /> });
 const EltisExamCenter = dynamic(
@@ -239,8 +244,49 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
   const [rewardAvailable, setRewardAvailable] = useState(true);
   const [workspace, setWorkspace] = useState(blankWorkspace);
   const [notificationDestination, setNotificationDestination] = useState<NotificationDestination | null>(null);
-  const notifications = useNotificationCenter(user?.id, !loading && !needsOnboarding, interfaceLanguage === 'en' ? 'en' : 'pt', setNotificationDestination);
+  const [eltisNotificationReq, setEltisNotificationReq] = useState<"mistakes" | "exam" | "dashboard" | null>(null);
+  const notifications = useNotificationCenter(user?.id, !loading && !needsOnboarding, interfaceLanguage === 'en' ? 'en' : 'pt', (dest) => {
+    if (dest.view === "eltis-mistakes") {
+      setEltisNotificationReq("mistakes");
+      setAppMode("eltis");
+      return;
+    }
+    if (dest.view === "eltis-exam-resume") {
+      setEltisNotificationReq("exam");
+      setAppMode("eltis");
+      return;
+    }
+    if (dest.view === "eltis-daily-plan") {
+      setEltisNotificationReq("dashboard");
+      setAppMode("eltis");
+      return;
+    }
+    setNotificationDestination(dest);
+  });
   const historyReady = useRef(false);
+  useEffect(() => {
+    if (!user || !eltisFocusEligible) return;
+    const flushOffline = () => {
+      const queued = readOfflineEltisQueue(user.id);
+      if (queued.length === 0) return;
+      const byId = new Map(eltisCoachBank.map((i) => [i.id, i]));
+      setEltisCoachState((current) => {
+        let next = current;
+        for (const entry of queued) {
+          const item = byId.get(entry.itemId);
+          if (item) {
+            next = recordDrillAnswer(next, item, entry.selected, entry.elapsedSec, new Date(entry.answeredAt));
+          }
+        }
+        saveEltisCoachState(user.id, next);
+        return next;
+      });
+      clearOfflineEltisQueue(user.id);
+    };
+    window.addEventListener("online", flushOffline);
+    if (navigator.onLine) flushOffline();
+    return () => window.removeEventListener("online", flushOffline);
+  }, [eltisFocusEligible, user]);
   useEffect(() => {
     if (loading || !user || needsOnboarding) { historyReady.current = false; return; }
     const restore = (entry: AppHistoryEntry) => {
@@ -384,22 +430,7 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           try {
             const response = await fetch("/api/rewards", { cache: "no-store", signal: controller.signal });
             if (!response.ok) throw new Error("rewards");
-            let rewards = (await response.json()) as PublicRewardState;
-            const checkInResponse = await fetch("/api/rewards", {
-              method: "POST",
-              signal: controller.signal,
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ action: "check-in" }),
-            });
-            if (checkInResponse.ok) {
-              const checked = await checkInResponse.json() as PublicRewardState & { streakAdvanced?: boolean; streakMilestone?: boolean; earned?: number };
-              rewards = checked;
-              if (checked.streakAdvanced && checked.streak)
-                setStreakCelebration({ count: checked.streak.count, milestone: Boolean(checked.streakMilestone), earned: checked.earned ?? 0 });
-            } else if (checkInResponse.status === 409) {
-              const latestResponse = await fetch("/api/rewards", { cache: "no-store", signal: controller.signal });
-              if (latestResponse.ok) rewards = await latestResponse.json() as PublicRewardState;
-            }
+            const rewards = (await response.json()) as PublicRewardState;
             setReward(rewards);
             rememberOpeningMascot(rewards.mascot);
             setProgress({
@@ -746,6 +777,48 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
       return next;
     });
   };
+  async function creditEltisMilestone(
+    milestone: "drill-block" | "mistake-cleared" | "exam-complete" | "verb-sprint",
+  ) {
+    try {
+      const res = await fetch("/api/rewards", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "eltis-milestone", milestone }),
+      });
+      if (!res.ok) return;
+      const updated = (await res.json()) as PublicRewardState & {
+        streakAdvanced?: boolean;
+        streakMilestone?: boolean;
+        earned?: number;
+      };
+      setReward(updated);
+      if (updated.streakAdvanced && updated.streak) {
+        setStreakCelebration({
+          count: updated.streak.count,
+          milestone: Boolean(updated.streakMilestone),
+          earned: updated.earned ?? 0,
+        });
+      }
+    } catch {
+      /* Offline or transient network error */
+    }
+  }
+  async function selectMascotForUser(mascot: MascotId) {
+    try {
+      const res = await fetch("/api/rewards", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "select-mascot", mascot }),
+      });
+      if (!res.ok) return;
+      const updated = (await res.json()) as PublicRewardState;
+      setReward(updated);
+      rememberOpeningMascot(updated.mascot);
+    } catch {
+      /* ignore */
+    }
+  }
   const chooseAppMode = (mode: "launcher" | "traditional" | "eltis") => {
     setNotice("");
     setActive(null);
@@ -813,9 +886,12 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
               professorPrefs: { ...current.professorPrefs, ...patch },
             }))
           }
-          onAnswerDrill={(item: EltisCoachItem, answer: string, elapsedSec: number) =>
-            updateEltisState((current) => recordDrillAnswer(current, item, answer, elapsedSec))
-          }
+          onAnswerDrill={(item: EltisCoachItem, answer: string, elapsedSec: number) => {
+            if (typeof navigator !== "undefined" && !navigator.onLine && user) {
+              enqueueOfflineEltisAnswer(user.id, item, answer, elapsedSec);
+            }
+            updateEltisState((current) => recordDrillAnswer(current, item, answer, elapsedSec));
+          }}
           onSaveActiveExam={(activeExam: EltisActiveExam | null) =>
             updateEltisState((current) => ({ ...current, activeExam }))
           }
@@ -861,6 +937,17 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           }
           externalAskProfessor={lessonPinkyRequest}
           onConsumeExternalAsk={() => setLessonPinkyRequest(null)}
+          notifications={notifications}
+          notificationLocale={interfaceLanguage === "en" ? "en" : "pt"}
+          notificationRequest={eltisNotificationReq}
+          onConsumeNotificationRequest={() => setEltisNotificationReq(null)}
+          onSelectMascot={(m) => void selectMascotForUser(m)}
+          onOpenWardrobe={() => {
+            setView("shop");
+            chooseAppMode("traditional");
+          }}
+          onRefreshApp={refreshAppData}
+          onCreditEltisMilestone={(m) => void creditEltisMilestone(m)}
           onLogout={logout}
           signingOut={signingOut}
         />
@@ -921,6 +1008,15 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           if (destination.view === 'lesson') {
             const lesson = lessons.find(item => item.id === destination.lessonId);
             if (lesson) open(lesson); else navigate('today');
+          } else if (destination.view === 'eltis-mistakes') {
+            setEltisNotificationReq('mistakes');
+            setAppMode('eltis');
+          } else if (destination.view === 'eltis-exam-resume') {
+            setEltisNotificationReq('exam');
+            setAppMode('eltis');
+          } else if (destination.view === 'eltis-daily-plan') {
+            setEltisNotificationReq('dashboard');
+            setAppMode('eltis');
           } else navigate(destination.view);
         }}/>}
       {completionMoment && <LessonCompletionCelebration moment={completionMoment} userId={user.id} textOnly={learnerProfile?.namePronunciationStatus === "text-only"} onClose={() => setCompletionMoment(null)} onNext={() => { setCompletionMoment(null); const following = nextInTrail(progress.level, progress.completed); if (following) open(following); else navigate("course"); }} />}
