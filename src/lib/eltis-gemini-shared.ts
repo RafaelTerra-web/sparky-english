@@ -904,17 +904,21 @@ export function cleanGeminiTtsPcm(pcmBuffer: Buffer, sampleRate = 24000): Buffer
   }
 
   let cutSample = totalSamples;
-  for (let i = windows.length - 1; i >= 3; i--) {
+  for (let i = windows.length - 1; i >= 12; i--) {
     const tFromEnd = (totalSamples - windows[i].s) / sampleRate;
     if (tFromEnd <= 0.5 && windows[i].rms > 0.05) {
       let j = i - 1;
       while (j >= 0 && windows[j].rms > 0.018) j--;
       const gapEnd = j;
       while (j >= 0 && windows[j].rms <= 0.018) j--;
-      if (gapEnd - j >= 2) {
+      const burstWindows = i - gapEnd;
+      const silenceWindows = gapEnd - j;
+      // Only trim an isolated trailing click/burst (<= 140ms) preceded by >= 220ms of real silence,
+      // never a normal voiceless consonant closure inside final speech.
+      if (silenceWindows >= 11 && burstWindows <= 7) {
         cutSample = Math.min(
           totalSamples,
-          windows[j + 1].s + Math.floor(0.06 * sampleRate),
+          windows[j + 1].s + Math.floor(0.1 * sampleRate),
         );
         break;
       }
@@ -927,7 +931,7 @@ export function cleanGeminiTtsPcm(pcmBuffer: Buffer, sampleRate = 24000): Buffer
   for (let i = 0; i < fadeIn; i++) {
     out.writeInt16LE(Math.round(out.readInt16LE(i * 2) * (i / fadeIn)), i * 2);
   }
-  const fadeOut = Math.min(nSamples, Math.floor(0.03 * sampleRate));
+  const fadeOut = Math.min(nSamples, Math.floor(0.015 * sampleRate));
   for (let i = 0; i < fadeOut; i++) {
     const idx = nSamples - fadeOut + i;
     const g = 0.5 * (1 + Math.cos((Math.PI * i) / fadeOut));

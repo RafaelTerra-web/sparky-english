@@ -16,6 +16,7 @@ import type {
   EltisStartupPref,
 } from "./eltis-coach-types.ts";
 import { getCanonicalMicroSkillMeta } from "./eltis-taxonomy.ts";
+import { ELTIS_PENDING_REGEN_AUDIO_IDS } from "./eltis-voice-policy.ts";
 
 export const ELTIS_AXES: EltisDiagnosticAxis[] = [
   "grammar",
@@ -1328,8 +1329,13 @@ function pickStratifiedGroups(
   const groups = Array.from(groupMap.values()).map((items) => {
     const recentHits = items.filter((i) => recentSet.has(i.id)).length / items.length;
     const seenHits = items.filter((i) => seenSet.has(i.id)).length / items.length;
+    const pendingRegenPenalty = items.some(
+      (i) => i.audioId && ELTIS_PENDING_REGEN_AUDIO_IDS.has(i.audioId),
+    )
+      ? 1.5
+      : 0;
     // Lower exposureScore = preferred first; add small seeded jitter for variety
-    const exposureScore = recentHits * 2 + seenHits;
+    const exposureScore = recentHits * 2 + seenHits + pendingRegenPenalty;
     return {
       items,
       exposureScore,

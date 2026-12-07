@@ -85,17 +85,58 @@ export function playEltisStimulus(
 
   const audio = new Audio(url);
   audio.preload = "auto";
-  audio.preservesPitch = true;
-  audio.playbackRate = Math.max(
+  const effectiveRate = Math.max(
     0.65,
     Math.min(1.25, Number((rate * getEltisStimulusRate(item.audioId)).toFixed(3))),
   );
+  if (effectiveRate !== 1) {
+    audio.preservesPitch = true;
+    audio.playbackRate = effectiveRate;
+  }
   let startedNotified = false;
   let stopped = false;
+  let stallTimer: ReturnType<typeof setTimeout> | null = null;
+  const STALL_TIMEOUT_MS = 8000;
+
+  const clearStallTimer = () => {
+    if (stallTimer !== null) {
+      clearTimeout(stallTimer);
+      stallTimer = null;
+    }
+  };
+
+  const armStallTimer = () => {
+    if (stopped || audio.paused || audio.ended || stallTimer !== null) return;
+    stallTimer = setTimeout(() => {
+      stallTimer = null;
+      if (stopped || audio.paused || audio.ended) return;
+      stopped = true;
+      audio.onended = null;
+      audio.onpause = null;
+      audio.onerror = null;
+      audio.onstalled = null;
+      audio.onwaiting = null;
+      audio.onplaying = null;
+      audio.ontimeupdate = null;
+      audio.pause();
+      releaseAudioPlayback(audio);
+      onStatus("unavailable");
+      onError?.(
+        "A reprodução do áudio travou na conexão. Tente novamente — você pode retomar sem perder esta questão.",
+        { technicalFailure: true },
+      );
+    }, STALL_TIMEOUT_MS);
+  };
 
   claimAudioPlayback(audio);
 
+  audio.onplaying = () => clearStallTimer();
+  audio.ontimeupdate = () => clearStallTimer();
+  audio.onstalled = () => armStallTimer();
+  audio.onwaiting = () => armStallTimer();
+
   audio.onended = () => {
+    clearStallTimer();
     releaseAudioPlayback(audio);
     if (!stopped) {
       onStatus("idle");
@@ -103,11 +144,13 @@ export function playEltisStimulus(
     }
   };
   audio.onpause = () => {
+    clearStallTimer();
     if (!stopped && !audio.ended && audio.currentTime > 0) {
       onStatus("paused");
     }
   };
   audio.onerror = () => {
+    clearStallTimer();
     releaseAudioPlayback(audio);
     if (!stopped) {
       onStatus("unavailable");
@@ -122,6 +165,7 @@ export function playEltisStimulus(
     .play()
     .then(() => {
       if (stopped) {
+        clearStallTimer();
         audio.pause();
         releaseAudioPlayback(audio);
         return;
@@ -133,6 +177,7 @@ export function playEltisStimulus(
       onStatus("playing");
     })
     .catch((err) => {
+      clearStallTimer();
       releaseAudioPlayback(audio);
       if (stopped) return;
       const errName = (err as { name?: string })?.name;
@@ -153,25 +198,33 @@ export function playEltisStimulus(
   return {
     stop: () => {
       stopped = true;
+      clearStallTimer();
       audio.onended = null;
       audio.onpause = null;
       audio.onerror = null;
+      audio.onstalled = null;
+      audio.onwaiting = null;
+      audio.onplaying = null;
+      audio.ontimeupdate = null;
       audio.pause();
       audio.currentTime = 0;
       releaseAudioPlayback(audio);
       onStatus("idle");
     },
     pause: () => {
+      clearStallTimer();
       audio.pause();
       releaseAudioPlayback(audio);
       onStatus("paused");
     },
     resume: () => {
+      clearStallTimer();
       claimAudioPlayback(audio);
       void audio
         .play()
         .then(() => onStatus("playing"))
         .catch(() => {
+          clearStallTimer();
           releaseAudioPlayback(audio);
           onStatus("unavailable");
           onError?.("Não foi possível retomar o áudio. Tente novamente.", { technicalFailure: true });
@@ -291,8 +344,7 @@ export function speakQuestionReadAloud(
         return;
       }
       audio = new Audio(url);
-      audio.preservesPitch = true;
-      audio.playbackRate = 0.94;
+      audio.playbackRate = 1;
       audio.onended = () => stop();
       audio.onerror = () => stop();
       await audio.play();
@@ -355,8 +407,7 @@ export function speakStudyExampleNeural(
         return;
       }
       audio = new Audio(url);
-      audio.preservesPitch = true;
-      audio.playbackRate = 0.95;
+      audio.playbackRate = 1;
       audio.onended = () => stop();
       audio.onerror = () => {
         if (stopped) return;

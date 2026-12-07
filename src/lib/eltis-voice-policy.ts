@@ -104,3 +104,17 @@ export function getEltisStimulusRate(audioId?: string): number {
   const factor = ELTIS_STIMULUS_PLAYBACK_RATES[audioId];
   return typeof factor === "number" ? Math.max(0.72, Math.min(1, factor)) : 1;
 }
+
+/**
+ * Exam MP3 assets with verified articulation/truncation defects on disk that are
+ * queued for regeneration via `scripts/generate-eltis-listening-audio.mjs`.
+ * Deprioritized in exam selection so fresh simulados receive 100% clean audio.
+ */
+export const ELTIS_PENDING_REGEN_AUDIO_IDS: ReadonlySet<string> = new Set([
+  "ec-study-l07-seedling-control",
+  "ec-study-l02-permission-slip",
+  "ec-l12-saline-ratio",
+  "exchange-orientation",
+  "ec-x-deadline-ext",
+  "ec-l17-debate-schedule",
+]);

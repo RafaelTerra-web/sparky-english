@@ -63,6 +63,7 @@ import {
 import { ELTIS_DEMO_VIDEOS } from "../src/lib/eltis-demo-videos.ts";
 import { ELTIS_CANONICAL_MICRO_SKILL_IDS } from "../src/lib/eltis-taxonomy.ts";
 import { buildDailyStudyPlan } from "../src/lib/eltis-study-plan.ts";
+import { ELTIS_PENDING_REGEN_AUDIO_IDS } from "../src/lib/eltis-voice-policy.ts";
 import {
   answerEltisDiagnostic,
   estimateEltisDiagnosticBaseline,
@@ -268,6 +269,20 @@ test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS
   assert.ok(full50.every((i) => i.difficulty >= 3), "full-50 must never include difficulty < 3 items");
   const listeningAudioIds = full50.filter((i) => i.section === "Listening").map((i) => i.audioId);
   assert.equal(new Set(listeningAudioIds).size, 24, "every Listening question in full-50 must have a distinct audioId");
+  assert.ok(
+    listeningAudioIds.every((id) => !id || !ELTIS_PENDING_REGEN_AUDIO_IDS.has(id)),
+    "fresh full-50 must not pick pending-regeneration defective audioId",
+  );
+
+  const cleanCheck50 = selectExamBlueprint(eltisCoachBank, "full-50", { seed: "clean-check" });
+  const cleanCheck50AudioIds = cleanCheck50.filter((i) => i.section === "Listening").map((i) => i.audioId);
+  assert.equal(new Set(cleanCheck50AudioIds).size, 24);
+  assert.ok(cleanCheck50AudioIds.every((id) => !id || !ELTIS_PENDING_REGEN_AUDIO_IDS.has(id)));
+
+  const cleanCheck24 = selectExamBlueprint(eltisCoachBank, "sprint-24", { seed: "clean-check-24" });
+  const cleanCheck24AudioIds = cleanCheck24.filter((i) => i.section === "Listening").map((i) => i.audioId);
+  assert.equal(new Set(cleanCheck24AudioIds).size, 12);
+  assert.ok(cleanCheck24AudioIds.every((id) => !id || !ELTIS_PENDING_REGEN_AUDIO_IDS.has(id)));
 
   const sprintA = selectExamBlueprint(eltisCoachBank, "sprint-24", { seed: "seed-1" });
   const sprintB = selectExamBlueprint(eltisCoachBank, "sprint-24", {
@@ -529,6 +544,30 @@ test("Gemini helpers detect Vertex vs AI Studio keys, redact secrets, and packag
   const pcm = Buffer.alloc(24000 * 2);
   pcm.writeInt16LE(12000, 1000);
   const cleaned = cleanGeminiTtsPcm(pcm, 24000);
+
+  // Preserve final spoken syllable after a 60ms voiceless consonant closure gap (e.g. "inste-ad")
+  const speechPcm = Buffer.alloc(24000 * 2 * 2); // 2.0s at 24kHz
+  for (let s = 0; s < Math.floor(1.7 * 24000); s++) {
+    speechPcm.writeInt16LE(Math.round(Math.sin(s * 0.08) * 9000), s * 2);
+  }
+  // 60ms closure (1.70s -> 1.76s) stays silent (0), then final syllable (1.76s -> 1.94s = 180ms)
+  for (let s = Math.floor(1.76 * 24000); s < Math.floor(1.94 * 24000); s++) {
+    speechPcm.writeInt16LE(Math.round(Math.sin(s * 0.08) * 9000), s * 2);
+  }
+  const preservedSpeech = cleanGeminiTtsPcm(speechPcm, 24000);
+  assert.equal(preservedSpeech.length, speechPcm.length, "must preserve final syllable after 60ms closure");
+
+  // Trim genuine trailing click burst (<= 140ms) preceded by >= 220ms silence
+  const burstPcm = Buffer.alloc(24000 * 2 * 2); // 2.0s at 24kHz
+  for (let s = 0; s < Math.floor(1.5 * 24000); s++) {
+    burstPcm.writeInt16LE(Math.round(Math.sin(s * 0.08) * 9000), s * 2);
+  }
+  // 300ms silence (1.50s -> 1.80s), then 80ms burst (1.80s -> 1.88s)
+  for (let s = Math.floor(1.8 * 24000); s < Math.floor(1.88 * 24000); s++) {
+    burstPcm.writeInt16LE(Math.round(Math.sin(s * 0.15) * 12000), s * 2);
+  }
+  const trimmedBurst = cleanGeminiTtsPcm(burstPcm, 24000);
+  assert.ok(trimmedBurst.length < Math.floor(1.75 * 24000 * 2), "must trim isolated trailing burst after >= 220ms silence");
   const wav = pcm16ToWav(cleaned, 24000, 1);
   assert.equal(wav.subarray(0, 4).toString("ascii"), "RIFF");
   assert.equal(wav.subarray(8, 12).toString("ascii"), "WAVE");

@@ -176,6 +176,8 @@ export function EltisExamCenter({
 
   const audioCtrl = useRef<EltisAudioController | null>(null);
   const reviewAudioCtrl = useRef<EltisAudioController | null>(null);
+  const audioStartingRef = useRef(false);
+  const currentItemIdRef = useRef<string | null>(null);
   const itemEnteredAtRef = useRef<number>(Date.now());
 
   const activeItem = activeSession ? activeSession.items[activeSession.index] : undefined;
@@ -216,6 +218,7 @@ export function EltisExamCenter({
         if (!res.ok) {
           if (res.status === 409) {
             persistToken(null);
+            currentItemIdRef.current = null;
             setActiveSession(null);
             onSaveActiveExam(null);
           }
@@ -223,12 +226,14 @@ export function EltisExamCenter({
         }
         if (data.abandoned) {
           persistToken(null);
+          currentItemIdRef.current = null;
           setActiveSession(null);
           onSaveActiveExam(null);
           return data;
         }
         if (data.finished && data.report) {
           persistToken(null);
+          currentItemIdRef.current = null;
           setActiveSession(null);
           if (Array.isArray(data.reviewItems) && data.reviewItems.length > 0) {
             const nextMap = new Map(fallbackItemById);
@@ -244,8 +249,12 @@ export function EltisExamCenter({
           setActiveSession(data.active);
           if (data.examToken) persistToken(data.examToken);
           const curItem = data.active.items[data.active.index];
-          setSelected(curItem ? data.active.answers[curItem.id] ?? "" : "");
-          itemEnteredAtRef.current = Date.now();
+          const curId = curItem?.id ?? null;
+          if (curId !== currentItemIdRef.current) {
+            currentItemIdRef.current = curId;
+            setSelected(curItem ? data.active.answers[curItem.id] ?? "" : "");
+            itemEnteredAtRef.current = Date.now();
+          }
           onSaveActiveExam({
             id: data.active.id,
             mode: data.active.mode,
@@ -296,8 +305,12 @@ export function EltisExamCenter({
         setActiveSession(data.active);
         if (data.examToken) persistToken(data.examToken);
         const curItem = data.active.items[data.active.index];
-        setSelected(curItem ? data.active.answers[curItem.id] ?? "" : "");
-        itemEnteredAtRef.current = Date.now();
+        const curId = curItem?.id ?? null;
+        if (curId !== currentItemIdRef.current) {
+          currentItemIdRef.current = curId;
+          setSelected(curItem ? data.active.answers[curItem.id] ?? "" : "");
+          itemEnteredAtRef.current = Date.now();
+        }
       }
     }
     void restore();
@@ -307,10 +320,11 @@ export function EltisExamCenter({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
+  const isExamActive = Boolean(activeSession);
   useEffect(() => {
-    onExamActiveChange?.(Boolean(activeSession));
+    onExamActiveChange?.(isExamActive);
     return () => onExamActiveChange?.(false);
-  }, [activeSession, onExamActiveChange]);
+  }, [isExamActive, onExamActiveChange]);
 
   // Controlled single-next-item prefetch for upcoming Listening question
   useEffect(() => {
@@ -329,7 +343,7 @@ export function EltisExamCenter({
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (event.key === "Enter" && selected && !examBusy) {
+      if (event.key === "Enter" && selected && !examBusy && audioStatus !== "playing") {
         if (target?.closest("button, summary, a")) return;
         event.preventDefault();
         stopAllAudio();
@@ -374,7 +388,7 @@ export function EltisExamCenter({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSession, activeItem, callExamApi, examBusy, examToken, selected, viewReport]);
+  }, [activeSession, activeItem, audioStatus, callExamApi, examBusy, examToken, selected, viewReport]);
 
   useEffect(() => {
     return () => {
@@ -384,6 +398,7 @@ export function EltisExamCenter({
   }, []);
 
   function stopAllAudio() {
+    audioStartingRef.current = false;
     audioCtrl.current?.stop();
     audioCtrl.current = null;
     reviewAudioCtrl.current?.stop();
@@ -993,23 +1008,35 @@ export function EltisExamCenter({
       .filter(({ it }) => it.section === "Reading");
     const isLastQuestion = activeSession.index + 1 >= activeSession.items.length;
 
+    const canResumeAudio = audioStatus === "paused" && Boolean(audioCtrl.current);
+
     function handleExamPlay(retryCacheBust?: string) {
-      if (audioStatus === "playing") return;
+      if (audioStatus === "paused" && audioCtrl.current && !retryCacheBust) {
+        audioCtrl.current.resume();
+        return;
+      }
+      if (audioStatus === "playing" || audioStartingRef.current) return;
       setAudioError("");
       setAudioTechnicalFailure(false);
       if (playsUsed >= maxPlays) return;
 
+      audioStartingRef.current = true;
+      audioCtrl.current?.stop();
       audioCtrl.current = playEltisStimulus(
         { audioId: item!.audioId },
         {
           mascot,
           rate: 1,
           cacheBust: retryCacheBust,
-          onStatus: setAudioStatus,
+          onStatus: (status) => {
+            audioStartingRef.current = false;
+            setAudioStatus(status);
+          },
           onStarted: () => {
             void callExamApi({ action: "play", examToken, audioKey });
           },
           onError: (msg, meta) => {
+            audioStartingRef.current = false;
             setAudioError(msg);
             if (meta?.technicalFailure) {
               setAudioTechnicalFailure(true);
@@ -1215,12 +1242,16 @@ export function EltisExamCenter({
                   <button
                     type="button"
                     className="primary-button"
-                    disabled={audioStatus === "playing" || playsUsed >= maxPlays || examBusy}
+                    disabled={audioStatus === "playing" || (!canResumeAudio && playsUsed >= maxPlays) || examBusy}
                     onClick={() => handleExamPlay()}
                   >
                     {audioStatus === "playing" ? (
                       <>
                         <Volume2 size={16} aria-hidden="true" /> {t("Tocando áudio…")}
+                      </>
+                    ) : canResumeAudio ? (
+                      <>
+                        <Play size={16} aria-hidden="true" /> {t("Retomar áudio")}
                       </>
                     ) : playsUsed >= maxPlays ? (
                       <>
