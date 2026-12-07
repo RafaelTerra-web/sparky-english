@@ -186,7 +186,7 @@ export function applyExamPlay(
 
 export function startReadingSection(
   session: ServerEltisExamSession,
-  _now = Date.now(),
+  now = Date.now(),
 ): ServerEltisExamSession {
   if (session.section === "Reading" && !session.awaitingReadingStart) {
     return session;
@@ -335,7 +335,7 @@ export function applyExamTechnicalFailure(
 export function gradeServerExam(
   session: ServerEltisExamSession,
   bankItems: EltisCoachItem[],
-  _now = Date.now(),
+  now = Date.now(),
 ): { report: EltisExamRecord; reviewItems: EltisCoachItem[] } {
   const durationSec = Math.max(1, Math.round((now - session.startedAt) / 1000));
   const activeProxy: EltisActiveExam = {
