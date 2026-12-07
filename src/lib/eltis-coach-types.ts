@@ -307,6 +307,23 @@ export type EltisVideoMetadata = {
   needsAudioRegen?: boolean;
 };
 
+export type EltisDemoVideoBeat = {
+  range: string;
+  visualPt: string;
+};
+
+export type EltisDemoVideoSpec = {
+  titlePt: string;
+  sceneHookPt: string;
+  pedagogicalFocusPt: string;
+  videoSrc: string;
+  referenceImage: string;
+  available: boolean;
+  durationSec: number;
+  resolution: "360p" | "720p" | "1080p";
+  beats: [EltisDemoVideoBeat, EltisDemoVideoBeat, EltisDemoVideoBeat];
+};
+
 export type EltisVideoEpisode = EltisVideoMetadata & {
   id: string;
   number: string;
@@ -320,6 +337,7 @@ export type EltisVideoEpisode = EltisVideoMetadata & {
   durationSec: number;
   scenes: EltisVideoScene[];
   practiceCta: EltisVideoPracticeCta;
+  demoVideo?: EltisDemoVideoSpec;
 };
 
 export type EltisStudyTrack = EltisCoachItem["section"];

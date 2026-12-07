@@ -6,6 +6,8 @@ import {
   BookOpen,
   Captions,
   Check,
+  Film,
+  Layers,
   Maximize2,
   MessageCircle,
   Minimize2,
@@ -166,6 +168,7 @@ function EltisEpisodeStage({
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
   const [scrubPreview, setScrubPreview] = useState<ScrubPreviewState | null>(null);
+  const [stageViewMode, setStageViewMode] = useState<"blend" | "demo">("blend");
 
   const effectiveDuration = Math.max(
     1,
@@ -705,6 +708,100 @@ function EltisEpisodeStage({
       className={styles.playerColumn}
       style={{ "--player-accent": episode.accent } as React.CSSProperties}
     >
+      {episode.demoVideo && (
+        <div
+          className={styles.stageModeBar}
+          role="tablist"
+          aria-label={localizeAttribute("Modo visual da videoaula")}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={stageViewMode === "blend"}
+            className={
+              stageViewMode === "blend"
+                ? `${styles.stageModeBtn} ${styles.stageModeBtnActive}`
+                : styles.stageModeBtn
+            }
+            onClick={() => setStageViewMode("blend")}
+          >
+            <Layers size={14} aria-hidden="true" />
+            <span>{t("Cinema + Quadro")}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={stageViewMode === "demo"}
+            className={
+              stageViewMode === "demo"
+                ? `${styles.stageModeBtn} ${styles.stageModeBtnActive}`
+                : styles.stageModeBtn
+            }
+            onClick={() => {
+              pausePlaybackRef.current();
+              setStageViewMode("demo");
+            }}
+          >
+            <Film size={14} aria-hidden="true" />
+            <span>{t("Cena Demonstrativa")}</span>
+          </button>
+        </div>
+      )}
+
+      {stageViewMode === "demo" && episode.demoVideo ? (
+        <div className={styles.demoFocusWrap}>
+          {episode.demoVideo.available ? (
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster={episode.demoVideo.referenceImage}
+              src={episode.demoVideo.videoSrc}
+              className={styles.demoFocusVideo}
+            />
+          ) : (
+            <div className={styles.demoStoryboardStage}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={episode.demoVideo.referenceImage}
+                alt=""
+                aria-hidden="true"
+                className={`${styles.illustrationImg} ${styles.illustrationPlaying}`}
+              />
+              <div className={styles.stageScrim} aria-hidden="true" />
+              <div className={styles.demoStoryboardContent}>
+                <span className={styles.demoStoryboardEyebrow}>
+                  {t("Roteiro visual da aula · 10s (16:9)")}
+                </span>
+                <h3>{episode.demoVideo.titlePt}</h3>
+                <p>{episode.demoVideo.sceneHookPt}</p>
+                <div className={styles.demoBeatGrid}>
+                  {episode.demoVideo.beats.map((beat) => (
+                    <div key={beat.range} className={styles.demoBeatCard}>
+                      <strong>{beat.range}</strong>
+                      <span>{beat.visualPt}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          <div className={styles.demoFocusFooter}>
+            <div>
+              <strong>{episode.demoVideo.titlePt}</strong>
+              <p>{episode.demoVideo.pedagogicalFocusPt}</p>
+            </div>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => setStageViewMode("blend")}
+            >
+              <Layers size={15} aria-hidden="true" />
+              {t("Voltar para Cinema + Quadro")}
+            </button>
+          </div>
+        </div>
+      ) : (
       <div
         ref={stageCardRef}
         className={styles.stageCard}
@@ -744,6 +841,8 @@ function EltisEpisodeStage({
             sceneProgress={sceneProgress}
             sceneSeconds={sceneElapsedSec}
             isPlaying={isPlaying}
+            speed={speed}
+            audioEnergy={energy}
           />
 
           <PinkyLipSyncMascot
@@ -1239,6 +1338,7 @@ function EltisEpisodeStage({
           </div>
         </div>
       </div>
+      )}
 
       <section
         className={styles.actionStrip}
@@ -1330,6 +1430,33 @@ function EltisEpisodeStage({
           </button>
         </div>
       </section>
+
+      {episode.demoVideo && stageViewMode === "blend" && (
+        <section
+          className={styles.demoCompanionCard}
+          aria-label={localizeAttribute("Cena demonstrativa desta aula")}
+        >
+          <div className={styles.demoCompanionCopy}>
+            <span className={styles.demoCompanionEyebrow}>
+              <Film size={13} aria-hidden="true" />
+              {t("Cena demonstrativa na prática")}
+            </span>
+            <strong>{episode.demoVideo.titlePt}</strong>
+            <p>{episode.demoVideo.sceneHookPt}</p>
+          </div>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => {
+              pausePlaybackRef.current();
+              setStageViewMode("demo");
+            }}
+          >
+            <Film size={15} aria-hidden="true" />
+            {t("Ver cena demonstrativa")}
+          </button>
+        </section>
+      )}
     </div>
   );
 }

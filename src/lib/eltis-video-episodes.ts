@@ -6,6 +6,7 @@ import type {
   EltisVideoSceneDef,
   EltisVideoTrack,
 } from "./eltis-coach-types.ts";
+import { getDemoVideoByEpisodeId } from "./eltis-demo-videos.ts";
 import { ELTIS_VIDEO_TIMINGS } from "./eltis-video-timings.ts";
 
 export type {
@@ -1064,7 +1065,7 @@ const RAW_EPISODES: RawEpisodeDef[] = [
         label: "Cortar Extremos",
         subtitle: "Desconfie de termos absolutos: 'always', 'never', 'completely', 'impossible', 'everyone'.",
         narrationPt:
-          "Chegamos ao episódio de estratégia de prova real. O primeiro filtro mais poderoso em múltiplas escolhas é desconfiar de afirmações absolutas e exageradas. Alternativas com palavras como always, never, completely ou everyone costumam ser falsas porque textos acadêmicos quase sempre trabalham com nuances, tendências e exceções.",
+          "Chegamos ao episódio de tática de prova real — o momento de transformar preparo em pontos no placar. O primeiro filtro mais poderoso em múltiplas escolhas é desconfiar de afirmações absolutas e exageradas. Alternativas com palavras como always, never, completely ou everyone quase sempre são armadilhas, porque textos escolares trabalham com nuances, tendências e exceções.",
         defaultDurationSec: 15,
       },
       {
@@ -1072,7 +1073,7 @@ const RAW_EPISODES: RawEpisodeDef[] = [
         label: "Riscar Distratores (×)",
         subtitle: "Risque visualmente as 2 opções claramente erradas antes de decidir entre as finalistas.",
         narrationPt:
-          "Aqui dentro do próprio aplicativo você tem a ferramenta de riscar alternativas com o ícone de xis. Crie o hábito de sempre eliminar primeiro duas opções impossíveis: uma que foge do tempo ou escopo da pergunta, e outra que apenas recicla palavras do texto mudando quem causou a ação. Decidir entre duas finalistas dobra sua clareza.",
+          "Aqui dentro do próprio aplicativo você tem a ferramenta de riscar alternativas com o ícone de xis. Crie o hábito de eliminar primeiro duas opções impossíveis: uma que foge do tempo ou do foco da pergunta, e outra que só recicla palavras do texto mudando quem causou a ação. Decidir entre duas finalistas dobra sua clareza e reduz a dúvida na hora da prova.",
         defaultDurationSec: 15,
       },
       {
@@ -1080,7 +1081,7 @@ const RAW_EPISODES: RawEpisodeDef[] = [
         label: "Gestão do Tempo",
         subtitle: "Média ideal: ~35s em gramática e vocabulário; até ~65s para textos longos e tabelas.",
         narrationPt:
-          "Cuide do relógio com inteligência. Questões objetivas de gramática e vocabulário devem levar cerca de trinta e cinco segundos quando você aplica o corte de preposições e olha a palavra seguinte à lacuna. Esse tempo economizado vira respiro de sobra de sessenta a sessenta e cinco segundos para você cruzar tabelas e interpretar textos longos sem afobação.",
+          "Cuide do relógio com inteligência e calma. Questões objetivas de gramática e vocabulário levam cerca de trinta e cinco segundos quando você isola as preposições e observa a palavra logo após a lacuna. Esse tempo economizado vira respiro de sobra — de sessenta a sessenta e cinco segundos — para você cruzar tabelas e interpretar textos longos sem afobação.",
         defaultDurationSec: 16,
       },
       {
@@ -1088,7 +1089,7 @@ const RAW_EPISODES: RawEpisodeDef[] = [
         label: "Tudo pronto para o Simulado",
         subtitle: "Feche o ciclo: assista → pratique no Treino cirúrgico → valide evolução no Simulado de 24 questões.",
         narrationPt:
-          "Agora você conhece cada peça do exame e os exatos atalhos para resolver cada uma delas com tranquilidade. Alterne sempre entre estes vídeos, treinos focados nas suas habilidades prioritárias e o simulado cronometrado de vinte e quatro questões para sentir o ritmo real da prova. Bom treino — eu estou aqui com você!",
+          "Agora você conhece cada peça do exame e os atalhos exatos para resolver cada questão com tranquilidade. Alterne entre estes vídeos, os treinos focados nas suas habilidades prioritárias e o simulado cronometrado de vinte e quatro questões para consolidar o ritmo oficial. Respire fundo, confie no que você já construiu — eu estou aqui com você!",
         defaultDurationSec: 16,
       },
     ],
@@ -1096,10 +1097,12 @@ const RAW_EPISODES: RawEpisodeDef[] = [
 ];
 
 export const ELTIS_VIDEO_EPISODES: EltisVideoEpisode[] = RAW_EPISODES.map((ep) => {
+  const demoVideo = getDemoVideoByEpisodeId(ep.id);
   const measured = ELTIS_VIDEO_TIMINGS[ep.id];
   if (measured && measured.scenes.length === ep.scenes.length && measured.durationSec > 0) {
     return {
       ...ep,
+      demoVideo,
       audioSrc: measured.audioSrc,
       durationSec: measured.durationSec,
       scenes: ep.scenes.map((scene, idx) => ({
@@ -1120,6 +1123,7 @@ export const ELTIS_VIDEO_EPISODES: EltisVideoEpisode[] = RAW_EPISODES.map((ep) =
 
   return {
     ...ep,
+    demoVideo,
     audioSrc: `/audio/eltis-video/${ep.id}.wav`,
     durationSec: Number(cursor.toFixed(2)),
     scenes,

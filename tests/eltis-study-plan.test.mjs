@@ -72,9 +72,9 @@ test("buildDailyStudyPlan defaults to 2h30 (150 min) with foundation_lesson firs
   assert.deepEqual(byId, {
     foundation_lesson: 20,
     spaced_review: 20,
-    grammar: 30,
-    reading_inference: 35,
-    listening: 30,
+    grammar: 32,
+    reading_inference: 32,
+    listening: 31,
     error_review: 15,
   });
 
@@ -110,9 +110,9 @@ test("buildDailyStudyPlan defaults to 2h30 (150 min) with foundation_lesson firs
     Object.fromEntries(masteredPlan.blocks.map((b) => [b.id, b.minutes])),
     {
       spaced_review: 25,
-      grammar: 35,
-      reading_inference: 40,
-      listening: 35,
+      grammar: 37,
+      reading_inference: 37,
+      listening: 36,
       error_review: 15,
     },
   );

@@ -60,6 +60,7 @@ import {
   ELTIS_VIDEO_EPISODES,
   getEpisodeSceneAtTime,
 } from "../src/lib/eltis-video-episodes.ts";
+import { ELTIS_DEMO_VIDEOS } from "../src/lib/eltis-demo-videos.ts";
 import { ELTIS_CANONICAL_MICRO_SKILL_IDS } from "../src/lib/eltis-taxonomy.ts";
 import { buildDailyStudyPlan } from "../src/lib/eltis-study-plan.ts";
 import {
@@ -702,6 +703,11 @@ test("ELTiS video lessons catalog (8 english_foundations + 6 exam_strategy), Gem
     assert.ok(ep.durationSec > 10, `${ep.id} durationSec`);
     assert.ok(ep.practiceCta.label.length > 5, `${ep.id} practiceCta`);
     assert.ok(existsSync(join(root, "public", ep.illustration.replace(/^\//, ""))), ep.illustration);
+    assert.ok(ep.demoVideo, `${ep.id} missing demoVideo metadata`);
+    assert.equal(ep.demoVideo.beats.length, 3, `${ep.id} demoVideo 3 storyboard beats`);
+    assert.ok(existsSync(join(root, "public", ep.demoVideo.referenceImage.replace(/^\//, ""))), `${ep.id} demoVideo referenceImage`);
+    const brief = ELTIS_DEMO_VIDEOS.find((b) => b.episodeId === ep.id);
+    assert.ok(brief && brief.model === "gemini-omni-1.2-flash" && brief.omniPrompt.length > 80, `${ep.id} Omni brief`);
     const wavPath = join(root, "public", ep.audioSrc.replace(/^\//, ""));
     assert.ok(existsSync(wavPath), ep.audioSrc);
     const wavHeader = readFileSync(wavPath).subarray(0, 44);

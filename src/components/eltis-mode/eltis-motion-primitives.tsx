@@ -100,9 +100,29 @@ export function BroadcastDefs({ accent }: { accent: string }) {
   return (
     <defs>
       <linearGradient id="eltis-card-bg" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#11182d" stopOpacity="0.93" />
-        <stop offset="100%" stopColor="#090e1d" stopOpacity="0.95" />
+        <stop offset="0%" stopColor="#121a32" stopOpacity="0.86" />
+        <stop offset="100%" stopColor="#080d1c" stopOpacity="0.91" />
       </linearGradient>
+
+      <linearGradient id="eltis-glass-rim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#ffffff" stopOpacity="0.24" />
+        <stop offset="50%" stopColor={accent} stopOpacity="0.16" />
+        <stop offset="100%" stopColor="#ffffff" stopOpacity="0.04" />
+      </linearGradient>
+
+      <radialGradient id="eltis-ambient-orb" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor={accent} stopOpacity="0.24" />
+        <stop offset="65%" stopColor={accent} stopOpacity="0.06" />
+        <stop offset="100%" stopColor={accent} stopOpacity="0" />
+      </radialGradient>
+
+      <filter id="eltis-rail-glow" x="-10%" y="-80%" width="120%" height="260%">
+        <feGaussianBlur stdDeviation="2.5" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
 
       <linearGradient id="eltis-card-emerald" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stopColor="#064e3b" stopOpacity="0.72" />

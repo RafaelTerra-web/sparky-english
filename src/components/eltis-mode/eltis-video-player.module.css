@@ -1403,7 +1403,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .illustrationPlaying {
+  .illustrationPlaying,
+  .cinemaOrbPlaying,
+  .flowVideoBackdrop {
     animation: none;
   }
 
@@ -1419,5 +1421,236 @@
   .stageCard[data-fullscreen="true"] .transport,
   .stageCard[data-fullscreen="true"] .captionDock {
     transition: none;
+  }
+}
+
+/* Blended Omni Cinema Backdrop + Floating Studio Orbs */
+.flowVideoBackdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.42;
+  filter: saturate(1.08) contrast(1.04);
+  pointer-events: none;
+}
+
+.cinemaOrbA,
+.cinemaOrbB {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 1;
+  filter: blur(28px);
+  opacity: 0.52;
+}
+
+.cinemaOrbA {
+  width: 34%;
+  aspect-ratio: 1 / 1;
+  top: -8%;
+  right: 6%;
+}
+
+.cinemaOrbB {
+  width: 28%;
+  aspect-ratio: 1 / 1;
+  bottom: 8%;
+  left: -4%;
+}
+
+.cinemaOrbPlaying {
+  animation: orbDrift 14s ease-in-out infinite alternate;
+}
+
+@keyframes orbDrift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(12px, -10px, 0) scale(1.08);
+  }
+}
+
+.stageModeBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  justify-self: start;
+}
+
+.stageModeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.stageModeBtnActive {
+  background: var(--surface);
+  color: var(--foreground);
+  border-color: color-mix(in srgb, var(--player-accent, var(--accent)) 52%, var(--line));
+}
+
+.demoFocusWrap {
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: #080d1a;
+  overflow: hidden;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow-color) 62%, transparent);
+}
+
+.demoFocusVideo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #040711;
+}
+
+.demoStoryboardStage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(14px, 2.4vw, 24px);
+}
+
+.demoStoryboardContent {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  color: #f8fafc;
+}
+
+.demoStoryboardEyebrow {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--player-accent, #38bdf8);
+}
+
+.demoStoryboardContent h3 {
+  margin: 0;
+  font-size: clamp(18px, 2.4vw, 24px);
+  line-height: 1.2;
+}
+
+.demoStoryboardContent p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #e2e8f0;
+  max-width: 68ch;
+}
+
+.demoBeatGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.demoBeatCard {
+  display: grid;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: rgba(9, 14, 29, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+}
+
+.demoBeatCard strong {
+  font-size: 11.5px;
+  color: var(--player-accent, #38bdf8);
+}
+
+.demoBeatCard span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #e2e8f0;
+}
+
+.demoFocusFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.demoFocusFooter strong {
+  display: block;
+  font-size: 14.5px;
+}
+
+.demoFocusFooter p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 66ch;
+}
+
+.demoCompanionCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+
+.demoCompanionCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.demoCompanionEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--player-accent, var(--accent));
+}
+
+.demoCompanionCopy strong {
+  font-size: 14.5px;
+}
+
+.demoCompanionCopy p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (max-width: 680px) {
+  .demoBeatGrid {
+    grid-template-columns: 1fr;
   }
 }

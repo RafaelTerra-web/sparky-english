@@ -1,0 +1,114 @@
+{
+  "fn01-simple-past": {
+    "available": false,
+    "videoSrc": "/videos/eltis/fn01-simple-past.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "fn02-simple-present-continuous": {
+    "available": false,
+    "videoSrc": "/videos/eltis/fn02-simple-present-continuous.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "fn03-present-perfect-vs-past": {
+    "available": false,
+    "videoSrc": "/videos/eltis/fn03-present-perfect-vs-past.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "fn04-conectivos-ideias": {
+    "available": false,
+    "videoSrc": "/videos/eltis/fn04-conectivos-ideias.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "fn05-interpretacao-texto-zero": {
+    "available": false,
+    "videoSrc": "/videos/eltis/fn05-interpretacao-texto-zero.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "fn06-passado-condicionais": {
+    "available": false,
+    "videoSrc": "/videos/eltis/fn06-passado-condicionais.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "fn07-vocabulario-contexto": {
+    "available": false,
+    "videoSrc": "/videos/eltis/fn07-vocabulario-contexto.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "fn08-listening-basico-eltis": {
+    "available": false,
+    "videoSrc": "/videos/eltis/fn08-listening-basico-eltis.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "ep01-mapa-eltis": {
+    "available": false,
+    "videoSrc": "/videos/eltis/ep01-mapa-eltis.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "ep02-listening-instrucoes-math": {
+    "available": false,
+    "videoSrc": "/videos/eltis/ep02-listening-instrucoes-math.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "ep03-listening-dialogos-palestras": {
+    "available": false,
+    "videoSrc": "/videos/eltis/ep03-listening-dialogos-palestras.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "ep04-gramatica-nivel5": {
+    "available": false,
+    "videoSrc": "/videos/eltis/ep04-gramatica-nivel5.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "ep05-leitura-tabelas-entrelinhas": {
+    "available": false,
+    "videoSrc": "/videos/eltis/ep05-leitura-tabelas-entrelinhas.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  },
+  "ep06-tatica-prova-real": {
+    "available": false,
+    "videoSrc": "/videos/eltis/ep06-tatica-prova-real.mp4",
+    "model": "gemini-omni-1.2-flash",
+    "resolution": "720p",
+    "durationSec": 10,
+    "aspectRatio": "16:9"
+  }
+}

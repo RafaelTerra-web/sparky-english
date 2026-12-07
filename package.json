@@ -21,6 +21,8 @@
     "voice:generate": "node scripts/generate-voices.mjs",
     "voice:generate-tips": "node scripts/generate-tip-audio.mjs",
     "voice:generate-eltis": "node --env-file=.env.local scripts/generate-eltis-listening-audio.mjs",
+    "video:generate-audio": "node scripts/generate-eltis-video-audio.mjs",
+    "video:generate-demos": "node scripts/generate-eltis-demo-videos.mjs",
     "audit:eltis-audio": "node scripts/audit-eltis-audio.mjs",
     "audit:eltis-psychometrics": "node scripts/audit-eltis-psychometrics.mjs",
     "audit:audio-size": "node scripts/optimize-audio-to-mp3.mjs --dry-run",
