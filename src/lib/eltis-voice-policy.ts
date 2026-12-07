@@ -92,3 +92,35 @@ export function getChatTtsModels(tier?: "fast" | "expressive"): readonly string[
   }
   return [ELTIS_TTS_CHAT_MODEL, ELTIS_TTS_STUDIO_MODEL];
 }
+
+/**
+ * Per-asset playback normalization factors for pre-generated studio audios
+ * whose synthesized speaking rate exceeded ~2.68 words/sec, bringing them to
+ * a natural American classroom cadence (~2.35 words/sec) with pitch preserved.
+ */
+export const ELTIS_STIMULUS_PLAYBACK_RATES: Readonly<Record<string, number>> = {
+  "topic-ex-12": 0.72,
+  "topic-ex-11": 0.72,
+  "ec-l17-debate-schedule": 0.72,
+  "ec-l05-sub-english": 0.73,
+  "ec-x-deadline-ext": 0.73,
+  "ec-study-l06-outline-feedback": 0.75,
+  "lab-safety": 0.76,
+  "ec-study-l05-rehearsal-swap": 0.76,
+  "ec-x-science-slides": 0.79,
+  "ec-l03-bio-report": 0.80,
+  "topic-ex-08": 0.81,
+  "exchange-orientation": 0.82,
+  "ec-l20-lighting-crew": 0.83,
+  "counselor-schedule": 0.83,
+  "ec-x-library-renewal": 0.83,
+  "ec-l15-pendulum-lab": 0.85,
+  "ec-study-l08-bike-path": 0.86,
+  "biology-lecture": 0.86,
+};
+
+export function getEltisStimulusRate(audioId?: string): number {
+  if (!audioId) return 1;
+  const factor = ELTIS_STIMULUS_PLAYBACK_RATES[audioId];
+  return typeof factor === "number" ? Math.max(0.72, Math.min(1, factor)) : 1;
+}

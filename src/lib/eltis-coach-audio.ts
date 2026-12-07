@@ -3,6 +3,7 @@
 import { claimAudioPlayback, claimAudioSession, releaseAudioPlayback, releaseAudioSession } from "./audio-playback";
 import eltisAudioManifest from "./eltis-audio-manifest.json";
 import type { EltisCoachItem } from "./eltis-coach-types";
+import { getEltisStimulusRate } from "./eltis-voice-policy";
 
 export type EltisAudioStatus = "idle" | "playing" | "paused" | "unavailable";
 
@@ -84,7 +85,11 @@ export function playEltisStimulus(
 
   const audio = new Audio(url);
   audio.preload = "auto";
-  audio.playbackRate = Math.max(0.75, Math.min(1.25, rate));
+  audio.preservesPitch = true;
+  audio.playbackRate = Math.max(
+    0.65,
+    Math.min(1.25, Number((rate * getEltisStimulusRate(item.audioId)).toFixed(3))),
+  );
   let startedNotified = false;
   let stopped = false;
 
@@ -229,6 +234,8 @@ export function speakQuestionReadAloud(
         return;
       }
       audio = new Audio(`data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`);
+      audio.preservesPitch = true;
+      audio.playbackRate = 0.94;
       audio.onended = () => stop();
       audio.onerror = () => stop();
       await audio.play();
@@ -296,6 +303,8 @@ export function speakStudyExampleNeural(
         return;
       }
       audio = new Audio(`data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`);
+      audio.preservesPitch = true;
+      audio.playbackRate = 0.95;
       audio.onended = () => stop();
       audio.onerror = () => {
         if (stopped) return;

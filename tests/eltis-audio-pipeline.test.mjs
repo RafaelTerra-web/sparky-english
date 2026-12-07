@@ -11,6 +11,7 @@ import {
   ELTIS_TTS_CHAT_MODEL,
   ELTIS_TTS_STUDIO_MODEL,
   getChatTtsModels,
+  getEltisStimulusRate,
 } from "../src/lib/eltis-voice-policy.ts";
 
 const ROOT = process.cwd();
@@ -147,4 +148,22 @@ test("Pedagogy UX, Pinky live-context awareness, anti-spoiler guard, and 2h30 pl
   );
   assert.doesNotMatch(strategySrc, /grammar-621|704\+/);
   assert.match(strategySrc, /grammar-core/);
+});
+
+test("getEltisStimulusRate slows down overly fast studio audios while keeping normal ones at 1x", () => {
+  assert.equal(getEltisStimulusRate("bell-work"), 1);
+  assert.equal(getEltisStimulusRate("math-ratio"), 1);
+  assert.equal(getEltisStimulusRate(undefined), 1);
+
+  for (const fastId of [
+    "ec-l17-debate-schedule",
+    "ec-l05-sub-english",
+    "ec-x-deadline-ext",
+    "lab-safety",
+    "ec-x-science-slides",
+    "ec-l03-bio-report",
+  ]) {
+    const rate = getEltisStimulusRate(fastId);
+    assert.ok(rate >= 0.72 && rate < 1, `${fastId} should be normalized within [0.72, 1), got ${rate}`);
+  }
 });
