@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assistantTurnSchema, callJsonSchema, generatedTurnSchema, readCallSessionId, readIdempotencyKey } from "../src/lib/call-shared.ts";
+import { assistantTurnSchema, callJsonSchema, generatedTurnSchema, readCallSessionId, readIdempotencyKey, stripAssistantTurnAudio, stripCallResponseAudio } from "../src/lib/call-shared.ts";
 import { pcmToWav, wavToPcm16 } from "../src/lib/call-audio.ts";
 
 test("Call request schemas allow bounded public input only", () => {
@@ -44,4 +44,30 @@ test("SQL migration keeps Call data service-role only and scrubs transcripts", a
   assert.match(sql, /grant .* to service_role/i);
   assert.match(sql, /learner_transcript='\[apagado ao encerrar\]'/);
   assert.match(sql, /daily_used>=20/);
+});
+
+test("Call audio schema accepts max-size WAV base64 and storage helpers strip audio blobs", () => {
+  const largeBase64 = "A".repeat(2_670_000);
+  const turn = assistantTurnSchema.parse({
+    text: "Great job!",
+    language: "en",
+    mascot: "sparky",
+    audio: { mimeType: "audio/wav", data: largeBase64 },
+  });
+  assert.equal(turn.audio?.data.length, 2_670_000);
+
+  const strippedTurn = stripAssistantTurnAudio(turn);
+  assert.equal(strippedTurn.audio, null);
+  assert.equal(strippedTurn.text, "Great job!");
+
+  const strippedResponse = stripCallResponseAudio({
+    sessionId: "123e4567-e89b-42d3-a456-426614174000",
+    openingTurn: turn,
+    assistantTurn: turn,
+    revision: 1,
+  });
+  assert.equal(strippedResponse.openingTurn.audio, null);
+  assert.equal(strippedResponse.assistantTurn.audio, null);
+  assert.equal(strippedResponse.revision, 1);
+  assert.equal(turn.audio?.data.length, 2_670_000);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/eltis-mode.css";
 import Image from "next/image";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {

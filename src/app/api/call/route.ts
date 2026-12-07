@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { readSession, SESSION_COOKIE, sameOrigin } from "@/lib/auth-session";
 import { accountKey } from "@/lib/onboarding-store";
-import { assistantTurnSchema, callJsonSchema, readCallSessionId, readIdempotencyKey, type AssistantTurn, type CallLevel, type CallObjective } from "@/lib/call-shared";
+import { assistantTurnSchema, callJsonSchema, readCallSessionId, readIdempotencyKey, stripAssistantTurnAudio, stripCallResponseAudio, type AssistantTurn, type CallLevel, type CallObjective } from "@/lib/call-shared";
 import { appendCallTurn, abandonCallRequest, beginCallRequest, completeCallRequest, createCallSession, deleteCallSession, finishCallSession, loadCallSession, takeCallSlot } from "@/lib/call-store";
 import { generateOpening, generateReply, generateSummary, synthesizeTurn, transcribePcm16 } from "@/lib/qwen-call-provider";
 import { MAX_CALL_AUDIO_BYTES, wavToPcm16 } from "@/lib/call-audio";
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
     else if (action === "turn") response = await turn(request, key);
     else response = await end(json, key);
     mutated = true;
-    await completeCallRequest(key, idempotencyKey, response);
+    await completeCallRequest(key, idempotencyKey, stripCallResponseAudio(response));
     return NextResponse.json(response, { headers });
   } catch (error) {
     if (action && !mutated) await abandonCallRequest(key, idempotencyKey).catch(() => undefined);
@@ -108,7 +108,7 @@ async function start(raw: Record<string, unknown> | null, key: string) {
   const generated = await generateOpening({ level: parsed.level, locale: parsed.locale, mascot: parsed.mascot, topic, objectives, history: [] });
   const spoken = await synthesizeTurn(generated.assistantText, generated.mascot, generated.assistantLanguage);
   const openingTurn = audioTurn(generated, spoken), sessionId = randomUUID();
-  try { await createCallSession({ id: sessionId, account_key: key, level: parsed.level, locale: parsed.locale, mascot: parsed.mascot, topic, objectives: generated.objectiveProgress, opening_turn: openingTurn }); }
+  try { await createCallSession({ id: sessionId, account_key: key, level: parsed.level, locale: parsed.locale, mascot: parsed.mascot, topic, objectives: generated.objectiveProgress, opening_turn: stripAssistantTurnAudio(openingTurn) }); }
   catch (error) { await deleteCallSession(key, sessionId).catch(() => undefined); throw error; }
   return { sessionId, status: "active", level: parsed.level, locale: parsed.locale, mascot: parsed.mascot, topic,
     title: "Conversa guiada", context: topic, objectives: generated.objectiveProgress, openingTurn, revision: 0 };

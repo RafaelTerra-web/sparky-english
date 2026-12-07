@@ -51,8 +51,14 @@ import dynamic from "next/dynamic";
 import { SectionLoading } from "./section-loading";
 import { readWorkspace, blankWorkspace } from "@/lib/learning-local";
 import LessonPlayer from "./lesson-player";
-import { AppModeLauncher } from "./app-mode-launcher";
-import { EltisModeShell } from "./eltis-mode/eltis-mode-shell";
+const AppModeLauncher = dynamic(
+  () => import("./app-mode-launcher").then((m) => m.AppModeLauncher),
+  { loading: () => <SectionLoading label="Carregando…" /> },
+);
+const EltisModeShell = dynamic(
+  () => import("./eltis-mode/eltis-mode-shell").then((m) => m.EltisModeShell),
+  { loading: () => <SectionLoading label="Preparando o Modo ELTiS…" /> },
+);
 import {
   applyCompletedExamToState,
   blankEltisCoachState,

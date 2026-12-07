@@ -21,7 +21,7 @@ export const assistantTurnSchema = z.object({
   text: z.string().min(1).max(600),
   language: z.enum(["en", "pt", "mixed"]),
   mascot: z.enum(callMascots),
-  audio: z.object({ mimeType: z.literal("audio/wav"), data: z.string().max(2_000_000) }).nullable(),
+  audio: z.object({ mimeType: z.literal("audio/wav"), data: z.string().max(2_800_000) }).nullable(),
 });
 
 export const generatedTurnSchema = z.object({
@@ -70,4 +70,19 @@ export type CallMascot = (typeof callMascots)[number];
 export function readIdempotencyKey(request: Request) {
   const value = request.headers.get("idempotency-key")?.trim();
   return value && /^[A-Za-z0-9_.:-]{8,128}$/.test(value) ? value : null;
+}
+
+export function stripAssistantTurnAudio(turn: AssistantTurn): AssistantTurn {
+  return { ...turn, audio: null };
+}
+
+export function stripCallResponseAudio<T extends Record<string, unknown>>(response: T): T {
+  const cloned: Record<string, unknown> = { ...response };
+  if (cloned.openingTurn && typeof cloned.openingTurn === "object") {
+    cloned.openingTurn = stripAssistantTurnAudio(cloned.openingTurn as AssistantTurn);
+  }
+  if (cloned.assistantTurn && typeof cloned.assistantTurn === "object") {
+    cloned.assistantTurn = stripAssistantTurnAudio(cloned.assistantTurn as AssistantTurn);
+  }
+  return cloned as T;
 }

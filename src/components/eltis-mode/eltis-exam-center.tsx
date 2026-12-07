@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/eltis-mode.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,

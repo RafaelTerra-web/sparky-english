@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   useCallback,
   useEffect,
@@ -49,7 +50,17 @@ import type {
 } from "@/lib/eltis-coach-types";
 import type { EltisAskProfessorOverride } from "@/lib/eltis-gemini-shared";
 import type { DrillPreset } from "./eltis-drill-studio";
-import { EltisVideoPlayer } from "./eltis-video-player";
+const EltisVideoPlayer = dynamic(
+  () => import("./eltis-video-player").then((m) => m.EltisVideoPlayer),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="eltis-card" style={{ padding: "1.5rem" }}>
+        Carregando aula em vídeo…
+      </div>
+    ),
+  },
+);
 
 const VIEWS = [
   { id: "Reading", label: "Reading", icon: BookOpen },

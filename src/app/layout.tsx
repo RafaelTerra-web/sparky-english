@@ -9,15 +9,12 @@ import "./shop.css";
 import "./interface.css";
 import "./performance.css";
 import "./study-remap.css";
-import "./music.css";
-import "./music-immersive.css";
 import "./motion.css";
 import "./glass.css";
 import "./opening.css";
 import "./lesson-delight.css";
 import "./quick-journey.css";
 import "./interface-polish.css";
-import "./eltis-mode.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -60,8 +57,6 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   minimumScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };
