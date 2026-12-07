@@ -64,12 +64,27 @@ export const eltisBank: EltisItem[] = [
   read("el-r12", "vocabulary", "The new evidence does not contradict the earlier finding; rather, it refines our understanding of when the effect occurs.", "What does refines mean here?", ["Makes more precise", "Completely rejects", "Makes easier to ignore", "Copies without changing"], "Makes more precise", "The evidence narrows or clarifies the earlier conclusion."),
 ];
 
-export const publicEltisItem = (item: EltisItem): PublicEltisItem => ({
+function shuffleOptionsDeterministic(options: string[], seed: string): string[] {
+  const copy = [...options];
+  let hash = 2166136261 >>> 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  for (let i = copy.length - 1; i > 0; i--) {
+    hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
+    const j = (hash >>> 8) % (i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export const publicEltisItem = (item: EltisItem, seed?: string): PublicEltisItem => ({
   id: item.id,
   section: item.section,
   skill: item.skill,
   prompt: item.prompt,
-  options: item.options,
+  options: shuffleOptionsDeterministic(item.options, `${seed ?? item.id}:${item.id}`),
   ...(item.passage ? { passage: item.passage } : {}),
   ...(item.audioId ? { audioId: item.audioId, maxPlays: item.maxPlays } : {}),
 });

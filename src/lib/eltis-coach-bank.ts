@@ -5,8 +5,10 @@ import type {
   EltisExamAudioId,
 } from "./eltis-coach-types.ts";
 import { ELTIS_BANK_EXPANSION } from "./eltis-bank-expansion.ts";
+import { ELTIS_BANK_V2 } from "./eltis-bank-v2.ts";
 import { ELTIS_LISTENING_SCRIPTS } from "./eltis-listening-scripts.ts";
 import { ELTIS_STUDY_QUESTIONS } from "./eltis-study-questions.ts";
+import { canonicalizeMicroSkill } from "./eltis-taxonomy.ts";
 
 const AUDIO_ID_BY_ITEM_ID: Record<string, string> = {
   "ec-l01": "bell-work",
@@ -205,6 +207,8 @@ const listen = (item: ListenArgs): EltisCoachItem => {
   const audioId = item.audioId ?? AUDIO_ID_BY_ITEM_ID[item.id];
   return {
     ...item,
+    maxPlays: item.part === "math" ? 2 : 1,
+    pool: item.pool ?? "exam",
     audioId,
     topicId: item.topicId ?? TOPIC_ID_BY_ITEM_ID[item.id],
     section: "Listening",
@@ -219,6 +223,7 @@ const listen = (item: ListenArgs): EltisCoachItem => {
 type ReadArgs = Omit<EltisCoachItem, "section" | "microSkill" | "targetSec">;
 const read = (item: ReadArgs): EltisCoachItem => ({
   ...item,
+  pool: item.pool ?? "exam",
   topicId: item.topicId ?? TOPIC_ID_BY_ITEM_ID[item.id],
   section: "Reading",
   microSkill: MICRO_SKILL_BY_ID[item.id] ?? "Leitura acadêmica",
@@ -264,7 +269,7 @@ Approved students receive lab access during Period 7 or after school on Tuesdays
 
 export const eltisCoachBank: EltisCoachItem[] = [
   // =========================================================
-  // LISTENING — PART 1: CLASSROOM DIRECTIONS (maxPlays: 2)
+  // LISTENING — PART 1: CLASSROOM DIRECTIONS (maxPlays: 1)
   // =========================================================
   listen({
     id: "ec-l01",
@@ -274,7 +279,7 @@ export const eltisCoachBank: EltisCoachItem[] = [
     axes: ["listening", "literal"],
     audioId: "bell-work",
     speakerLabel: "Teacher (Classroom Morning Routine)",
-    maxPlays: 2,
+    maxPlays: 1,
     prompt: "Which sequence correctly matches the teacher's instructions?",
     options: [
       "Write individually, compare with a neighbor, then underline a shared idea",
@@ -300,7 +305,7 @@ export const eltisCoachBank: EltisCoachItem[] = [
     axes: ["listening", "literal", "inferential"],
     audioId: "lab-safety",
     speakerLabel: "Science Teacher (Lab Safety)",
-    maxPlays: 2,
+    maxPlays: 1,
     prompt: "Why does the teacher instruct students NOT to carry a damaged glass tube across the room?",
     options: [
       "To prevent injury or breakage while moving damaged glass",
@@ -320,7 +325,7 @@ export const eltisCoachBank: EltisCoachItem[] = [
     difficulty: 5,
     axes: ["listening", "literal"],
     speakerLabel: "AP Biology Teacher",
-    maxPlays: 2,
+    maxPlays: 1,
     transcript:
       "Before uploading your biology lab report tonight, export the document as a PDF rather than a shared link, and include your lab station number in the file name. If you worked with a partner, only one of you should upload the report, provided both full names appear in the top header.",
     prompt: "Under what condition should only ONE partner upload the lab report?",
@@ -342,7 +347,7 @@ export const eltisCoachBank: EltisCoachItem[] = [
     difficulty: 4,
     axes: ["listening", "literal"],
     speakerLabel: "School Librarian",
-    maxPlays: 2,
+    maxPlays: 1,
     transcript:
       "When you finish reviewing the historical newspapers in the reference corner, do not return them to the wooden shelves yourself. Place the folders flat on the gray cart beside the printer so our staff can verify the dates and re-file them properly.",
     prompt: "Where should students put the historical newspaper folders when finished?",
@@ -364,7 +369,7 @@ export const eltisCoachBank: EltisCoachItem[] = [
     difficulty: 5,
     axes: ["listening", "literal", "inferential"],
     speakerLabel: "Substitute Teacher (English Class)",
-    maxPlays: 2,
+    maxPlays: 1,
     transcript:
       "Ms. Parker asked you to finish annotating the two short articles in your packet during class. Skip the essay outline on the back page for now; she will model how to structure that paragraph tomorrow. Leave your completed annotations in the blue bin by the door before the bell rings.",
     prompt: "Why are students told to skip the essay outline on the back page?",
@@ -386,7 +391,7 @@ export const eltisCoachBank: EltisCoachItem[] = [
     difficulty: 5,
     axes: ["listening", "literal"],
     speakerLabel: "Chemistry Teacher",
-    maxPlays: 2,
+    maxPlays: 1,
     transcript:
       "At the end of this titration lab, rinse the glassware with distilled water first, not tap water, because minerals in tap water skew tomorrow's measurements. Then place the beakers upside down on the drying rack, and lower the fume-hood sash until it clicks at the yellow marker.",
     prompt: "What happens if students rinse the glassware with tap water instead of distilled water?",
@@ -531,7 +536,7 @@ export const eltisCoachBank: EltisCoachItem[] = [
     difficulty: 5,
     axes: ["listening", "literal"],
     speakerLabel: "Chemistry Teacher",
-    maxPlays: 2,
+    maxPlays: 1,
     transcript:
       "A standard saline mixture requires three milliliters of salt solution for every twenty-five milliliters of pure water. If a lab bench needs a batch using two hundred milliliters of pure water, how many milliliters of salt solution are required?",
     prompt: "How many milliliters of salt solution are required for 200 mL of pure water?",
@@ -561,20 +566,20 @@ export const eltisCoachBank: EltisCoachItem[] = [
     maxPlays: 1,
     prompt: "What does the teacher imply by advising students to avoid full paragraphs on their slides?",
     options: [
-      "Slides should highlight brief evidence while speakers supply the analysis",
+      "Keep slides concise so speakers supply the analysis",
       "Students are not allowed to quote historical documents directly",
       "Shorter slides guarantee that both partners finish speaking on time",
       "Full paragraphs are acceptable only on the introduction slide",
     ],
-    answer: "Slides should highlight brief evidence while speakers supply the analysis",
+    answer: "Keep slides concise so speakers supply the analysis",
     explanationPt: "Ao pedir citações curtas e explicação com as próprias palavras, a professora indica que o slide apoia a fala, não substitui a análise oral dos alunos.",
     trapPt: "A professora NÃO proíbe citações ('short quotations' são bem-vindas); ela rejeita colar parágrafos inteiros no slide.",
     evidenceCue: "\"Use short quotations and explain the evidence in your own words.\"",
   }),
   listen({
     id: "ec-l14",
-    part: "dialogue",
-    partLabel: "Listening · Part 3: Diálogos Escolares",
+    part: "directions",
+    partLabel: "Listening · Part 1: Instruções de Sala",
     difficulty: 4,
     axes: ["listening", "inferential"],
     audioId: "counselor-schedule",
@@ -582,12 +587,12 @@ export const eltisCoachBank: EltisCoachItem[] = [
     maxPlays: 1,
     prompt: "Why does the counselor present two different schedule options instead of changing Chemistry right away?",
     options: [
-      "Each choice creates a trade-off that depends on the student's preference",
+      "Each choice involves a trade-off for the student",
       "Chemistry is already full during second period",
       "Art class cannot be taken by students enrolled in Algebra",
       "Schedule changes require approval from the Algebra teacher first",
     ],
-    answer: "Each choice creates a trade-off that depends on the student's preference",
+    answer: "Each choice involves a trade-off for the student",
     explanationPt: "Mover Química coloca Álgebra logo após o almoço; manter Química move Arte para sexta à tarde. Como há prós e contras em ambos, o orientador deixa o aluno escolher.",
     trapPt: "Não há menção a falta de vagas nem proibição de matérias — a palavra-chave é 'another option' (troca entre prioridades).",
     evidenceCue: "\"...but that would place algebra immediately after lunch. Another option is... email me your choice.\"",
@@ -626,12 +631,12 @@ export const eltisCoachBank: EltisCoachItem[] = [
       "Mr. Hayes, my thesis statement mentions three causes of urban growth, and I felt pretty good about the introduction. Your introduction sets up the topic smoothly, Sofia. The catch is that your body paragraphs spend four pages on transportation and barely touch housing or factory jobs. Before Friday's final draft, decide whether to expand those sections or narrow your opening claim.",
     prompt: "What is Mr. Hayes suggesting Sofia do before submitting her final draft?",
     options: [
-      "Align her thesis claim with the evidence she actually develops in the essay",
+      "Match her thesis scope to her actual evidence",
       "Rewrite the introduction because the topic is unclear",
       "Remove the transportation section so the essay becomes shorter",
       "Ask for an extension beyond Friday to collect more housing data",
     ],
-    answer: "Align her thesis claim with the evidence she actually develops in the essay",
+    answer: "Match her thesis scope to her actual evidence",
     explanationPt: "Ele elogia a fluidez da introdução, mas aponta desequilíbrio: a tese promete 3 causas e o corpo só desenvolve 1. Logo, ela deve alinhar o escopo da tese ao conteúdo real (expandir os 2 pontos ou estreitar a tese).",
     trapPt: "Ele NÃO critica a clareza da introdução ('sets up the topic smoothly') nem pede para apagar a parte de transporte.",
     distractorNotesPt: {
@@ -653,12 +658,12 @@ export const eltisCoachBank: EltisCoachItem[] = [
       "Did you see the Saturday schedule? Our regional debate round starts at nine, and the bus leaves at seven-thirty sharp. Wait—aren't you taking the morning chemistry review workshop at eight? I signed up last week, yes. If I stay for the workshop, I'll miss the bus, and my parents can't drive out to the other district. Then I'd better talk to Coach Patel after sixth period about swapping my speaking slot.",
     prompt: "What can be inferred about the second student?",
     options: [
-      "She cannot attend both the chemistry workshop and the morning bus departure",
+      "She has a conflict between the workshop and bus",
       "She plans to quit the debate team so she can pass chemistry",
       "Her parents have offered to drive both students after the workshop",
       "Coach Patel already rescheduled the regional debate round",
     ],
-    answer: "She cannot attend both the chemistry workshop and the morning bus departure",
+    answer: "She has a conflict between the workshop and bus",
     explanationPt: "Como o ônibus sai às 7h30, o aulão é às 8h e os pais não podem levá-la depois, existe um conflito insolúvel de horário sem falar com o técnico.",
     trapPt: "Ela diz 'I'd better talk to Coach Patel' (ainda vai conversar), portanto o técnico ainda NÃO remarcou nada (elimina D).",
     evidenceCue: "\"If I stay for the workshop, I'll miss the bus, and my parents can't drive out...\"",
@@ -719,12 +724,12 @@ export const eltisCoachBank: EltisCoachItem[] = [
       "Can the lighting crew test the spotlights during fourth-period choir rehearsal? If the stage lights run at full power while Mr. Bell's choir uses the auditorium, the cooling fans drown out the sopranos. Wait until the choir clears out at one-fifteen, and you'll have the auditorium to yourselves for forty minutes.",
     prompt: "Why must the lighting crew wait until 1:15 to test the spotlights?",
     options: [
-      "Noise from the lighting cooling fans interferes with the choir rehearsal",
+      "Cooling-fan noise disrupts the choir rehearsal",
       "The spotlights are locked in the choir director's storage closet",
       "Electricians are inspecting the auditorium wiring until lunchtime",
       "Choir rehearsals always require complete darkness on stage",
     ],
-    answer: "Noise from the lighting cooling fans interferes with the choir rehearsal",
+    answer: "Cooling-fan noise disrupts the choir rehearsal",
     explanationPt: "O verbo 'drown out' significa abafar o som. As ventoinhas dos refletores fazem barulho suficiente para encobrir as vozes do coral.",
     trapPt: "Atenção ao phrasal verb 'drown out' (abafar som) — um item típico de Level 4–5!",
     evidenceCue: "\"...the cooling fans drown out the sopranos. Wait until the choir clears out at one-fifteen.\"",
@@ -744,12 +749,12 @@ export const eltisCoachBank: EltisCoachItem[] = [
     maxPlays: 1,
     prompt: "According to the lecturer, what triggers plants to close the tiny openings in their leaves?",
     options: [
-      "Losing water faster on hot, dry days than their roots can replace it",
+      "Rapid water loss outpaces absorption by roots",
       "Receiving too much carbon dioxide during rapid photosynthesis",
       "Absorbing excess moisture through the soil after heavy rainfall",
       "Growing leaves faster than the stem can support them",
     ],
-    answer: "Losing water faster on hot, dry days than their roots can replace it",
+    answer: "Rapid water loss outpaces absorption by roots",
     explanationPt: "A palestra explica o gatilho literal: em dias quentes e secos, a perda de água pelas folhas supera a reposição pelas raízes.",
     trapPt: "Limitar CO₂ é uma consequência do fechamento, não o gatilho que faz os estômatos fecharem.",
     evidenceCue: "\"On a hot, dry day, that loss can become faster than the roots can replace it.\"",
@@ -835,12 +840,12 @@ export const eltisCoachBank: EltisCoachItem[] = [
       "Cities are often several degrees warmer than nearby rural farmland, a pattern known as the urban heat island effect. Dark asphalt roads and tar roofs absorb solar radiation throughout the afternoon and release that stored heat slowly at night. By contrast, surfaces with high albedo—light-colored coatings or leafy tree canopies—reflect a much larger fraction of incoming sunlight before it turns into heat.",
     prompt: "Why do urban temperatures often remain elevated even after sunset?",
     options: [
-      "Pavement and dark roofs gradually release heat absorbed during the day",
+      "Dark surfaces release stored daytime heat slowly",
       "Tree canopies trap warm air underneath city streets at night",
       "Rural farmlands emit more solar radiation after dark",
       "Light-colored coatings continue reflecting moonlight into buildings",
     ],
-    answer: "Pavement and dark roofs gradually release heat absorbed during the day",
+    answer: "Dark surfaces release stored daytime heat slowly",
     explanationPt: "O asfalto e os telhados escuros absorvem radiação à tarde e liberam esse calor armazenado lentamente à noite ('release that stored heat slowly at night').",
     trapPt: "As árvores ajudam a refletir a luz durante o dia, elas não prendem calor à noite.",
     evidenceCue: "\"Dark asphalt roads and tar roofs absorb solar radiation... and release that stored heat slowly at night.\"",
@@ -857,12 +862,12 @@ export const eltisCoachBank: EltisCoachItem[] = [
       "Before movable type reached Europe in the mid-fifteenth century, scribes copied books by hand, making even short volumes expensive luxuries reserved for scholars and clergy. Once printing presses lowered book costs, printers discovered a lucrative new market: everyday readers who preferred local languages like German, French, or English over Latin. As a result, spelling and grammar in vernacular languages gradually became more standardized.",
     prompt: "According to the speaker, how did lower printing costs affect everyday languages in Europe?",
     options: [
-      "They encouraged printed works in local languages, helping standardize spelling and grammar",
+      "Printing in local languages helped standardize spelling",
       "They forced everyday readers to learn Latin before buying books",
       "They caused scribes to stop writing in French and German altogether",
       "They restricted new books to university scholars and clergy members",
     ],
-    answer: "They encouraged printed works in local languages, helping standardize spelling and grammar",
+    answer: "Printing in local languages helped standardize spelling",
     explanationPt: "Livros mais baratos abriram mercado para leitores comuns que preferiam línguas locais ('vernacular languages'), padronizando ortografia e gramática.",
     trapPt: "Não confunda o cenário ANTES da prensa (restrito ao latim/clero) com a mudança DEPOIS da prensa.",
     evidenceCue: "\"everyday readers who preferred local languages... As a result, spelling and grammar in vernacular languages gradually became more standardized.\"",
@@ -1654,7 +1659,21 @@ export const eltisCoachBank: EltisCoachItem[] = [
   }),
 ];
 
-eltisCoachBank.push(...ELTIS_STUDY_QUESTIONS, ...ELTIS_BANK_EXPANSION);
+eltisCoachBank.push(...ELTIS_STUDY_QUESTIONS, ...ELTIS_BANK_EXPANSION, ...ELTIS_BANK_V2);
+
+for (const item of eltisCoachBank) {
+  item.microSkill = canonicalizeMicroSkill({
+    part: item.part,
+    microSkill: item.microSkill,
+    axes: item.axes,
+    prompt: item.prompt,
+    grammarTags: item.grammarTags,
+    dataTable: item.dataTable,
+  });
+  if (item.section === "Listening") {
+    item.maxPlays = item.part === "math" ? 2 : 1;
+  }
+}
 
 export const ELTIS_CURATED_SPARKY_LESSONS: EltisCuratedLessonLink[] = [
   { lessonId: "b1-narrativas-02", axis: "grammar", focusPt: "Past Perfect: ordenar ações no passado antes de outro evento" },

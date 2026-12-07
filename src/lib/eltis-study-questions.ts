@@ -7,7 +7,7 @@ import type {
 import { ELTIS_LISTENING_SCRIPTS } from "./eltis-listening-scripts.ts";
 
 const PARTS = {
-  directions: { label: "Directions", seconds: 45, plays: 2 },
+  directions: { label: "Directions", seconds: 45, plays: 1 },
   math: { label: "Math", seconds: 50, plays: 2 },
   dialogue: { label: "Dialogue", seconds: 55, plays: 1 },
   lecture: { label: "Lecture", seconds: 60, plays: 1 },
@@ -112,16 +112,16 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
     passageTitle: "Library access during renovations",
     passageSubject: "School Policy",
     passage:
-      "Although the main entrance will reopen on Monday, the lift beside it will remain closed. Students who need step-free access should continue to enter through the east courtyard. The lift will reopen once it passes inspection, which is scheduled for Wednesday.",
+      "Although the main entrance will reopen on Monday, the elevator beside it will remain closed. Students who need step-free access should continue to enter through the east courtyard. The elevator will reopen once it passes inspection, which is scheduled for Wednesday.",
     prompt: "Which plan is supported by the notice?",
     options: [
       "Use the courtyard on Monday and switch to the main entrance on Wednesday morning.",
-      "Use the courtyard on Monday if you need step-free access and check the lift's status after inspection.",
-      "Use the main entrance on Monday, but arrange for staff to operate the lift.",
-      "Continue entering through the courtyard until the main entrance reopens on Wednesday.",
+      "Use the courtyard on Monday and check the elevator status after inspection.",
+      "Use the main entrance on Monday, but ask staff to operate the elevator.",
+      "Keep using the east courtyard until the main entrance reopens on Wednesday.",
     ],
     answer:
-      "Use the courtyard on Monday if you need step-free access and check the lift's status after inspection.",
+      "Use the courtyard on Monday and check the elevator status after inspection.",
     explanationPt:
       "Although marca a diferença entre entrada e elevador. Once condiciona a reabertura do elevador à aprovação na vistoria.",
     trapPt:
@@ -129,9 +129,9 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
     distractorNotesPt: {
       "Use the courtyard on Monday and switch to the main entrance on Wednesday morning.":
         "A vistoria está agendada para quarta, mas o elevador só reabre DEPOIS de aprovado ('once it passes inspection') — não automaticamente na quarta de manhã.",
-      "Use the main entrance on Monday, but arrange for staff to operate the lift.":
+      "Use the main entrance on Monday, but ask staff to operate the elevator.":
         "O aviso afirma que o elevador permanecerá fechado ('will remain closed'), sem exceção com funcionários.",
-      "Continue entering through the courtyard until the main entrance reopens on Wednesday.":
+      "Keep using the east courtyard until the main entrance reopens on Wednesday.":
         "Troca as datas: a entrada principal reabre na segunda ('reopen on Monday'), não na quarta.",
     },
     evidenceCue: "once it passes inspection",
@@ -418,7 +418,8 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
     id: "ec-study-l05",
     topicId: "dialogue",
     section: "Listening",
-    part: "dialogue",
+    part: "directions",
+    maxPlays: 1,
     axis: "inferential",
     difficulty: 5,
     pool: "training",
@@ -433,10 +434,10 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
     options: [
       "Ask the lighting crew to give up the room during its scheduled slot.",
       "Collect the microphones so they can rehearse while the crew works.",
-      "Ask whether a different studio is available before settling the swap.",
+      "Check if a smaller studio is available before confirming the swap.",
       "Tell Mr. Patel the original room has been secured for Thursday.",
     ],
-    answer: "Ask whether a different studio is available before settling the swap.",
+    answer: "Check if a smaller studio is available before confirming the swap.",
     explanationPt:
       "Would you mind asking é o pedido direto em forma educada. If he says yes deixa o transporte dos microfones para depois da confirmação.",
     trapPt:
@@ -455,7 +456,8 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
     id: "ec-study-l06",
     topicId: "dialogue",
     section: "Listening",
-    part: "dialogue",
+    part: "lecture",
+    maxPlays: 1,
     axis: "inferential",
     difficulty: 5,
     pool: "training",
@@ -471,9 +473,9 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
       "Shorten the explanation of the method so the opening example fits.",
       "Ask for a longer presentation slot and keep the current outline.",
       "Use the final slide to present the method and leave the example at the beginning.",
-      "Move the example to the end as a reference and spend speaking time on the method.",
+      "Put the example on the final slide and focus on explaining the method.",
     ],
-    answer: "Move the example to the end as a reference and spend speaking time on the method.",
+    answer: "Put the example on the final slide and focus on explaining the method.",
     explanationPt:
       "Could see it working expressa aprovação com uma condição. Would you be open to introduz a proposta de manter o exemplo no slide final para priorizar o método na fala.",
     trapPt:
@@ -1975,7 +1977,7 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
     speakerLabel: "Algebra Teacher (Workshop Rental)",
     reviewed: true,
     microSkill: "Identificar taxa variável (per hour)",
-    prompt: "How much does the robotics club pay for each hour of workshop rental?",
+    prompt: "Step 1 (from the audio): How much does the robotics club pay for each hour of workshop rental?",
     options: [
       "Forty-five dollars per hour",
       "One hundred fifty-three dollars per hour",
@@ -2013,7 +2015,7 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
     speakerLabel: "Math Teacher (Paper Fraction Step 1)",
     reviewed: true,
     microSkill: "Primeiro passo de fração (one third of 36)",
-    prompt: "How many sheets of blue paper does the art club use for posters (one third of 36)?",
+    prompt: "Step 1 (from the audio): How many sheets of blue paper does the art club use for posters (one third of 36)?",
     options: ["12 sheets", "9 sheets", "4 sheets", "24 sheets"],
     answer: "12 sheets",
     explanationPt:
@@ -2036,8 +2038,9 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
     id: "ec-g-di01",
     topicId: "dialogue",
     section: "Listening",
-    part: "dialogue",
-    partLabel: "Listening · Base: Diálogos",
+    part: "directions",
+    maxPlays: 1,
+    partLabel: "Listening · Base: Instruções e Recados",
     axis: "literal",
     difficulty: 1,
     pool: "training",
@@ -2107,8 +2110,9 @@ export const ELTIS_STUDY_QUESTIONS: EltisCoachItem[] = [
     id: "ec-g-di03",
     topicId: "dialogue",
     section: "Listening",
-    part: "dialogue",
-    partLabel: "Listening · Base: Diálogos",
+    part: "directions",
+    maxPlays: 1,
+    partLabel: "Listening · Base: Instruções e Recados",
     axis: "literal",
     difficulty: 2,
     pool: "training",

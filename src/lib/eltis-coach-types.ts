@@ -40,6 +40,8 @@ export type EltisDrillLaunchRequest = {
   part?: EltisCoachPart;
   topicId?: string;
   videoEpisodeId?: string;
+  count?: number;
+  planBlockId?: string;
 };
 
 export type EltisActiveStudyContext = {
@@ -56,6 +58,13 @@ export type EltisDataTable = {
   caption: string;
   headers: string[];
   rows: string[][];
+};
+
+export type EltisVisualScene = {
+  kind: "whiteboard" | "lab-bench" | "school-map" | "desk-layout" | "notice-board";
+  title: string;
+  subtitle?: string;
+  items: Array<{ label: string; detail?: string; badge?: string }>;
 };
 
 export type EltisConfusingPair = {
@@ -89,6 +98,7 @@ export type EltisCoachItem = {
   passageSubject?: "Science" | "History" | "Literature" | "School Policy" | "Geography" | "Technology";
   passage?: string;
   dataTable?: EltisDataTable;
+  visualScene?: EltisVisualScene;
   pool?: "training" | "diagnostic" | "exam" | "transfer";
   transferPairId?: string;
   topicId?: string;
@@ -129,6 +139,7 @@ export type EltisItemMastery = {
   streak: number;
   lastAnswer: string;
   lastCorrect: boolean;
+  firstAttemptCorrect?: boolean;
   updatedAt: string;
   intervalHours: number;
   nextReviewAt: string;
@@ -181,9 +192,53 @@ export type EltisActiveExam = {
   answers: Record<string, string>;
   eliminated: Record<string, string[]>;
   playCounts: Record<string, number>;
+  itemTimings?: Record<string, number>;
   technicalFailures?: string[];
   startedAt: number;
   elapsedSec: number;
+};
+
+export type PublicEltisCoachItem = {
+  id: string;
+  section: "Listening" | "Reading";
+  part: EltisCoachPart;
+  partLabel: string;
+  microSkill: string;
+  targetSec: number;
+  difficulty: EltisDifficulty;
+  axes: EltisDiagnosticAxis[];
+  prompt: string;
+  options: string[];
+  audioId?: EltisExamAudioId;
+  speakerLabel?: string;
+  maxPlays?: 1 | 2;
+  passageTitle?: string;
+  passageSubject?: EltisCoachItem["passageSubject"];
+  passage?: string;
+  dataTable?: EltisDataTable;
+  visualScene?: EltisVisualScene;
+};
+
+export type PublicEltisExamSession = {
+  id: string;
+  mode: EltisExamMode;
+  bankVersion: string;
+  section: "Listening" | "Reading";
+  awaitingReadingStart: boolean;
+  listeningCount: number;
+  total: number;
+  index: number;
+  listeningDurationSec: number;
+  readingDurationSec: number;
+  sectionStartedAt: number;
+  sectionDeadlineAt: number;
+  startedAt: number;
+  answers: Record<string, string>;
+  flagged: string[];
+  eliminated: Record<string, string[]>;
+  playCounts: Record<string, number>;
+  technicalFailures: string[];
+  items: PublicEltisCoachItem[];
 };
 
 export type EltisProfessorPrefs = {
@@ -199,6 +254,9 @@ export type EltisCoachState = {
   dailyGoalQuestions: number;
   dailyDay: string;
   dailyAnswered: number;
+  planDuration?: 15 | 30 | 45 | 60 | 90 | 120 | 150;
+  completedPlanBlocksDay?: string;
+  completedPlanBlocks?: string[];
   drillMastery: Record<string, EltisItemMastery>;
   mistakeQueue: string[];
   examHistory: EltisExamRecord[];
@@ -246,6 +304,7 @@ export type EltisVideoMetadata = {
   sparkyLessonId?: string;
   guidedQuestionIds?: string[];
   eltisQuestionIds?: string[];
+  needsAudioRegen?: boolean;
 };
 
 export type EltisVideoEpisode = EltisVideoMetadata & {

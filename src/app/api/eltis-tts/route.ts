@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { readSession, sameOrigin, SESSION_COOKIE } from "@/lib/auth-session";
+import { isEltisFocusEligible } from "@/lib/eltis-focus-access";
 import {
   cleanGeminiTtsPcm,
   extractPcm16FromGeminiAudio,
@@ -10,12 +11,14 @@ import {
   resolveGeminiEndpoint,
   splitTextForTts,
 } from "@/lib/eltis-gemini-shared";
-import { checkEltisRateLimit } from "@/lib/eltis-rate-limit";
+import { checkDistributedEltisRateLimit } from "@/lib/eltis-rate-limit";
 import {
   ELTIS_AUDIO_SAMPLE_RATE,
   ELTIS_VOICE_CAST,
   getChatTtsModels,
 } from "@/lib/eltis-voice-policy";
+
+export const maxDuration = 45;
 
 const headers = { "Cache-Control": "private, no-store" };
 
@@ -122,8 +125,11 @@ export async function POST(request: NextRequest) {
   if (!user) {
     return NextResponse.json({ error: "Faça login novamente." }, { status: 401, headers });
   }
+  if (!isEltisFocusEligible(user)) {
+    return NextResponse.json({ error: "Recurso não habilitado para esta conta." }, { status: 403, headers });
+  }
 
-  const limit = checkEltisRateLimit(user.id, "eltis-tts", {
+  const limit = await checkDistributedEltisRateLimit(user.id, "eltis-tts", {
     maxRequests: 30,
     windowMs: 60_000,
     maxConcurrent: 2,
@@ -141,16 +147,16 @@ export async function POST(request: NextRequest) {
       lang?: "pt-BR" | "en-US";
       modelTier?: "expressive" | "fast";
       mascot?: "sparky" | "pinky";
-      style?: string;
+      preset?: "tutor" | "example" | "question";
     };
 
     const rawText = typeof body.text === "string" ? body.text.trim() : "";
-    const chunks = splitTextForTts(rawText, 1000, 4);
+    const chunks = splitTextForTts(rawText, 700, 3);
     if (chunks.length === 0) {
       return NextResponse.json({ error: "Texto vazio." }, { status: 400, headers });
     }
 
-    // Security policy: NEVER accept client-supplied API keys.
+    // Security policy: NEVER accept client-supplied API keys or arbitrary style instructions.
     const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
     if (!apiKey) {
       return NextResponse.json({ fallback: true, reason: "no_api_key" }, { headers });
@@ -159,19 +165,21 @@ export async function POST(request: NextRequest) {
     const lang = body.lang === "en-US" ? "en-US" : "pt-BR";
     const cast = body.mascot === "pinky" ? ELTIS_VOICE_CAST.pinky : ELTIS_VOICE_CAST.sparky;
     const voiceName = cast.voiceName;
+    const preset = body.preset === "question" ? "question" : body.preset === "example" ? "example" : "tutor";
     const style =
-      typeof body.style === "string" && body.style.trim()
-        ? body.style.trim().slice(0, 220)
-        : lang === "pt-BR"
-          ? `${cast.defaultStyle} Natural Brazilian Portuguese accent.`
-          : cast.defaultStyle;
+      preset === "question"
+        ? "Clear, neutral American exam reader articulating the question and options steadily."
+        : preset === "example"
+          ? "Clear American English classroom pronunciation at a natural learning pace."
+          : lang === "pt-BR"
+            ? `${cast.defaultStyle} Natural Brazilian Portuguese accent.`
+            : cast.defaultStyle;
     const models = getChatTtsModels(body.modelTier ?? "fast");
 
     const pcmChunks: Buffer[] = [];
     let sampleRate: number = ELTIS_AUDIO_SAMPLE_RATE;
     let channels = 1;
     let modelUsed = models[0];
-    const gapBuffer = Buffer.alloc(Math.round(ELTIS_AUDIO_SAMPLE_RATE * 0.18) * 2);
 
     for (let i = 0; i < chunks.length; i++) {
       const result = await synthesizeChunk({
@@ -196,24 +204,22 @@ export async function POST(request: NextRequest) {
       modelUsed = result.modelUsed;
       pcmChunks.push(masterStudioPcm16(result.pcm, result.sampleRate));
       if (i < chunks.length - 1) {
-        pcmChunks.push(gapBuffer);
+        pcmChunks.push(Buffer.alloc(Math.round(sampleRate * 0.18) * channels * 2));
       }
     }
 
     const combinedPcm = Buffer.concat(pcmChunks);
     const outBuffer = pcm16ToWav(combinedPcm, sampleRate, channels);
 
-    return NextResponse.json(
-      {
-        fallback: false,
-        audioBase64: outBuffer.toString("base64"),
-        mimeType: "audio/wav",
-        modelUsed,
-        voiceName,
-        chunks: chunks.length,
+    return new NextResponse(new Uint8Array(outBuffer), {
+      status: 200,
+      headers: {
+        ...headers,
+        "Content-Type": "audio/wav",
+        "X-Eltis-Model": modelUsed,
+        "X-Eltis-Voice": voiceName,
       },
-      { headers },
-    );
+    });
   } catch {
     return NextResponse.json({ fallback: true, reason: "unknown_error" }, { headers });
   } finally {

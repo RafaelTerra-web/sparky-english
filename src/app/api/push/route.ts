@@ -10,7 +10,7 @@ export async function GET() {
   const user = await readSession((await cookies()).get(SESSION_COOKIE)?.value);
   if (!user) return json({ error: 'unauthorized' }, 401);
   if (!pushConfigured()) return json({ available: false, publicKey: null });
-  const ready = await pushDatabase().from('sparky_media_progress').select('track_id').limit(1);
+  const ready = await pushDatabase().from('sparky_push_subscriptions').select('device_id').limit(1);
   return json({ available: !ready.error, publicKey: ready.error ? null : process.env.SPARKY_VAPID_PUBLIC_KEY });
 }
 
@@ -24,21 +24,21 @@ export async function POST(request: Request) {
   if (!validPushSubscription(subscription)) return json({ error: 'invalid-subscription' }, 400);
   const db = pushDatabase();
   const accountKey = pushAccountKey(user.id);
-  const trackId = pushTrackId(subscription.endpoint);
-  const current = await db.from('sparky_media_progress').select('state').eq('account_key', accountKey).eq('track_id', trackId).maybeSingle();
+  const deviceId = pushTrackId(subscription.endpoint);
+  const current = await db.from('sparky_push_subscriptions').select('state').eq('account_key', accountKey).eq('device_id', deviceId).maybeSingle();
   if (current.error) return json({ error: 'push-unavailable' }, 503);
   const previousState = current.data?.state as { lastSentAt?: unknown } | undefined;
   const lastSentAt = typeof previousState?.lastSentAt === 'string' ? previousState.lastSentAt : null;
   const state = { kind: 'push-subscription-v1', endpoint: subscription.endpoint, keys: subscription.keys, lastSentAt };
-  const result = notificationsEnabled() ? await db.rpc('sparky_push_register', { p_account: accountKey, p_device: trackId, p_state: state }) : await db.from('sparky_media_progress').upsert({
+  const result = notificationsEnabled() ? await db.rpc('sparky_push_register', { p_account: accountKey, p_device: deviceId, p_state: state }) : await db.from('sparky_push_subscriptions').upsert({
     account_key: accountKey,
-    track_id: trackId,
+    device_id: deviceId,
     revision: 1,
     state,
     updated_at: new Date().toISOString(),
-  }, { onConflict: 'account_key,track_id' });
+  }, { onConflict: 'account_key,device_id' });
   if (!result.error && !notificationsEnabled()) {
-    const removed = await db.from('sparky_media_progress').delete().eq('track_id', trackId).neq('account_key', accountKey);
+    const removed = await db.from('sparky_push_subscriptions').delete().eq('device_id', deviceId).neq('account_key', accountKey);
     if (removed.error) return json({ error: 'push-unavailable' }, 503);
   }
   return result.error ? json({ error: 'push-unavailable' }, 503) : json({ subscribed: true });
@@ -53,6 +53,6 @@ export async function DELETE(request: Request) {
   try { body = await readBoundedJson(request, 4096); } catch { return json({ error: 'invalid-subscription' }, 400); }
   const endpoint = (body as { endpoint?: unknown } | null)?.endpoint;
   if (typeof endpoint !== 'string' || endpoint.length > 2048) return json({ error: 'invalid-subscription' }, 400);
-  const result = await pushDatabase().from('sparky_media_progress').delete().eq('account_key', pushAccountKey(user.id)).eq('track_id', pushTrackId(endpoint));
+  const result = await pushDatabase().from('sparky_push_subscriptions').delete().eq('account_key', pushAccountKey(user.id)).eq('device_id', pushTrackId(endpoint));
   return result.error ? json({ error: 'push-unavailable' }, 503) : json({ subscribed: false });
 }

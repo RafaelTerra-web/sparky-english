@@ -32,6 +32,7 @@ export function EltisSettingsView({
   userId,
   mascot,
   state,
+  storage = "browser",
   voice,
   onUpdateProfessorPrefs,
   onUpdateBaseline,
@@ -43,6 +44,7 @@ export function EltisSettingsView({
   userId: string;
   mascot: MascotId;
   state: EltisCoachState;
+  storage?: "account" | "browser";
   voice: ProfessorVoiceState;
   onUpdateProfessorPrefs: (patch: Partial<EltisProfessorPrefs>) => void;
   onUpdateBaseline: (baseline: EltisOfficialBaseline) => void;
@@ -80,6 +82,9 @@ export function EltisSettingsView({
           <p className="eyebrow">{t("PREFERÊNCIAS")}</p>
           <h1>{t("Configurações do Intensivo ELTiS")}</h1>
         </div>
+        <span className="eltis-priority-chip" data-storage-status={storage}>
+          {t(storage === "account" ? "Sincronizado na conta" : "Salvo apenas neste navegador")}
+        </span>
       </header>
 
       {/* 1. MODE SWITCHER */}

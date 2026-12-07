@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,12 +12,12 @@ import {
   Compass,
   FileCheck2,
   FileText,
+  Flag,
   Headphones,
   Lightbulb,
   Pause,
   Play,
   RotateCcw,
-  ShieldCheck,
   Volume2,
   X,
   XCircle,
@@ -29,14 +29,11 @@ import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
 import {
   bandForScore,
-  buildExamReport,
   ELTIS_AXES,
   ELTIS_AXIS_META,
-  ELTIS_BANK_VERSION,
   extractEvidenceHighlight,
+  extractTableEvidenceMatches,
   getStrategyNudgePt,
-  orderEltisOptions,
-  selectExamBlueprint,
 } from "@/lib/eltis-coach-state";
 import type {
   EltisActiveExam,
@@ -45,19 +42,20 @@ import type {
   EltisDiagnosticAxis,
   EltisExamMode,
   EltisExamRecord,
+  PublicEltisExamSession,
 } from "@/lib/eltis-coach-types";
 import {
   playEltisStimulus,
   prefetchEltisStimulus,
-  speakQuestionReadAloud,
   type EltisAudioController,
   type EltisAudioStatus,
 } from "@/lib/eltis-coach-audio";
 import { EltisVocabGlossaryCard, renderInteractiveBlankPrompt } from "@/components/eltis-mode/eltis-vocab-helpers";
-import { EltisSimulator } from "@/components/eltis-simulator";
+import { EltisVisualSceneCard } from "@/components/eltis-mode/eltis-visual-scene";
 import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
 
-const itemById = new Map(eltisCoachBank.map((item) => [item.id, item]));
+const fallbackItemById = new Map(eltisCoachBank.map((item) => [item.id, item]));
+const examTokenKey = (userId?: string) => `sparky-eltis-exam-token:${userId || "anon"}`;
 
 type ExamAskProfessorContextOverride = {
   item?: EltisCoachItem;
@@ -135,103 +133,266 @@ function renderExamCompletedPrompt(prompt: string, answer: string) {
 export function EltisExamCenter({
   userId,
   mascot,
-  level,
-  completed,
   state,
+  autoStartMode,
+  onClearAutoStart,
   onSaveActiveExam,
   onCompleteExam,
   onExamActiveChange,
   onTrainAxis,
   onAskProfessor,
-  onOpenSparkyLesson,
 }: {
-  userId: string;
+  userId?: string;
   mascot: MascotId;
-  level: Level;
-  completed: Record<string, string>;
+  level?: Level;
+  completed?: Record<string, string>;
   state: EltisCoachState;
+  autoStartMode?: EltisExamMode | null;
+  onClearAutoStart?: () => void;
   onSaveActiveExam: (exam: EltisActiveExam | null) => void;
   onCompleteExam: (record: EltisExamRecord) => void;
-  onExamActiveChange: (active: boolean) => void;
+  onExamActiveChange?: (active: boolean) => void;
   onTrainAxis: (axis: EltisDiagnosticAxis) => void;
-  onAskProfessor: (prompt: string, contextOverride?: ExamAskProfessorContextOverride) => void;
-  onOpenSparkyLesson: (lesson: Lesson) => void;
+  onAskProfessor?: (prompt: string, contextOverride?: ExamAskProfessorContextOverride) => void;
+  onOpenSparkyLesson?: (lesson: Lesson) => void;
 }) {
   const persona = getProfessorPersona(mascot);
   const askPinkyLabel =
     mascot === "pinky" ? "Perguntar à Pinky" : `Perguntar ${persona.toArticle} ${persona.name}`;
-  const [sealedMode, setSealedMode] = useState(false);
+  const [activeSession, setActiveSession] = useState<PublicEltisExamSession | null>(null);
+  const [examToken, setExamToken] = useState<string | null>(null);
+  const [reviewItemsById, setReviewItemsById] = useState<Map<string, EltisCoachItem>>(fallbackItemById);
+  const [examBusy, setExamBusy] = useState(false);
+  const [examError, setExamError] = useState("");
   const [viewReport, setViewReport] = useState<EltisExamRecord | null>(null);
   const [reviewFilter, setReviewFilter] = useState<"all" | "wrong" | "listening" | "reading">("all");
   const [reviewPlayingId, setReviewPlayingId] = useState<string | null>(null);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
-  const [selected, setSelected] = useState<string>(() => {
-    if (!state.activeExam) return "";
-    const curId = state.activeExam.itemIds[state.activeExam.index];
-    return curId ? state.activeExam.answers[curId] ?? "" : "";
-  });
-  const [elapsed, setElapsed] = useState<number>(() => state.activeExam?.elapsedSec ?? 0);
+  const [selected, setSelected] = useState<string>("");
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [audioStatus, setAudioStatus] = useState<EltisAudioStatus>("idle");
   const [audioError, setAudioError] = useState("");
   const [audioTechnicalFailure, setAudioTechnicalFailure] = useState(false);
-  const [readAloudPlaying, setReadAloudPlaying] = useState(false);
 
   const audioCtrl = useRef<EltisAudioController | null>(null);
   const reviewAudioCtrl = useRef<EltisAudioController | null>(null);
-  const stopReadAloud = useRef<(() => void) | null>(null);
+  const itemEnteredAtRef = useRef<number>(Date.now());
+  const deadlineAutoTriggeredRef = useRef<string | null>(null);
 
-  const active = state.activeExam;
-  const activeItem = active ? itemById.get(active.itemIds[active.index]) : undefined;
+  const activeItem = activeSession ? activeSession.items[activeSession.index] : undefined;
   const timerPausedForAudio = audioStatus === "unavailable" || audioTechnicalFailure;
+  const remainingSec = activeSession
+    ? Math.max(0, Math.ceil((activeSession.sectionDeadlineAt - nowMs) / 1000))
+    : 0;
+  const itemById = reviewItemsById;
+
+  const persistToken = useCallback(
+    (token: string | null) => {
+      setExamToken(token);
+      try {
+        if (token) localStorage.setItem(examTokenKey(userId), token);
+        else localStorage.removeItem(examTokenKey(userId));
+      } catch {
+        /* ignore storage errors */
+      }
+    },
+    [userId],
+  );
+
+  const callExamApi = useCallback(
+    async (payload: Record<string, unknown>) => {
+      setExamBusy(true);
+      setExamError("");
+      try {
+        const res = await fetch("/api/eltis-exam", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as {
+          error?: string;
+          active?: PublicEltisExamSession | null;
+          examToken?: string;
+          finished?: boolean;
+          abandoned?: boolean;
+          report?: EltisExamRecord;
+          reviewItems?: EltisCoachItem[];
+        };
+        if (!res.ok) {
+          if (res.status === 409) {
+            persistToken(null);
+            setActiveSession(null);
+            onSaveActiveExam(null);
+          }
+          throw new Error(data.error || "Não foi possível atualizar o simulado.");
+        }
+        if (data.abandoned) {
+          persistToken(null);
+          setActiveSession(null);
+          onSaveActiveExam(null);
+          return data;
+        }
+        if (data.finished && data.report) {
+          persistToken(null);
+          setActiveSession(null);
+          if (Array.isArray(data.reviewItems) && data.reviewItems.length > 0) {
+            const nextMap = new Map(fallbackItemById);
+            for (const ri of data.reviewItems) nextMap.set(ri.id, ri);
+            setReviewItemsById(nextMap);
+          }
+          onCompleteExam(data.report);
+          setViewReport(data.report);
+          setSelected("");
+          return data;
+        }
+        if (data.active) {
+          setActiveSession(data.active);
+          setNowMs(Date.now());
+          if (data.examToken) persistToken(data.examToken);
+          const curItem = data.active.items[data.active.index];
+          setSelected(curItem ? data.active.answers[curItem.id] ?? "" : "");
+          itemEnteredAtRef.current = Date.now();
+          onSaveActiveExam({
+            id: data.active.id,
+            mode: data.active.mode,
+            bankVersion: data.active.bankVersion,
+            itemIds: data.active.items.map((i) => i.id),
+            index: data.active.index,
+            answers: data.active.answers,
+            eliminated: data.active.eliminated,
+            playCounts: data.active.playCounts,
+            technicalFailures: data.active.technicalFailures,
+            startedAt: data.active.startedAt,
+            elapsedSec: Math.max(0, Math.round((Date.now() - data.active.startedAt) / 1000)),
+          });
+        }
+        return data;
+      } catch (err) {
+        setExamError(err instanceof Error ? err.message : "Erro ao comunicar com o servidor.");
+        return null;
+      } finally {
+        setExamBusy(false);
+      }
+    },
+    [onCompleteExam, onSaveActiveExam, persistToken],
+  );
+
+  // Restore active exam session on mount (from server DB or sealed examToken)
+  useEffect(() => {
+    let cancelled = false;
+    async function restore() {
+      let savedToken: string | null = null;
+      try {
+        savedToken = localStorage.getItem(examTokenKey(userId));
+      } catch {
+        savedToken = null;
+      }
+      if (savedToken) {
+        setExamToken(savedToken);
+        await callExamApi({ action: "resume", examToken: savedToken });
+        return;
+      }
+      const res = await fetch("/api/eltis-exam", { cache: "no-store" }).catch(() => null);
+      if (!res || !res.ok || cancelled) return;
+      const data = (await res.json().catch(() => null)) as {
+        active?: PublicEltisExamSession | null;
+        examToken?: string;
+      } | null;
+      if (!cancelled && data?.active) {
+        setActiveSession(data.active);
+        setNowMs(Date.now());
+        if (data.examToken) persistToken(data.examToken);
+        const curItem = data.active.items[data.active.index];
+        setSelected(curItem ? data.active.answers[curItem.id] ?? "" : "");
+        itemEnteredAtRef.current = Date.now();
+      }
+    }
+    void restore();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   useEffect(() => {
-    onExamActiveChange(Boolean(active));
-    return () => onExamActiveChange(false);
-  }, [active, onExamActiveChange]);
+    onExamActiveChange?.(Boolean(activeSession));
+    return () => onExamActiveChange?.(false);
+  }, [activeSession, onExamActiveChange]);
 
+  // Countdown tick per section
   useEffect(() => {
-    if (!active || timerPausedForAudio) return;
+    if (!activeSession || activeSession.awaitingReadingStart || timerPausedForAudio) return;
     const timer = window.setInterval(() => {
-      setElapsed((prev) => prev + 1);
+      setNowMs(Date.now());
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [active, timerPausedForAudio]);
+  }, [activeSession, timerPausedForAudio]);
+
+  // Auto-advance / finish when section countdown hits 0
+  useEffect(() => {
+    if (!activeSession || activeSession.awaitingReadingStart || timerPausedForAudio || examBusy) return;
+    if (remainingSec > 0) return;
+    const lockKey = `${activeSession.id}:${activeSession.section}`;
+    if (deadlineAutoTriggeredRef.current === lockKey) return;
+    deadlineAutoTriggeredRef.current = lockKey;
+    const timer = window.setTimeout(() => {
+      stopAllAudio();
+      if (activeSession.section === "Listening") {
+        void callExamApi({ action: "start-reading", examToken });
+      } else {
+        void callExamApi({ action: "finish", examToken });
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [activeSession, callExamApi, examBusy, examToken, remainingSec, timerPausedForAudio]);
 
   // Controlled single-next-item prefetch for upcoming Listening question
   useEffect(() => {
-    if (!active) return;
-    const nextId = active.itemIds[active.index + 1];
-    const nextItem = nextId ? itemById.get(nextId) : undefined;
+    if (!activeSession) return;
+    const nextItem = activeSession.items[activeSession.index + 1];
     if (nextItem?.section === "Listening" && nextItem.audioId) {
       prefetchEltisStimulus(nextItem.audioId);
     }
-  }, [active]);
+  }, [activeSession]);
 
   useEffect(() => {
-    if (!active || viewReport || sealedMode) return;
-    if (!activeItem) return;
-    const options = orderEltisOptions(activeItem, active.index, active.id);
-    const elim = active.eliminated[activeItem.id] ?? [];
+    if (!activeSession || activeSession.awaitingReadingStart || viewReport || !activeItem) return;
+    const options = activeItem.options;
+    const elim = activeSession.eliminated[activeItem.id] ?? [];
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (event.key === "Enter" && selected) {
+      if (event.key === "Enter" && selected && !examBusy) {
         if (target?.closest("button, summary, a")) return;
         event.preventDefault();
         stopAllAudio();
-        const nextAnswers = { ...active.answers, [activeItem.id]: selected };
-        const updated: EltisActiveExam = { ...active, answers: nextAnswers, elapsedSec: elapsed };
-        if (active.index + 1 >= active.itemIds.length) {
-          const record = buildExamReport(eltisCoachBank, updated, elapsed);
-          onCompleteExam(record);
-          setViewReport(record);
-          setSelected("");
+        const itemSec = Math.max(1, Math.round((Date.now() - itemEnteredAtRef.current) / 1000));
+        if (activeSession.section === "Listening") {
+          void callExamApi({
+            action: "answer",
+            examToken,
+            itemId: activeItem.id,
+            selected,
+            elapsedSec: itemSec,
+          });
+        } else if (activeSession.index + 1 < activeSession.total) {
+          void callExamApi({
+            action: "navigate",
+            examToken,
+            itemId: activeItem.id,
+            selected,
+            elapsedSec: itemSec,
+            targetIndex: activeSession.index + 1,
+          });
         } else {
-          onSaveActiveExam({ ...updated, index: active.index + 1 });
-          setSelected("");
-          setConfirmAbandon(false);
-          setAudioError("");
+          void callExamApi({
+            action: "answer",
+            examToken,
+            itemId: activeItem.id,
+            selected,
+            elapsedSec: itemSec,
+          });
         }
         return;
       }
@@ -247,14 +408,12 @@ export function EltisExamCenter({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, activeItem, viewReport, sealedMode, selected, elapsed]);
+  }, [activeSession, activeItem, callExamApi, examBusy, examToken, selected, viewReport]);
 
   useEffect(() => {
     return () => {
       audioCtrl.current?.stop();
       reviewAudioCtrl.current?.stop();
-      stopReadAloud.current?.();
     };
   }, []);
 
@@ -263,11 +422,8 @@ export function EltisExamCenter({
     audioCtrl.current = null;
     reviewAudioCtrl.current?.stop();
     reviewAudioCtrl.current = null;
-    stopReadAloud.current?.();
-    stopReadAloud.current = null;
     setAudioStatus("idle");
     setReviewPlayingId(null);
-    setReadAloudPlaying(false);
   }
 
   function handleReviewReplayAudio(item: EltisCoachItem) {
@@ -278,8 +434,6 @@ export function EltisExamCenter({
       return;
     }
     reviewAudioCtrl.current?.stop();
-    stopReadAloud.current?.();
-    setReadAloudPlaying(false);
     setReviewPlayingId(item.id);
     reviewAudioCtrl.current = playEltisStimulus(item, {
       mascot,
@@ -292,62 +446,34 @@ export function EltisExamCenter({
     });
   }
 
-  function startNewExam(mode: EltisExamMode) {
-    stopAllAudio();
-    setViewReport(null);
-    setConfirmAbandon(false);
-    const seed = `exam-${Date.now()}-${state.examHistory.length + 1}`;
-    const recentExamItemIds = state.examHistory
-      .slice(-2)
-      .flatMap((rec) => rec.answers.map((a) => a.itemId));
-    const items = selectExamBlueprint(eltisCoachBank, mode, {
-      seed,
-      seenItemIds: Object.keys(state.drillMastery),
-      recentExamItemIds,
-    });
-    const fresh: EltisActiveExam = {
-      id: `exam-${Date.now()}`,
-      mode,
-      seed,
-      bankVersion: ELTIS_BANK_VERSION,
-      itemIds: items.map((item) => item.id),
-      index: 0,
-      answers: {},
-      eliminated: {},
-      playCounts: {},
-      technicalFailures: [],
-      startedAt: Date.now(),
-      elapsedSec: 0,
-    };
-    setElapsed(0);
-    setSelected("");
-    setAudioError("");
-    setAudioTechnicalFailure(false);
-    onSaveActiveExam(fresh);
-  }
+  const startNewExam = useCallback(
+    async (mode: EltisExamMode) => {
+      stopAllAudio();
+      setViewReport(null);
+      setConfirmAbandon(false);
+      setAudioError("");
+      setAudioTechnicalFailure(false);
+      deadlineAutoTriggeredRef.current = null;
+      await callExamApi({ action: "start", mode });
+    },
+    [callExamApi],
+  );
 
-  function abandonExam() {
-    stopAllAudio();
-    onSaveActiveExam(null);
-    setSelected("");
-    setAudioError("");
-  }
+  useEffect(() => {
+    if (autoStartMode && !activeSession && !examBusy) {
+      const mode = autoStartMode;
+      const timer = window.setTimeout(() => {
+        onClearAutoStart?.();
+        void startNewExam(mode);
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [activeSession, autoStartMode, examBusy, onClearAutoStart, startNewExam]);
 
-  if (sealedMode) {
-    return (
-      <div className="eltis-sealed-wrapper">
-        <button type="button" className="text-button" onClick={() => setSealedMode(false)}>
-          ← {t("Voltar à Central de Simulados ELTiS 2.0")}
-        </button>
-        <EltisSimulator
-          userId={userId}
-          mascot={mascot}
-          level={level}
-          completed={completed}
-          onOpen={onOpenSparkyLesson}
-        />
-      </div>
-    );
+  async function abandonExam() {
+    stopAllAudio();
+    setAudioError("");
+    await callExamApi({ action: "abandon", examToken });
   }
 
   if (viewReport) {
@@ -444,21 +570,23 @@ export function EltisExamCenter({
                 {t(`Fazer treino curto guiado de ${ELTIS_AXIS_META[weakest].shortPt}`)}{" "}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() =>
-                  onAskProfessor(
-                    `Fiz ${viewReport.correct}/${evaluatedTotal} (${viewReport.percent}%) no simulado interno. Minha maior dificuldade foi ${ELTIS_AXIS_META[weakest].labelPt}. Vamos revisar passo a passo as questões que mais pesaram?`,
-                    {
-                      source: "exam-review",
-                      activityLabel: `Revisão do Simulado (${viewReport.mode === "full-50" ? "50q" : "24q"})`,
-                    },
-                  )
-                }
-              >
-                <Bot size={16} aria-hidden="true" /> {t(`Revisar erros com ${persona.name}`)}
-              </button>
+              {onAskProfessor && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() =>
+                    onAskProfessor(
+                      `Fiz ${viewReport.correct}/${evaluatedTotal} (${viewReport.percent}%) no simulado interno. Minha maior dificuldade foi ${ELTIS_AXIS_META[weakest].labelPt}. Vamos revisar passo a passo as questões que mais pesaram?`,
+                      {
+                        source: "exam-review",
+                        activityLabel: `Revisão do Simulado (${viewReport.mode === "full-50" ? "50q" : "24q"})`,
+                      },
+                    )
+                  }
+                >
+                  <Bot size={16} aria-hidden="true" /> {t(`Revisar erros com ${persona.name}`)}
+                </button>
+              )}
             </div>
           </section>
         )}
@@ -504,21 +632,23 @@ export function EltisExamCenter({
           >
             {t("Voltar aos simulados")}
           </button>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() =>
-              onAskProfessor(
-                `Terminei o simulado interno com ${viewReport.correct}/${evaluatedTotal} (${viewReport.percent}%). Meu menor desempenho foi em ${ELTIS_AXIS_META[weakest].labelPt}. O que devo estudar primeiro?`,
-                {
-                  source: "exam-review",
-                  activityLabel: `Revisão do Simulado (${viewReport.mode === "full-50" ? "50q" : "24q"})`,
-                },
-              )
-            }
-          >
-            <Bot size={16} aria-hidden="true" /> {t(`Analisar boletim com ${persona.name}`)}
-          </button>
+          {onAskProfessor && (
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() =>
+                onAskProfessor(
+                  `Terminei o simulado interno com ${viewReport.correct}/${evaluatedTotal} (${viewReport.percent}%). Meu menor desempenho foi em ${ELTIS_AXIS_META[weakest].labelPt}. O que devo estudar primeiro?`,
+                  {
+                    source: "exam-review",
+                    activityLabel: `Revisão do Simulado (${viewReport.mode === "full-50" ? "50q" : "24q"})`,
+                  },
+                )
+              }
+            >
+              <Bot size={16} aria-hidden="true" /> {t(`Analisar boletim com ${persona.name}`)}
+            </button>
+          )}
           <button type="button" className="primary-button" onClick={() => onTrainAxis(weakest)}>
             {t("Treinar ponto mais fraco:")} {t(ELTIS_AXIS_META[weakest].shortPt)}{" "}
             <ArrowRight size={17} aria-hidden="true" />
@@ -749,8 +879,49 @@ export function EltisExamCenter({
                               )}
                             </p>
                           )}
+                          {item.dataTable && (() => {
+                            const tableEvidence = extractTableEvidenceMatches(item.dataTable, item.evidenceCue);
+                            return (
+                              <div className="eltis-table-wrap">
+                                <table className="eltis-data-table" lang="en">
+                                  <caption>{targetText(item.dataTable.caption)}</caption>
+                                  <thead>
+                                    <tr>
+                                      {item.dataTable.headers.map((h) => (
+                                        <th key={h} scope="col">
+                                          {targetText(h)}
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {item.dataTable.rows.map((row, rIdx) => (
+                                      <tr
+                                        key={rIdx}
+                                        className={tableEvidence.rows.has(rIdx) ? "is-evidence-row" : undefined}
+                                      >
+                                        {row.map((cell, cIdx) => (
+                                          <td
+                                            key={cIdx}
+                                            className={
+                                              tableEvidence.cells.has(`${rIdx}:${cIdx}`)
+                                                ? "is-evidence-cell"
+                                                : undefined
+                                            }
+                                          >
+                                            {targetText(cell)}
+                                          </td>
+                                        ))}
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            );
+                          })()}
                         </section>
 
+                        {onAskProfessor && (
                         <div className="eltis-more-info-ask">
                           <div className="eltis-more-info-ask-copy" lang={getSupportLocale()}>
                             <strong>{t("Quer tirar uma dúvida sobre esta questão?")}</strong>
@@ -785,6 +956,7 @@ export function EltisExamCenter({
                             <span>{t(askPinkyLabel)}</span>
                           </button>
                         </div>
+                        )}
                       </div>
                     </details>
                   </article>
@@ -797,153 +969,235 @@ export function EltisExamCenter({
     );
   }
 
-  if (active) {
+  if (activeSession) {
+    if (activeSession.awaitingReadingStart) {
+      const listeningCount = activeSession.items.filter((i) => i.section === "Listening").length;
+      const readingCount = activeSession.items.length - listeningCount;
+      return (
+        <section className="eltis-card eltis-transition-card" aria-labelledby="reading-transition-heading">
+          <p className="eyebrow">{t("SEÇÃO 1 CONCLUÍDA")}</p>
+          <h2 id="reading-transition-heading">{t("Listening encerrado · Hora do Reading")}</h2>
+          <p lang={getSupportLocale()}>
+            {supportT(
+              `Você concluiu as ${listeningCount} questões de Listening. Agora você entra na seção Reading (${readingCount} questões) com navegação livre entre perguntas, marcação para revisão e cronômetro de ${formatDuration(activeSession.readingDurationSec)}.`,
+            )}
+          </p>
+          {examError && (
+            <div role="alert" className="eltis-inline-alert">
+              <p>{supportT(examError)}</p>
+            </div>
+          )}
+          <div className="eltis-report-actions">
+            <button
+              type="button"
+              className="primary-button"
+              disabled={examBusy}
+              onClick={() => void callExamApi({ action: "start-reading", examToken })}
+            >
+              <BookOpenCheck size={17} aria-hidden="true" /> {t("Iniciar seção Reading")}
+            </button>
+          </div>
+        </section>
+      );
+    }
+
     const item = activeItem;
     if (!item) {
       return (
         <section className="eltis-card">
           <p>{t("Não foi possível carregar esta questão.")}</p>
-          <button type="button" className="primary-button" onClick={abandonExam}>
+          <button type="button" className="primary-button" onClick={() => void abandonExam()}>
             {t("Reiniciar simulado")}
           </button>
         </section>
       );
     }
-    const options = orderEltisOptions(item, active.index, active.id);
-
-    const maxPlays = item.maxPlays ?? (item.part === "directions" || item.part === "math" ? 2 : 1);
-    const playsUsed = active.playCounts[item.id] ?? 0;
-    const itemEliminated = active.eliminated[item.id] ?? [];
-    const hasPassage = Boolean(item.passage || item.dataTable);
+    const options = item.options;
+    const maxPlays = item.maxPlays ?? (item.part === "math" ? 2 : 1);
+    const audioKey = item.audioId ?? item.id;
+    const playsUsed = activeSession.playCounts[audioKey] ?? 0;
+    const itemEliminated = activeSession.eliminated[item.id] ?? [];
+    const hasPassage = Boolean(item.passage || item.dataTable || item.visualScene);
+    const isReading = activeSession.section === "Reading";
+    const isFlagged = (activeSession.flagged ?? []).includes(item.id);
+    const listeningCount = activeSession.items.filter((i) => i.section === "Listening").length;
+    const readingIndices = activeSession.items
+      .map((it, idx) => ({ it, idx }))
+      .filter(({ it }) => it.section === "Reading");
+    const isLastQuestion = activeSession.index + 1 >= activeSession.items.length;
 
     function handleExamPlay(retryCacheBust?: string) {
+      if (audioStatus === "playing") return;
       setAudioError("");
       setAudioTechnicalFailure(false);
-      if (!retryCacheBust && audioStatus === "paused" && audioCtrl.current) {
-        audioCtrl.current.resume();
-        return;
-      }
-      if (!retryCacheBust && audioStatus === "playing") {
-        audioCtrl.current?.pause();
-        return;
-      }
       if (playsUsed >= maxPlays) return;
 
-      stopReadAloud.current?.();
-      setReadAloudPlaying(false);
-
-      audioCtrl.current = playEltisStimulus(item!, {
-        mascot,
-        rate: 1,
-        cacheBust: retryCacheBust,
-        onStatus: setAudioStatus,
-        onStarted: () => {
-          const nextCounts = { ...active!.playCounts, [item!.id]: playsUsed + 1 };
-          onSaveActiveExam({ ...active!, playCounts: nextCounts, elapsedSec: elapsed });
+      audioCtrl.current = playEltisStimulus(
+        { audioId: item!.audioId },
+        {
+          mascot,
+          rate: 1,
+          cacheBust: retryCacheBust,
+          onStatus: setAudioStatus,
+          onStarted: () => {
+            void callExamApi({ action: "play", examToken, audioKey });
+          },
+          onError: (msg, meta) => {
+            setAudioError(msg);
+            if (meta?.technicalFailure) {
+              setAudioTechnicalFailure(true);
+            }
+          },
         },
-        onError: (msg, meta) => {
-          setAudioError(msg);
-          if (meta?.technicalFailure) {
-            setAudioTechnicalFailure(true);
-          }
-        },
-      });
+      );
     }
 
     function markTechnicalFailureAndSkip() {
       stopAllAudio();
-      const nextFailures = Array.from(new Set([...(active!.technicalFailures ?? []), item!.id]));
-      const updated: EltisActiveExam = {
-        ...active!,
-        technicalFailures: nextFailures,
-        elapsedSec: elapsed,
-      };
       setAudioError("");
       setAudioTechnicalFailure(false);
-      setSelected("");
-      if (active!.index + 1 >= active!.itemIds.length) {
-        const record = buildExamReport(eltisCoachBank, updated, elapsed);
-        onCompleteExam(record);
-        setViewReport(record);
-        return;
-      }
-      onSaveActiveExam({
-        ...updated,
-        index: active!.index + 1,
+      void callExamApi({
+        action: "technical-failure",
+        examToken,
+        itemId: item!.id,
       });
-    }
-
-    function handleExamReadAloud() {
-      if (readAloudPlaying) {
-        stopReadAloud.current?.();
-        setReadAloudPlaying(false);
-        return;
-      }
-      audioCtrl.current?.stop();
-      setAudioStatus("idle");
-      stopReadAloud.current = speakQuestionReadAloud(item!.prompt, options, setReadAloudPlaying);
     }
 
     function toggleEliminate(option: string) {
       const next = itemEliminated.includes(option)
         ? itemEliminated.filter((o) => o !== option)
         : [...itemEliminated, option];
-      onSaveActiveExam({
-        ...active!,
-        eliminated: { ...active!.eliminated, [item!.id]: next },
-        elapsedSec: elapsed,
-      });
+      setActiveSession((prev) =>
+        prev
+          ? {
+              ...prev,
+              eliminated: { ...prev.eliminated, [item!.id]: next },
+            }
+          : prev,
+      );
       if (selected === option) setSelected("");
     }
 
-    function confirmAndNext() {
-      if (!selected) return;
-      stopAllAudio();
-      const nextAnswers = { ...active!.answers, [item!.id]: selected };
-      const updated: EltisActiveExam = {
-        ...active!,
-        answers: nextAnswers,
-        elapsedSec: elapsed,
-      };
-
-      if (active!.index + 1 >= active!.itemIds.length) {
-        const record = buildExamReport(eltisCoachBank, updated, elapsed);
-        onCompleteExam(record);
-        setViewReport(record);
-        setSelected("");
-        return;
-      }
-
-      onSaveActiveExam({
-        ...updated,
-        index: active!.index + 1,
+    function toggleFlag() {
+      if (!isReading || examBusy) return;
+      void callExamApi({
+        action: "navigate",
+        examToken,
+        itemId: item!.id,
+        selected: selected || undefined,
+        flagged: !isFlagged,
+        eliminated: itemEliminated,
+        targetIndex: activeSession!.index,
       });
-      setSelected("");
-      setAudioError("");
     }
+
+    function jumpToReadingIndex(targetIndex: number) {
+      if (!isReading || examBusy || targetIndex === activeSession!.index) return;
+      stopAllAudio();
+      void callExamApi({
+        action: "navigate",
+        examToken,
+        itemId: item!.id,
+        selected: selected || undefined,
+        flagged: isFlagged,
+        eliminated: itemEliminated,
+        targetIndex,
+      });
+    }
+
+    function confirmAndNext() {
+      if (!selected || examBusy) return;
+      stopAllAudio();
+      const itemSec = Math.max(1, Math.round((Date.now() - itemEnteredAtRef.current) / 1000));
+      setAudioError("");
+      void callExamApi({
+        action: "answer",
+        examToken,
+        itemId: item!.id,
+        selected,
+        elapsedSec: itemSec,
+        eliminated: itemEliminated,
+      });
+    }
+
+    const timerClass = [
+      "eltis-timer-pill",
+      remainingSec <= 60 ? "is-urgent" : remainingSec <= 300 ? "is-warn" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     return (
       <section className="eltis-exam-runner" aria-labelledby="exam-question-heading">
         <header className="eltis-exam-topbar">
           <div>
-            <span className="eltis-part-badge">{item.partLabel}</span>
-            <small>{t("Modo Prova Real · sem dicionário ou dicas")}</small>
+            <span className="eltis-part-badge">
+              {activeSession.section} · {item.partLabel}
+            </span>
+            <small>
+              {isReading
+                ? t("Modo Prova Real · navegação livre no Reading")
+                : t("Modo Prova Real · sem pausa no áudio ou dicas")}
+            </small>
           </div>
           <div className="eltis-exam-status">
-            <span className="eltis-timer-pill" title={localizeAttribute("Tempo decorrido")}>
-              <Clock3 size={14} aria-hidden="true" /> {formatDuration(elapsed)}
+            <span
+              className={timerClass}
+              title={localizeAttribute(timerPausedForAudio ? "Cronômetro pausado durante o áudio" : "Tempo restante da seção")}
+            >
+              <Clock3 size={14} aria-hidden="true" /> {formatDuration(remainingSec)}
             </span>
             <span className="eltis-counter">
-              {t("Questão")} {active.index + 1} {t("de")} {active.itemIds.length}
+              {t("Questão")} {activeSession.index + 1} {t("de")} {activeSession.items.length}
             </span>
           </div>
         </header>
 
         <progress
-          value={active.index + 1}
-          max={active.itemIds.length}
+          value={activeSession.index + 1}
+          max={activeSession.items.length}
           aria-label={localizeAttribute("Progresso do simulado")}
         />
+
+        {isReading && readingIndices.length > 0 && (
+          <nav className="eltis-reading-nav" aria-label={localizeAttribute("Navegação rápida da seção Reading")}>
+            {readingIndices.map(({ it, idx }) => {
+              const isCurrent = idx === activeSession.index;
+              const isAnswered = Boolean(activeSession.answers[it.id]);
+              const isItemFlagged = (activeSession.flagged ?? []).includes(it.id);
+              const displayNum = idx - listeningCount + 1;
+              return (
+                <button
+                  key={it.id}
+                  type="button"
+                  disabled={examBusy}
+                  className={[
+                    "eltis-reading-nav-pill",
+                    isCurrent ? "is-current" : "",
+                    isAnswered ? "is-answered" : "",
+                    isItemFlagged ? "is-flagged" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() => jumpToReadingIndex(idx)}
+                  aria-current={isCurrent ? "step" : undefined}
+                  title={localizeAttribute(
+                    `Reading ${displayNum}${isAnswered ? " · respondida" : ""}${isItemFlagged ? " · marcada para revisão" : ""}`,
+                  )}
+                >
+                  <span>R{displayNum}</span>
+                  {isItemFlagged && <Flag size={11} aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        {examError && (
+          <div role="alert" className="eltis-inline-alert">
+            <p>{supportT(examError)}</p>
+          </div>
+        )}
 
         <div
           key={item.id}
@@ -983,6 +1237,7 @@ export function EltisExamCenter({
                   </table>
                 </div>
               )}
+              {item.visualScene && <EltisVisualSceneCard scene={item.visualScene} />}
             </article>
           )}
 
@@ -995,7 +1250,7 @@ export function EltisExamCenter({
                     <strong>{item.speakerLabel || "Classroom Audio"}</strong>
                     <small>
                       {playsUsed}/{maxPlays} {t("reproduções usadas")} ·{" "}
-                      {maxPlays === 2 ? t("Parte curta: até 2x") : t("Áudio longo: 1x")}
+                      {maxPlays === 2 ? t("Parte de Matemática: até 2x") : t("Áudio único: 1x")}
                       <span className="eltis-audio-pips" aria-hidden="true">
                         {Array.from({ length: maxPlays }).map((_, pIdx) => (
                           <i key={pIdx} className={pIdx < maxPlays - playsUsed ? "is-left" : "is-used"} />
@@ -1006,16 +1261,12 @@ export function EltisExamCenter({
                   <button
                     type="button"
                     className="primary-button"
-                    disabled={audioStatus !== "playing" && audioStatus !== "paused" && playsUsed >= maxPlays}
+                    disabled={audioStatus === "playing" || playsUsed >= maxPlays || examBusy}
                     onClick={() => handleExamPlay()}
                   >
                     {audioStatus === "playing" ? (
                       <>
-                        <Pause size={16} aria-hidden="true" /> {t("Pausar")}
-                      </>
-                    ) : audioStatus === "paused" ? (
-                      <>
-                        <Play size={16} aria-hidden="true" /> {t("Retomar")}
+                        <Volume2 size={16} aria-hidden="true" /> {t("Tocando áudio…")}
                       </>
                     ) : (
                       <>
@@ -1057,15 +1308,18 @@ export function EltisExamCenter({
                   checked: false,
                 })}
               </h2>
-              <button
-                type="button"
-                className="secondary-button eltis-read-aloud-btn"
-                onClick={handleExamReadAloud}
-                title={localizeAttribute("Recurso oficial do ELTiS: ouvir pergunta e alternativas")}
-              >
-                <Volume2 size={16} aria-hidden="true" />
-                <span>{t(readAloudPlaying ? "Parar leitura" : "Ouvir pergunta")}</span>
-              </button>
+              {isReading && (
+                <button
+                  type="button"
+                  className={`secondary-button eltis-flag-btn ${isFlagged ? "is-active" : ""}`}
+                  aria-pressed={isFlagged}
+                  disabled={examBusy}
+                  onClick={toggleFlag}
+                >
+                  <Flag size={15} aria-hidden="true" />
+                  <span>{isFlagged ? t("Marcada para revisão") : t("Marcar para revisão")}</span>
+                </button>
+              )}
             </div>
 
             <div className="eltis-options-list" role="radiogroup" aria-labelledby="exam-question-heading">
@@ -1118,9 +1372,10 @@ export function EltisExamCenter({
                   <button
                     type="button"
                     className="secondary-button"
+                    disabled={examBusy}
                     onClick={() => {
                       setConfirmAbandon(false);
-                      abandonExam();
+                      void abandonExam();
                     }}
                   >
                     {t("Confirmar encerramento")}
@@ -1138,20 +1393,31 @@ export function EltisExamCenter({
                   <RotateCcw size={15} aria-hidden="true" /> {t("Encerrar tentativa")}
                 </button>
               )}
-              <button
-                type="button"
-                className="primary-button"
-                disabled={!selected}
-                onClick={() => {
-                  setConfirmAbandon(false);
-                  confirmAndNext();
-                }}
-              >
-                {active.index + 1 >= active.itemIds.length
-                  ? t("Finalizar e ver boletim")
-                  : t("Confirmar e continuar")}
-                <ArrowRight size={17} aria-hidden="true" />
-              </button>
+
+              <div className="eltis-report-actions">
+                {isReading && !isLastQuestion && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={examBusy}
+                    onClick={() => void callExamApi({ action: "finish", examToken })}
+                  >
+                    <FileCheck2 size={16} aria-hidden="true" /> {t("Finalizar simulado")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={!selected || examBusy}
+                  onClick={() => {
+                    setConfirmAbandon(false);
+                    confirmAndNext();
+                  }}
+                >
+                  {isLastQuestion ? t("Finalizar e ver boletim") : t("Confirmar e continuar")}
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              </div>
             </footer>
           </div>
         </div>
@@ -1169,9 +1435,15 @@ export function EltisExamCenter({
       </header>
       <p lang={getSupportLocale()} className="eltis-muted-note">
         {supportT(
-          "Regras autênticas da prova: instruções curtas e matemática tocam até 2x; diálogos e palestras tocam apenas 1x. Você pode ouvir a pergunta/alternativas em voz alta e riscar distratores.",
+          "Regras autênticas da prova: apenas a parte de matemática toca até 2x; instruções, diálogos e palestras tocam 1x. No Listening não há volta; no Reading você navega livremente e marca questões para revisão.",
         )}
       </p>
+
+      {examError && (
+        <div role="alert" className="eltis-inline-alert">
+          <p>{supportT(examError)}</p>
+        </div>
+      )}
 
       <div className="eltis-exam-options">
         <article className="eltis-exam-option-card is-recommended">
@@ -1203,24 +1475,6 @@ export function EltisExamCenter({
           </div>
           <button type="button" className="secondary-button" onClick={() => startNewExam("sprint-24")}>
             {t("Iniciar simulado de 24 questões")}
-          </button>
-        </article>
-
-        <article className="eltis-exam-option-card">
-          <span className="eltis-priority-chip">
-            <ShieldCheck size={13} aria-hidden="true" /> {t("SERVIDOR SPARKY")}
-          </span>
-          <h2>{t("Simulado Selado com Áudio de Estúdio")}</h2>
-          <p lang={getSupportLocale()}>
-            {supportT("O simulado original do Sparky com 24 questões e gravações dedicadas de estúdio.")}
-          </p>
-          <div className="eltis-exam-facts">
-            <span><strong>24</strong> {t("questões")}</span>
-            <span><strong>MP3</strong> {t("estúdio")}</span>
-            <span><strong>~30 min</strong></span>
-          </div>
-          <button type="button" className="secondary-button" onClick={() => setSealedMode(true)}>
-            {t("Abrir simulado selado")}
           </button>
         </article>
       </div>

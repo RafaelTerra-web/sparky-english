@@ -258,13 +258,13 @@ async function verifyAudioMultimodal(apiKey, mp3Path, script) {
   try {
     const parsed = JSON.parse(raw);
     const overlap = wordOverlapRatio(script.transcript, parsed.transcript);
-    const speakersOk =
-      expectedSpeakers === 1
-        ? Number(parsed.speakerCount) === 1
-        : Number(parsed.speakerCount) >= 2;
+    const speakersOk = Number(parsed.speakerCount) === expectedSpeakers;
+    const omissionsRaw = String(parsed.omissionsOrArtifacts || "none").trim();
+    const noArtifacts = omissionsRaw === "" || omissionsRaw.toLowerCase() === "none";
     const ok =
       overlap >= 0.85 &&
       speakersOk &&
+      noArtifacts &&
       parsed.spokenLabelsOrInstructions === false &&
       parsed.voiceNaturalness !== "robotic" &&
       (expectedSpeakers === 1 || parsed.voicesEqualQuality !== false);

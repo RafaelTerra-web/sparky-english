@@ -14,11 +14,12 @@ test("ELTiS practice contains 24 unique authored items with balanced sections", 
   assert.match(bank, /import "server-only"/);
 });
 
-test("public ELTiS item projection omits protected assessment fields", () => {
+test("public ELTiS item projection omits protected assessment fields and shuffles options", () => {
   const projection = bank.slice(bank.indexOf("export const publicEltisItem"));
   assert.doesNotMatch(projection, /answer:\s*item\.answer/);
   assert.doesNotMatch(projection, /explanation:\s*item\.explanation/);
   assert.doesNotMatch(projection, /transcript:\s*item\.transcript/);
+  assert.match(projection, /shuffleOptionsDeterministic/);
   assert.match(route, /seal\(/);
   assert.match(route, /mock:eltis:/);
 });

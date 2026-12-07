@@ -15,7 +15,7 @@ export type ProfessorSpeakOptions = {
 
 export type PreparedProfessorSpeech = {
   id: string;
-  engine: "gemini" | "browser";
+  engine: "gemini" | "unavailable";
   play: () => Promise<void>;
   cancel: () => void;
 };
@@ -23,7 +23,7 @@ export type PreparedProfessorSpeech = {
 export type ProfessorVoiceState = {
   speakingId: string | null;
   loadingId: string | null;
-  engine: "gemini" | "browser" | null;
+  engine: "gemini" | null;
   modelUsed: string | null;
   fallbackReason: string | null;
   unlock?: () => void;
@@ -39,6 +39,8 @@ export type ProfessorVoiceState = {
   ) => Promise<void>;
   stop: () => void;
 };
+
+const MAX_PROFESSOR_AUDIO_CACHE = 24;
 
 const SILENT_WAV_DATA_URI =
   "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
@@ -68,18 +70,27 @@ function waitForAudioReady(audio: HTMLAudioElement, timeoutMs = 450): Promise<vo
   });
 }
 
+function revokeAssetUrl(url: string) {
+  if (url.startsWith("blob:")) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      // Ignore revoke errors on teardown
+    }
+  }
+}
+
 export function useEltisProfessorVoice(): ProfessorVoiceState {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
-  const [engine, setEngine] = useState<"gemini" | "browser" | null>(null);
+  const [engine, setEngine] = useState<"gemini" | null>(null);
   const [modelUsed, setModelUsed] = useState<string | null>(null);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const sharedAudioRef = useRef<HTMLAudioElement | null>(null);
   const unlockedRef = useRef(false);
-  const speechOwnerRef = useRef<object | null>(null);
-  const cacheRef = useRef<Map<string, { dataUri: string; model: string }>>(new Map());
+  const cacheRef = useRef<Map<string, { url: string; model: string }>>(new Map());
   const preparationRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -134,86 +145,74 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
       }
       releaseAudioSession(a);
     }
-    const speechOwner = speechOwnerRef.current;
-    if (speechOwner) {
-      speechOwnerRef.current = null;
-      releaseAudioSession(speechOwner);
-      window.speechSynthesis.cancel();
-    }
     setSpeakingId(null);
     setLoadingId(null);
   }, []);
 
   useEffect(() => {
-    return () => stop();
+    const cache = cacheRef.current;
+    return () => {
+      stop();
+      for (const entry of cache.values()) {
+        revokeAssetUrl(entry.url);
+      }
+      cache.clear();
+    };
   }, [stop]);
 
-  const speakWithBrowser = useCallback(
-    (id: string, text: string, lang: "pt-BR" | "en-US", rate: number) => {
-      const cleanText = sanitizeEltisSpeechText(text);
-      if (!cleanText || typeof window === "undefined" || !("speechSynthesis" in window)) {
-        setSpeakingId(null);
-        return;
+  const setCachedAsset = useCallback((cacheKey: string, asset: { url: string; model: string }) => {
+    const cache = cacheRef.current;
+    if (cache.has(cacheKey)) {
+      cache.delete(cacheKey);
+    } else if (cache.size >= MAX_PROFESSOR_AUDIO_CACHE) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey !== undefined) {
+        const evicted = cache.get(oldestKey);
+        cache.delete(oldestKey);
+        if (evicted) revokeAssetUrl(evicted.url);
       }
-      const owner = {};
-      const finish = () => {
-        if (speechOwnerRef.current !== owner) return;
-        speechOwnerRef.current = null;
-        releaseAudioSession(owner);
-        setSpeakingId(null);
-      };
-      claimAudioSession(owner, () => {
-        if (speechOwnerRef.current !== owner) return;
-        finish();
-        window.speechSynthesis.cancel();
-      });
-      speechOwnerRef.current = owner;
-
-      const voices = window.speechSynthesis.getVoices();
-      const prefix = lang === "en-US" ? "en" : "pt";
-      const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
-      const voice =
-        matching.find((v) => /google|microsoft|daniel|antonio|aria|jenny/i.test(v.name)) ??
-        matching[0];
-
-      setEngine("browser");
-      setModelUsed(lang === "en-US" ? "Web Speech (en-US)" : "Web Speech (pt-BR)");
-      setSpeakingId(id);
-
-      const u = new SpeechSynthesisUtterance(cleanText);
-      u.lang = lang;
-      u.rate = Math.max(0.75, Math.min(1.4, rate));
-      if (voice) u.voice = voice;
-      u.onend = finish;
-      u.onerror = finish;
-      try {
-        window.speechSynthesis.speak(u);
-      } catch {
-        finish();
-      }
-    },
-    [],
-  );
+    }
+    cache.set(cacheKey, asset);
+  }, []);
 
   const fetchAudioAsset = useCallback(
     async (
       text: string,
       options: Required<Pick<ProfessorSpeakOptions, "lang" | "rate" | "mascot" | "modelTier">>,
       signal: AbortSignal,
-    ): Promise<{ dataUri: string; model: string } | null> => {
+    ): Promise<{ url: string; model: string } | null> => {
       const { lang, mascot, modelTier } = options;
-      const cacheKey = `${modelTier}:${mascot}:${lang}:${text.slice(0, 120)}:${text.length}`;
+      const cleanText = sanitizeEltisSpeechText(text);
+      if (!cleanText) return null;
+      const cacheKey = `${modelTier}:${mascot}:${lang}:${cleanText.slice(0, 120)}:${cleanText.length}`;
       const cached = cacheRef.current.get(cacheKey);
-      if (cached) return cached;
+      if (cached) {
+        cacheRef.current.delete(cacheKey);
+        cacheRef.current.set(cacheKey, cached);
+        return cached;
+      }
 
       try {
         const res = await fetch("/api/eltis-tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, lang, mascot, modelTier }),
+          body: JSON.stringify({ text: cleanText, lang, mascot, modelTier, preset: "tutor" }),
           signal,
         });
-        const data = (await res.json()) as {
+        const contentType = res.headers.get("content-type") ?? "";
+        if (res.ok && contentType.startsWith("audio/")) {
+          const blob = await res.blob();
+          if (blob.size > 0) {
+            const url = URL.createObjectURL(blob);
+            const asset = {
+              url,
+              model: res.headers.get("x-eltis-model") || "gemini-tts",
+            };
+            setCachedAsset(cacheKey, asset);
+            return asset;
+          }
+        }
+        const data = (await res.json().catch(() => ({}))) as {
           fallback?: boolean;
           reason?: string;
           audioBase64?: string;
@@ -222,10 +221,10 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
         };
         if (!data.fallback && data.audioBase64) {
           const asset = {
-            dataUri: `data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`,
+            url: `data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`,
             model: data.modelUsed || "gemini-tts",
           };
-          cacheRef.current.set(cacheKey, asset);
+          setCachedAsset(cacheKey, asset);
           return asset;
         }
         if (data.reason && !signal.aborted) setFallbackReason(data.reason);
@@ -236,7 +235,7 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
       }
       return null;
     },
-    [],
+    [setCachedAsset],
   );
 
   const playReadyAudio = useCallback(
@@ -244,12 +243,10 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
       id: string,
       audio: HTMLAudioElement,
       usedModel: string,
-      fallbackArgs: { text: string; lang: "pt-BR" | "en-US"; rate: number },
     ) => {
       audioRef.current = audio;
-      const finish = (allowFallback = false) => {
+      const finish = (unavailable = false) => {
         if (audioRef.current !== audio) return;
-        const shouldFallback = allowFallback && audio.currentTime < 0.25 && audio.played.length === 0;
         audioRef.current = null;
         audio.onended = null;
         audio.onerror = null;
@@ -258,14 +255,13 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
           audio.removeAttribute("src");
         }
         releaseAudioSession(audio);
-        if (shouldFallback) {
-          speakWithBrowser(id, fallbackArgs.text, fallbackArgs.lang, fallbackArgs.rate);
-        } else {
-          setSpeakingId(null);
+        if (unavailable) {
+          setFallbackReason("playback_failed");
         }
+        setSpeakingId(null);
       };
-      claimAudioSession(audio, () => finish());
-      audio.onended = () => finish();
+      claimAudioSession(audio, () => finish(false));
+      audio.onended = () => finish(false);
       audio.onerror = () => finish(true);
 
       setLoadingId(null);
@@ -278,11 +274,10 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
         await audio.play();
       } catch (err) {
         const errName = (err as { name?: string })?.name;
-        const allowBrowserFallback = errName !== "AbortError" && errName !== "NotAllowedError";
-        finish(allowBrowserFallback);
+        finish(errName !== "AbortError" && errName !== "NotAllowedError");
       }
     },
-    [speakWithBrowser],
+    [],
   );
 
   const prepare = useCallback(
@@ -323,7 +318,7 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
       if (asset && canPlay()) {
         const audio = getSharedAudio() ?? new Audio();
         audio.muted = false;
-        audio.src = asset.dataUri;
+        audio.src = asset.url;
         audio.preload = "auto";
         audio.playbackRate = Math.max(0.75, Math.min(1.4, rate));
         await waitForAudioReady(audio);
@@ -335,13 +330,13 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
             if (!canPlay()) return;
             stop();
             audio.muted = false;
-            audio.src = asset.dataUri;
+            audio.src = asset.url;
             audio.playbackRate = Math.max(0.75, Math.min(1.4, rate));
-            await playReadyAudio(id, audio, asset.model, { text, lang, rate });
+            await playReadyAudio(id, audio, asset.model);
           },
           cancel: () => {
             cancelPrepared();
-            if (audioRef.current === audio || audio.src === asset.dataUri) {
+            if (audioRef.current === audio || audio.src === asset.url) {
               audio.pause();
             }
           },
@@ -350,16 +345,15 @@ export function useEltisProfessorVoice(): ProfessorVoiceState {
 
       return {
         id,
-        engine: "browser",
+        engine: "unavailable",
         play: async () => {
-          if (!canPlay()) return;
-          stop();
-          speakWithBrowser(id, text, lang, rate);
+          setLoadingId(null);
+          setSpeakingId(null);
         },
         cancel: cancelPrepared,
       };
     },
-    [fetchAudioAsset, getSharedAudio, playReadyAudio, speakWithBrowser, stop],
+    [fetchAudioAsset, getSharedAudio, playReadyAudio, stop],
   );
 
   const speak = useCallback(

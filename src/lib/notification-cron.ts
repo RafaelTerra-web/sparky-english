@@ -1,7 +1,7 @@
 import 'server-only';
 import { notificationDatabase, notificationsEnabled, reminderContext, type NotificationRow } from './notification-store';
 import { reminderDestination, reminderPresentation, brasiliaHour, reminderHour, deliveryOutcome } from './notification-rules';
-import { PUSH_TRACK_PREFIX, pushConfigured, sendStudyPush, validPushSubscription } from './push-server';
+import { pushConfigured, sendStudyPush, validPushSubscription } from './push-server';
 import { notificationUrl, type NotificationKind } from './notifications-shared';
 import { studyDay } from './review-plan';
 
@@ -28,7 +28,7 @@ export async function runNotificationCron(request: Request, kind: NotificationKi
         if(!row) {stats.skipped++;return;}
         stats.created++;
         if(!pushConfigured() || !current.preferences.pushEnabled) return;
-        const devices=await db.from('sparky_media_progress').select('track_id,state').eq('account_key',account).like('track_id',`${PUSH_TRACK_PREFIX}%`);
+        const devices=await db.from('sparky_push_subscriptions').select('device_id,state').eq('account_key',account);
         if(devices.error) throw Error('subscription-read');
         for(const device of devices.data) {
           if(device.state?.kind!=='push-subscription-v1' || !validPushSubscription(device.state)) continue;
@@ -36,7 +36,7 @@ export async function runNotificationCron(request: Request, kind: NotificationKi
           const latest=await reminderContext(account);
           const valid=reminderDestination(kind,latest.context);
           if(!valid || JSON.stringify(valid)!==JSON.stringify(row.destination)) {stats.skipped++;continue;}
-          const claimed=await db.rpc('sparky_notification_claim',{p_account:account,p_notification:row.id,p_device:device.track_id,p_progress_revision:latest.revision});
+          const claimed=await db.rpc('sparky_notification_claim',{p_account:account,p_notification:row.id,p_device:device.device_id,p_progress_revision:latest.revision});
           if(claimed.error) throw Error('delivery-claim');
           if(!claimed.data) continue;
           let status: 'sent' | ReturnType<typeof deliveryOutcome>='sent';
@@ -45,10 +45,10 @@ export async function runNotificationCron(request: Request, kind: NotificationKi
             await sendStudyPush(device.state,{title:copy.title,body:copy.body,url:notificationUrl(row.id),notificationId:row.id,artwork:row.content.artwork,kind});
           } catch(error) {status=deliveryOutcome(error);}
           // A failed write leaves 'sending', which is never reclaimed.
-          const saved=await db.from('sparky_notification_deliveries').update({status,updated_at:new Date().toISOString()}).eq('notification_id',row.id).eq('device_id',device.track_id).eq('status','sending');
+          const saved=await db.from('sparky_notification_deliveries').update({status,updated_at:new Date().toISOString()}).eq('notification_id',row.id).eq('device_id',device.device_id).eq('status','sending');
           if(saved.error) {stats.uncertain++;continue;}
           if(status==='expired') {
-            const removed=await db.from('sparky_media_progress').delete().eq('account_key',account).eq('track_id',device.track_id);
+            const removed=await db.from('sparky_push_subscriptions').delete().eq('account_key',account).eq('device_id',device.device_id);
             if(removed.error) stats.failed++; else stats.expired++;
           } else if(status==='sent') stats.sent++;
           else if(status==='uncertain') stats.uncertain++;

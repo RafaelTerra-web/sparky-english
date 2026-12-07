@@ -30,8 +30,10 @@ export function EltisOnboarding({
 
   const top1 = projected.priorityAxes[0];
   const top2 = projected.priorityAxes[1];
+  const targetLevel = state.baseline.targetLevel;
+  const targetScore = state.baseline.targetScore;
   const baselinePos = Math.max(8, Math.min(92, Math.round(((projected.projectedOverall - 500) / 300) * 100)));
-  const level5Pos = Math.round(((704 - 500) / 300) * 100);
+  const targetPos = Math.round(((targetScore - 500) / 300) * 100);
 
   return (
     <section className="eltis-onboarding" aria-labelledby="eltis-onboard-title">
@@ -60,13 +62,15 @@ export function EltisOnboarding({
 
         {step === 1 && (
           <div className="eltis-onboard-body">
-            <p className="eyebrow">{t("SEU PLANO PARA O NÍVEL 5")}</p>
+            <p className="eyebrow">{t(`SEU PLANO PARA O NÍVEL ${targetLevel}`)}</p>
             <h1 id="eltis-onboard-title">
-              {t("Oi,")} {userName}! {t("Seu caminho ao Nível 5")}
+              {t("Oi,")} {userName}! {t(`Seu caminho ao Nível ${targetLevel}`)}
             </h1>
             <p lang={getSupportLocale()} className="eltis-onboard-lead">
               {supportT(
-                "Você já manda bem em detalhes diretos (679). Destravando os 2 focos abaixo, sua nota cruza os 704 pontos.",
+                state.baseline.hasOfficialReport
+                  ? `Com base no seu boletim (${projected.projectedOverall}), destravando os 2 focos abaixo sua nota avança rumo aos ${targetScore} pontos.`
+                  : `Vamos construir sua base e destravar os 2 focos prioritários abaixo para alcançar os ${targetScore} pontos (Nível ${targetLevel}).`,
               )}
             </p>
 
@@ -76,12 +80,12 @@ export function EltisOnboarding({
                   {t("Hoje:")} <strong>{projected.projectedOverall} (Nível {projected.projectedLevel})</strong>
                 </span>
                 <span>
-                  {t("Meta Nível 5:")} <strong>704–800</strong>
+                  {t(`Meta Nível ${targetLevel}:`)} <strong>{targetScore}–800</strong>
                 </span>
               </div>
               <div className="eltis-scale-track">
                 <div className="eltis-scale-fill" style={{ width: `${baselinePos}%` }} />
-                <span className="eltis-scale-marker is-l5" style={{ left: `${level5Pos}%` }} />
+                <span className="eltis-scale-marker is-l5" style={{ left: `${targetPos}%` }} />
               </div>
               <div className="eltis-onboard-focus-row">
                 <article className="eltis-onboard-focus-chip">
@@ -89,7 +93,7 @@ export function EltisOnboarding({
                   <div>
                     <span>{t("Foco principal")}</span>
                     <strong>
-                      {t(ELTIS_AXIS_META[top1].shortPt)} ({projected.axes[top1].projected} → 704+)
+                      {t(ELTIS_AXIS_META[top1].shortPt)} ({projected.axes[top1].projected} → {targetScore}+)
                     </strong>
                   </div>
                 </article>
@@ -98,7 +102,7 @@ export function EltisOnboarding({
                   <div>
                     <span>{t("Segundo foco")}</span>
                     <strong>
-                      {t(ELTIS_AXIS_META[top2].shortPt)} ({projected.axes[top2].projected} → 704+)
+                      {t(ELTIS_AXIS_META[top2].shortPt)} ({projected.axes[top2].projected} → {targetScore}+)
                     </strong>
                   </div>
                 </article>
@@ -129,7 +133,7 @@ export function EltisOnboarding({
                   q: 15,
                   title: "Recomendado · 15 questões/dia",
                   time: "~15 min",
-                  desc: "Equilíbrio ideal para chegar rápido ao Nível 5.",
+                  desc: `Equilíbrio ideal para chegar rápido ao Nível ${targetLevel}.`,
                 },
                 {
                   q: 25,

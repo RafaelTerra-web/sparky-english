@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { eltisCoachBank } from "../src/lib/eltis-coach-bank.ts";
 import { ELTIS_LISTENING_SCRIPTS } from "../src/lib/eltis-listening-scripts.ts";
 import { ELTIS_STUDY_TOPICS } from "../src/lib/eltis-study-topics.ts";
 import { splitTextForTts } from "../src/lib/eltis-gemini-shared.ts";
-import { checkEltisRateLimit, resetEltisRateLimitsForTests } from "../src/lib/eltis-rate-limit.ts";
+import {
+  checkDistributedEltisRateLimit,
+  checkEltisRateLimit,
+  resetEltisRateLimitsForTests,
+} from "../src/lib/eltis-rate-limit.ts";
 import {
   ELTIS_TTS_CHAT_MODEL,
   ELTIS_TTS_STUDIO_MODEL,
@@ -23,21 +27,46 @@ test("ELTiS voice policy enforces Gemini 3.8 Flash TTS for studio and Flash-Lite
   assert.equal(getChatTtsModels("expressive")[0], "gemini-3.8-flash-tts");
 });
 
-test("eltis-coach-audio and eltis-lessons never use browser SpeechSynthesisUtterance fallback", () => {
-  for (const rel of [
-    "src/lib/eltis-coach-audio.ts",
-    "src/components/eltis-mode/eltis-lessons.tsx",
-  ]) {
-    const src = readFileSync(join(ROOT, rel), "utf8");
-    assert.doesNotMatch(src, /new\s+SpeechSynthesisUtterance|window\.speechSynthesis/i, `${rel} must not use browser speechSynthesis`);
+function collectFiles(dir, matcher) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectFiles(full, matcher));
+    } else if (matcher(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+test("ALL src/components/eltis-mode/ and src/lib/eltis-*.ts files never use browser SpeechSynthesisUtterance fallback", () => {
+  const eltisComponentFiles = collectFiles(
+    join(ROOT, "src", "components", "eltis-mode"),
+    (name) => name.endsWith(".ts") || name.endsWith(".tsx"),
+  );
+  const eltisLibFiles = collectFiles(
+    join(ROOT, "src", "lib"),
+    (name) => name.startsWith("eltis-") && name.endsWith(".ts"),
+  );
+  const targets = [...eltisComponentFiles, ...eltisLibFiles];
+  assert.ok(targets.length >= 20);
+  for (const fullPath of targets) {
+    const src = readFileSync(fullPath, "utf8");
+    assert.doesNotMatch(
+      src,
+      /new\s+SpeechSynthesisUtterance|window\.speechSynthesis/i,
+      `${fullPath} must not use browser speechSynthesis`,
+    );
   }
 });
 
-test("ELTiS API routes never accept client-supplied API keys and enforce rate limiting", () => {
+test("ELTiS API routes never accept client-supplied API keys, enforce eligibility and distributed rate limiting", () => {
   for (const rel of ["src/app/api/eltis-tts/route.ts", "src/app/api/eltis-tutor/route.ts"]) {
     const src = readFileSync(join(ROOT, rel), "utf8");
     assert.doesNotMatch(src, /customApiKey|customGeminiKey/);
-    assert.match(src, /checkEltisRateLimit/);
+    assert.match(src, /checkDistributedEltisRateLimit/);
+    assert.match(src, /isEltisFocusEligible/);
   }
 });
 
@@ -71,6 +100,72 @@ test("checkEltisRateLimit enforces per-user rate and concurrency caps cleanly", 
   // 3rd request within window hits rate limit
   const r4 = checkEltisRateLimit("u1", "tts", { maxRequests: 2, windowMs: 60_000, maxConcurrent: 1 }, 1003);
   assert.equal(r4.ok, false);
+  resetEltisRateLimitsForTests();
+});
+
+test("checkDistributedEltisRateLimit uses sparky_rate_windows CAS updates when DB client is available", async () => {
+  resetEltisRateLimitsForTests();
+  const rows = new Map();
+  const mockDb = {
+    from() {
+      const filters = {};
+      const chain = {
+        select() {
+          return chain;
+        },
+        eq(col, val) {
+          filters[col] = val;
+          return chain;
+        },
+        async maybeSingle() {
+          const key = `${filters.account_key}:${filters.action}:${filters.window_start}`;
+          const used = rows.get(key);
+          if (used === undefined) return { data: null, error: null };
+          if (filters.used !== undefined && filters.used !== used) return { data: null, error: null };
+          return { data: { used }, error: null };
+        },
+        async insert(row) {
+          const key = `${row.account_key}:${row.action}:${row.window_start}`;
+          if (rows.has(key)) return { error: { code: "23505" } };
+          rows.set(key, row.used);
+          return { error: null };
+        },
+        update(patch) {
+          return {
+            eq(col, val) {
+              filters[col] = val;
+              return this;
+            },
+            select() {
+              return {
+                async maybeSingle() {
+                  const key = `${filters.account_key}:${filters.action}:${filters.window_start}`;
+                  const cur = rows.get(key);
+                  if (cur !== filters.used) return { data: null, error: null };
+                  rows.set(key, patch.used);
+                  return { data: { used: patch.used }, error: null };
+                },
+              };
+            },
+          };
+        },
+      };
+      return chain;
+    },
+  };
+
+  const cfg = { maxRequests: 2, windowMs: 60_000, maxConcurrent: 1 };
+  const a1 = await checkDistributedEltisRateLimit("u-dist", "eltis-tutor", cfg, { now: 60_000, db: mockDb });
+  assert.equal(a1.ok, true);
+  if (a1.ok) a1.release();
+
+  const a2 = await checkDistributedEltisRateLimit("u-dist", "eltis-tutor", cfg, { now: 60_100, db: mockDb });
+  assert.equal(a2.ok, true);
+  if (a2.ok) a2.release();
+
+  const a3 = await checkDistributedEltisRateLimit("u-dist", "eltis-tutor", cfg, { now: 60_200, db: mockDb });
+  assert.equal(a3.ok, false);
+  if (!a3.ok) assert.equal(a3.reason, "rate_limit");
   resetEltisRateLimitsForTests();
 });
 
@@ -139,7 +234,8 @@ test("Pedagogy UX, Pinky live-context awareness, anti-spoiler guard, and 2h30 pl
     join(ROOT, "src/components/eltis-mode/eltis-dashboard.tsx"),
     "utf8",
   );
-  assert.match(dashSrc, /useState<StudyPlanDuration>\(150\)/);
+  assert.match(dashSrc, /state\.planDuration \?\? 150/);
+  assert.match(dashSrc, /StudyPlanDuration/);
   assert.match(dashSrc, /eltis-plan-donut/);
 
   const strategySrc = readFileSync(

@@ -74,12 +74,22 @@ for (const topic of ELTIS_STUDY_TOPICS) {
       errors.push(`Study topic ${topic.id} example missing manifest asset ${pt.audioId || "NONE"}`);
     }
   }
+  if (Array.isArray(topic.examples)) {
+    for (const ex of topic.examples) {
+      if (ex.audioId && !assets[ex.audioId]) {
+        errors.push(`Study topic ${topic.id} extra example missing manifest asset ${ex.audioId}`);
+      }
+    }
+  }
 }
 
 // 3. Validate every asset in manifest
 let verifiedCount = 0;
 let dialogueCount = 0;
 let totalDurationSec = 0;
+
+const strictQa = process.argv.includes("--strict-qa");
+const qaPendingRegen = [];
 
 for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
   const entry = assets[id];
@@ -113,6 +123,15 @@ for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
   if (entry.validationStatus !== "verified") {
     errors.push(`Asset ${id} validationStatus is "${entry.validationStatus}" (expected "verified")`);
   }
+  const omissionsRaw = String(entry.qa?.omissionsOrArtifacts ?? "none").trim();
+  const hasArtifacts = omissionsRaw !== "" && omissionsRaw.toLowerCase() !== "none";
+  const expectedSpeakers = script.speakers.length;
+  const actualSpeakers = Number(entry.qa?.speakerCount ?? expectedSpeakers);
+  if (hasArtifacts || actualSpeakers !== expectedSpeakers) {
+    const reason = `QA flag on ${id}: omissions="${omissionsRaw}", speakers=${actualSpeakers}/${expectedSpeakers}`;
+    qaPendingRegen.push(reason);
+    if (strictQa) errors.push(reason);
+  }
   if (script.mode === "dialogue") {
     dialogueCount++;
     const distinctVoices = new Set(script.speakers.map((s) => s.voiceName));
@@ -139,6 +158,8 @@ const summary = {
   dialogueAssets: dialogueCount,
   totalDurationMinutes: Number((totalDurationSec / 60).toFixed(2)),
   modelPolicy: ELTIS_TTS_STUDIO_MODEL,
+  qaPendingRegenCount: qaPendingRegen.length,
+  qaPendingRegen,
   errorCount: errors.length,
 };
 

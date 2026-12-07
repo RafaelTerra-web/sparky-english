@@ -30,6 +30,7 @@ export function EltisStrategyHub({
   onTrainAxis?: (axis: EltisDiagnosticAxis) => void;
 }) {
   const [lessonFilter, setLessonFilter] = useState<"all" | "grammar" | "inferential" | "reading">("all");
+  const targetLevel = state.baseline.targetLevel;
   const mistakes = state.mistakeQueue
     .map((id) => itemById.get(id))
     .filter((item): item is EltisCoachItem => Boolean(item));
@@ -44,7 +45,7 @@ export function EltisStrategyHub({
       <header className="page-heading">
         <div>
           <p className="eyebrow">{t("ESTRATÉGIA & REVISÃO")}</p>
-          <h1>{t("Guia Tático Rumo ao Nível 5")}</h1>
+          <h1>{t(`Guia Tático Rumo ao Nível ${targetLevel}`)}</h1>
         </div>
       </header>
 
@@ -92,7 +93,7 @@ export function EltisStrategyHub({
       <section className="eltis-card" aria-labelledby="eltis-playbooks-title">
         <div className="eltis-card-header">
           <div>
-            <p className="eyebrow">{t("PLAYBOOKS RUMO AO NÍVEL 5")}</p>
+            <p className="eyebrow">{t(`PLAYBOOKS RUMO AO NÍVEL ${targetLevel}`)}</p>
             <h2 id="eltis-playbooks-title">{t("Regras de ouro para cada seção")}</h2>
           </div>
           <Sparkles size={20} className="eltis-accent-icon" aria-hidden="true" />
@@ -118,7 +119,7 @@ export function EltisStrategyHub({
                 </div>
                 <div className="eltis-contrast-card is-apply">
                   <span>
-                    <CheckCircle2 size={14} aria-hidden="true" /> {t("Pensamento Nível 5")}
+                    <CheckCircle2 size={14} aria-hidden="true" /> {t(`Pensamento Nível ${targetLevel}`)}
                   </span>
                   <p lang={getSupportLocale()}>
                     <PedagogicalText text={supportT(book.applyPt)} animated={false} maxHighlights={5} />
@@ -161,7 +162,7 @@ export function EltisStrategyHub({
         </div>
         <p lang={getSupportLocale()} className="eltis-muted-note">
           {supportT(
-            "Estas lições já existem na trilha do Sparky e atacam exatamente os tópicos gramaticais e inferenciais exigidos pelo ELTiS 2.0 Nível 5. Ao abrir uma, você continua dentro do Modo ELTiS.",
+            `Estas lições já existem na trilha do Sparky e atacam exatamente os tópicos gramaticais e inferenciais exigidos pelo ELTiS 2.0 Nível ${targetLevel}. Ao abrir uma, você continua dentro do Modo ELTiS.`,
           )}
         </p>
 

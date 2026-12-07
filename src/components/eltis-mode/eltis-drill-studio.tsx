@@ -25,6 +25,7 @@ import {
   Zap,
 } from "lucide-react";
 import { t, supportT, targetText, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
+import { EltisVisualSceneCard } from "@/components/eltis-mode/eltis-visual-scene";
 import type { MascotId } from "@/lib/rewards-shared";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
@@ -32,6 +33,7 @@ import {
   buildOptimalSession,
   ELTIS_AXIS_META,
   extractEvidenceHighlight,
+  extractTableEvidenceMatches,
   getDifficultyMetaPt,
   getItemReasonTagPt,
   getStrategyNudgePt,
@@ -61,13 +63,13 @@ import { EnglishSignalText, PedagogicalText } from "@/components/eltis-mode/peda
 import { EltisVocabGlossaryCard, renderInteractiveBlankPrompt } from "@/components/eltis-mode/eltis-vocab-helpers";
 
 export type DrillPreset =
-  | { kind: "optimal"; levelMode?: EltisDrillLevelMode }
-  | { kind: "axis"; axis: EltisDiagnosticAxis; levelMode?: EltisDrillLevelMode }
-  | { kind: "skill"; microSkill: string; axis: EltisDiagnosticAxis; levelMode?: EltisDrillLevelMode }
-  | { kind: "topic"; topicId: string; levelMode?: EltisDrillLevelMode }
+  | { kind: "optimal"; levelMode?: EltisDrillLevelMode; count?: number; planBlockId?: string }
+  | { kind: "axis"; axis: EltisDiagnosticAxis; levelMode?: EltisDrillLevelMode; count?: number; planBlockId?: string }
+  | { kind: "skill"; microSkill: string; axis: EltisDiagnosticAxis; levelMode?: EltisDrillLevelMode; count?: number; planBlockId?: string }
+  | { kind: "topic"; topicId: string; levelMode?: EltisDrillLevelMode; count?: number; planBlockId?: string }
   | { kind: "launch"; request: EltisDrillLaunchRequest }
-  | { kind: "mistakes" }
-  | { kind: "mixed"; levelMode?: EltisDrillLevelMode };
+  | { kind: "mistakes"; count?: number; planBlockId?: string }
+  | { kind: "mixed"; levelMode?: EltisDrillLevelMode; count?: number; planBlockId?: string };
 
 const DRILL_LEVEL_MODES: ReadonlyArray<{
   id: EltisDrillLevelMode;
@@ -254,16 +256,18 @@ function renderCompletedPromptSentence(prompt: string, answer: string) {
 
 function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoachItem[] {
   if (preset.kind === "optimal") {
-    return buildOptimalSession(state, eltisCoachBank, 8, new Date(), preset.levelMode);
+    return buildOptimalSession(state, eltisCoachBank, preset.count ?? 8, new Date(), preset.levelMode);
   }
   if (preset.kind === "mistakes") {
     const map = new Map(eltisCoachBank.map((item) => [item.id, item]));
-    return state.mistakeQueue
+    const list = state.mistakeQueue
       .map((id) => map.get(id))
       .filter((item): item is EltisCoachItem => Boolean(item));
+    return preset.count && preset.count > 0 ? list.slice(0, preset.count) : list;
   }
   if (preset.kind === "launch") {
     const req = preset.request;
+    const reqCount = req.count && req.count > 0 ? req.count : 8;
     if (Array.isArray(req.questionIds) && req.questionIds.length > 0) {
       return selectDrillQueueByLevelMode(state, eltisCoachBank, {
         questionIds: req.questionIds,
@@ -278,7 +282,7 @@ function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoac
       return selectDrillQueueByLevelMode(state, eltisCoachBank, {
         levelMode: "easy",
         easyReadingOnly: true,
-        count: 8,
+        count: reqCount,
       });
     }
     if (req.part) {
@@ -287,7 +291,7 @@ function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoac
         topicId: req.topicId,
         axis: req.axis,
         levelMode: req.levelMode,
-        count: 8,
+        count: reqCount,
       });
     }
     if (req.topicId) {
@@ -309,7 +313,7 @@ function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoac
       axis: req.axis,
       topicId: req.topicId,
       levelMode: req.levelMode,
-      count: 8,
+      count: reqCount,
     });
   }
   if (preset.kind === "topic") {
@@ -330,14 +334,14 @@ function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoac
       microSkill: preset.microSkill,
       axis: preset.axis,
       levelMode: preset.levelMode,
-      count: 8,
+      count: preset.count ?? 8,
     });
   }
   if (preset.kind === "axis") {
     return selectDrillQueueByLevelMode(state, eltisCoachBank, {
       axis: preset.axis,
       levelMode: preset.levelMode,
-      count: 10,
+      count: preset.count ?? 10,
     });
   }
 
@@ -353,7 +357,7 @@ function buildDrillQueue(preset: DrillPreset, state: EltisCoachState): EltisCoac
   );
   return selectDrillQueueByLevelMode(state, mixedPool, {
     levelMode: preset.levelMode,
-    count: 10,
+    count: preset.count ?? 10,
   });
 }
 
@@ -364,10 +368,10 @@ function formatReviewIntervalPt(hours?: number): string {
   return days === 1 ? "em 1 dia" : `em ${days} dias`;
 }
 
-function titleForPreset(preset: DrillPreset): string {
+function titleForPreset(preset: DrillPreset, targetLevel: 4 | 5 = 5): string {
   if (preset.kind === "optimal") return "Treino recomendado de hoje";
   if (preset.kind === "mistakes") return "Caderno de Erros";
-  if (preset.kind === "mixed") return "Treino misto Nível 5";
+  if (preset.kind === "mixed") return `Treino misto Nível ${targetLevel}`;
   if (preset.kind === "skill") return `Tema específico · ${preset.microSkill}`;
   if (preset.kind === "topic") {
     return ELTIS_STUDY_TOPICS.find((topic) => topic.id === preset.topicId)?.title ?? "Aulas de inglês";
@@ -390,6 +394,7 @@ export function EltisDrillStudio({
   projected,
   initialPreset,
   onAnswerItem,
+  onCompletePlanBlock,
   onCurrentItemChange,
   onLiveContextChange,
   onAskProfessor,
@@ -401,6 +406,7 @@ export function EltisDrillStudio({
   projected: ProjectedEltisProfile;
   initialPreset: DrillPreset | null;
   onAnswerItem: (item: EltisCoachItem, selected: string, elapsedSec: number) => void;
+  onCompletePlanBlock?: (blockId: string) => void;
   onCurrentItemChange: (item: EltisCoachItem | null) => void;
   onLiveContextChange?: (ctx: EltisLiveDrillContextPayload | null) => void;
   onAskProfessor: (prompt: string, contextOverride?: EltisAskProfessorContextOverride) => void;
@@ -408,6 +414,7 @@ export function EltisDrillStudio({
   onReturnToLesson: () => void;
 }) {
   const persona = getProfessorPersona(mascot);
+  const targetLevel = state.baseline.targetLevel;
   const askPinkyLabel =
     mascot === "pinky" ? "Perguntar à Pinky" : `Perguntar ${persona.toArticle} ${persona.name}`;
   const [activePreset, setActivePreset] = useState<DrillPreset | null>(initialPreset);
@@ -418,7 +425,7 @@ export function EltisDrillStudio({
     initialPreset ? buildDrillQueue(initialPreset, state) : null,
   );
   const [activeTitle, setActiveTitle] = useState<string>(() =>
-    initialPreset ? titleForPreset(initialPreset) : "",
+    initialPreset ? titleForPreset(initialPreset, state.baseline.targetLevel) : "",
   );
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState("");
@@ -512,7 +519,25 @@ export function EltisDrillStudio({
   function startPreset(preset: DrillPreset) {
     const nextMode = getPresetLevelMode(preset);
     if (nextMode) setLevelMode(nextMode);
-    startCustomQueue(buildDrillQueue(preset, state), titleForPreset(preset), preset);
+    startCustomQueue(buildDrillQueue(preset, state), titleForPreset(preset, targetLevel), preset);
+  }
+
+  function insertTransferPartnerNext(partner: EltisCoachItem) {
+    if (!queue) return;
+    stopAllAudio();
+    const nextIdx = index + 1;
+    const nextQueue = [...queue];
+    if (nextQueue[nextIdx]?.id !== partner.id) {
+      nextQueue.splice(nextIdx, 0, partner);
+    }
+    setQueue(nextQueue);
+    setIndex(nextIdx);
+    setSelected("");
+    setChecked(false);
+    setShowNudge(false);
+    setEliminated([]);
+    setQuestionSec(0);
+    setAudioError("");
   }
 
   const launchedFromLesson =
@@ -547,6 +572,15 @@ export function EltisDrillStudio({
     if (!queue) return;
     stopAllAudio();
     if (index + 1 >= queue.length) {
+      const planBlockId =
+        activePreset && activePreset.kind === "launch"
+          ? activePreset.request.planBlockId
+          : activePreset && "planBlockId" in activePreset
+            ? activePreset.planBlockId
+            : undefined;
+      if (planBlockId) {
+        onCompletePlanBlock?.(planBlockId);
+      }
       setFinished(true);
       onCurrentItemChange(null);
       return;
@@ -611,7 +645,7 @@ export function EltisDrillStudio({
         <header className="page-heading">
           <div>
             <p className="eyebrow">{t("PRÁTICA DIRECIONADA")}</p>
-            <h1>{t("Trilhas focadas no Nível 5")}</h1>
+            <h1>{t(`Trilhas focadas no Nível ${targetLevel}`)}</h1>
           </div>
         </header>
         <p lang={getSupportLocale()} className="eltis-muted-note">
@@ -943,7 +977,7 @@ export function EltisDrillStudio({
   const item = queue[index];
   const options = orderEltisOptions(item, index, optionSeed);
   const isCorrect = selected === item.answer;
-  const hasPassage = Boolean(item.passage || item.dataTable);
+  const hasPassage = Boolean(item.passage || item.dataTable || item.visualScene);
   const reasonTag = getItemReasonTagPt(item, state, projected);
   const diffMeta = getDifficultyMetaPt(item.difficulty);
   const strategyNudge = getStrategyNudgePt(item);
@@ -986,7 +1020,7 @@ export function EltisDrillStudio({
     }
     audioCtrl.current?.stop();
     setAudioStatus("idle");
-    stopReadAloud.current = speakQuestionReadAloud(item.prompt, options, setReadAloudPlaying);
+    stopReadAloud.current = speakQuestionReadAloud(item.prompt, options, setReadAloudPlaying, mascot);
   }
 
   return (
@@ -1050,31 +1084,42 @@ export function EltisDrillStudio({
                 {renderTextWithEvidence(item.passage, item.evidenceCue, checked, showPassageSignals)}
               </div>
             )}
-            {item.dataTable && (
-              <div className="eltis-table-wrap">
-                <table className="eltis-data-table" lang="en">
-                  <caption>{targetText(item.dataTable.caption)}</caption>
-                  <thead>
-                    <tr>
-                      {item.dataTable.headers.map((h) => (
-                        <th key={h} scope="col">
-                          {targetText(h)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {item.dataTable.rows.map((row, rIdx) => (
-                      <tr key={rIdx}>
-                        {row.map((cell, cIdx) => (
-                          <td key={cIdx}>{targetText(cell)}</td>
+            {item.dataTable && (() => {
+              const tableEvidence = checked
+                ? extractTableEvidenceMatches(item.dataTable, item.evidenceCue)
+                : null;
+              return (
+                <div className="eltis-table-wrap">
+                  <table className="eltis-data-table" lang="en">
+                    <caption>{targetText(item.dataTable.caption)}</caption>
+                    <thead>
+                      <tr>
+                        {item.dataTable.headers.map((h) => (
+                          <th key={h} scope="col">
+                            {targetText(h)}
+                          </th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                    </thead>
+                    <tbody>
+                      {item.dataTable.rows.map((row, rIdx) => (
+                        <tr key={rIdx} className={tableEvidence?.rows.has(rIdx) ? "is-evidence-row" : undefined}>
+                          {row.map((cell, cIdx) => (
+                            <td
+                              key={cIdx}
+                              className={tableEvidence?.cells.has(`${rIdx}:${cIdx}`) ? "is-evidence-cell" : undefined}
+                            >
+                              {targetText(cell)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+            {item.visualScene && <EltisVisualSceneCard scene={item.visualScene} />}
           </article>
         )}
 
@@ -1533,7 +1578,7 @@ export function EltisDrillStudio({
                     <button
                       type="button"
                       className="secondary-button"
-                      onClick={() => startCustomQueue([partner], `Transferência · ${partner.microSkill}`)}
+                      onClick={() => insertTransferPartnerNext(partner)}
                     >
                       <Sparkles size={15} aria-hidden="true" /> {t("Praticar questão equivalente")}
                     </button>
