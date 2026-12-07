@@ -266,6 +266,8 @@ test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS
   assert.equal(full50.filter((i) => i.section === "Listening").length, 24);
   assert.equal(full50.filter((i) => i.section === "Reading").length, 26);
   assert.ok(full50.every((i) => i.difficulty >= 3), "full-50 must never include difficulty < 3 items");
+  const listeningAudioIds = full50.filter((i) => i.section === "Listening").map((i) => i.audioId);
+  assert.equal(new Set(listeningAudioIds).size, 24, "every Listening question in full-50 must have a distinct audioId");
 
   const sprintA = selectExamBlueprint(eltisCoachBank, "sprint-24", { seed: "seed-1" });
   const sprintB = selectExamBlueprint(eltisCoachBank, "sprint-24", {

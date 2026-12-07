@@ -1308,6 +1308,7 @@ function pickStratifiedGroups(
   seenSet: Set<string>,
   recentSet: Set<string>,
   rng: { s: number },
+  onePerStimulus = false,
 ): EltisCoachItem[] {
   if (targetCount <= 0 || pool.length === 0) return [];
 
@@ -1347,9 +1348,22 @@ function pickStratifiedGroups(
   const picked: EltisCoachItem[] = [];
   const usedIds = new Set<string>();
 
-  // Pass 1: fit whole stimulus groups cleanly
+  // Pass 1: fit whole stimulus groups cleanly (or 1 best item per stimulus when onePerStimulus is true)
   for (const group of groups) {
     if (picked.length >= targetCount) break;
+    if (onePerStimulus) {
+      const sortedItems = [...group.items].sort((a, b) => {
+        const expA = (recentSet.has(a.id) ? 2 : 0) + (seenSet.has(a.id) ? 1 : 0);
+        const expB = (recentSet.has(b.id) ? 2 : 0) + (seenSet.has(b.id) ? 1 : 0);
+        return expA - expB;
+      });
+      const chosen = sortedItems[0];
+      if (chosen) {
+        picked.push(chosen);
+        usedIds.add(chosen.id);
+      }
+      continue;
+    }
     if (picked.length + group.items.length <= targetCount) {
       for (const item of group.items) {
         picked.push(item);
@@ -1413,10 +1427,10 @@ export function selectExamBlueprint(
         };
 
   const lPick: EltisCoachItem[] = [
-    ...pickStratifiedGroups(listening.filter((i) => i.part === "directions"), quotas.directions, seenSet, recentSet, rng),
-    ...pickStratifiedGroups(listening.filter((i) => i.part === "math"), quotas.math, seenSet, recentSet, rng),
-    ...pickStratifiedGroups(listening.filter((i) => i.part === "dialogue"), quotas.dialogue, seenSet, recentSet, rng),
-    ...pickStratifiedGroups(listening.filter((i) => i.part === "lecture"), quotas.lecture, seenSet, recentSet, rng),
+    ...pickStratifiedGroups(listening.filter((i) => i.part === "directions"), quotas.directions, seenSet, recentSet, rng, true),
+    ...pickStratifiedGroups(listening.filter((i) => i.part === "math"), quotas.math, seenSet, recentSet, rng, true),
+    ...pickStratifiedGroups(listening.filter((i) => i.part === "dialogue"), quotas.dialogue, seenSet, recentSet, rng, true),
+    ...pickStratifiedGroups(listening.filter((i) => i.part === "lecture"), quotas.lecture, seenSet, recentSet, rng, true),
   ];
 
   if (lPick.length < quotas.listeningTotal) {

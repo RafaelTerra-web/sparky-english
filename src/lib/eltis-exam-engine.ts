@@ -186,7 +186,7 @@ export function applyExamPlay(
 
 export function startReadingSection(
   session: ServerEltisExamSession,
-  now = Date.now(),
+  _now = Date.now(),
 ): ServerEltisExamSession {
   if (session.section === "Reading" && !session.awaitingReadingStart) {
     return session;
@@ -212,7 +212,7 @@ export function applyExamAnswer(
     flagged?: boolean;
   },
   bankById: Map<string, EltisCoachItem>,
-  now = Date.now(),
+  _now = Date.now(),
 ): { ok: true; session: ServerEltisExamSession; finished?: boolean } | { ok: false; error: string } {
   if (session.awaitingReadingStart) {
     return { ok: false, error: "Inicie a seção de Reading antes de continuar." };
@@ -303,21 +303,6 @@ export function applyExamAnswer(
       ? Math.max(minReadingIdx, Math.min(maxReadingIdx, payload.targetIndex))
       : session.index;
 
-  // Enforce section deadline if expired
-  if (now > session.sectionDeadlineAt + 15000) {
-    return {
-      ok: true,
-      finished: true,
-      session: {
-        ...session,
-        answers: nextAnswers,
-        flagged: nextFlagged,
-        eliminated: nextEliminated,
-        itemTimings: nextTimings,
-      },
-    };
-  }
-
   return {
     ok: true,
     session: {
@@ -350,7 +335,7 @@ export function applyExamTechnicalFailure(
 export function gradeServerExam(
   session: ServerEltisExamSession,
   bankItems: EltisCoachItem[],
-  now = Date.now(),
+  _now = Date.now(),
 ): { report: EltisExamRecord; reviewItems: EltisCoachItem[] } {
   const durationSec = Math.max(1, Math.round((now - session.startedAt) / 1000));
   const activeProxy: EltisActiveExam = {

@@ -9,7 +9,6 @@ import {
   BookOpenCheck,
   Bot,
   CheckCircle2,
-  Clock3,
   Compass,
   FileCheck2,
   FileText,
@@ -171,7 +170,6 @@ export function EltisExamCenter({
   const [reviewPlayingId, setReviewPlayingId] = useState<string | null>(null);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const [selected, setSelected] = useState<string>("");
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [audioStatus, setAudioStatus] = useState<EltisAudioStatus>("idle");
   const [audioError, setAudioError] = useState("");
   const [audioTechnicalFailure, setAudioTechnicalFailure] = useState(false);
@@ -179,13 +177,8 @@ export function EltisExamCenter({
   const audioCtrl = useRef<EltisAudioController | null>(null);
   const reviewAudioCtrl = useRef<EltisAudioController | null>(null);
   const itemEnteredAtRef = useRef<number>(Date.now());
-  const deadlineAutoTriggeredRef = useRef<string | null>(null);
 
   const activeItem = activeSession ? activeSession.items[activeSession.index] : undefined;
-  const timerPausedForAudio = audioStatus === "unavailable" || audioTechnicalFailure;
-  const remainingSec = activeSession
-    ? Math.max(0, Math.ceil((activeSession.sectionDeadlineAt - nowMs) / 1000))
-    : 0;
   const itemById = reviewItemsById;
 
   const persistToken = useCallback(
@@ -249,7 +242,6 @@ export function EltisExamCenter({
         }
         if (data.active) {
           setActiveSession(data.active);
-          setNowMs(Date.now());
           if (data.examToken) persistToken(data.examToken);
           const curItem = data.active.items[data.active.index];
           setSelected(curItem ? data.active.answers[curItem.id] ?? "" : "");
@@ -302,7 +294,6 @@ export function EltisExamCenter({
       } | null;
       if (!cancelled && data?.active) {
         setActiveSession(data.active);
-        setNowMs(Date.now());
         if (data.examToken) persistToken(data.examToken);
         const curItem = data.active.items[data.active.index];
         setSelected(curItem ? data.active.answers[curItem.id] ?? "" : "");
@@ -320,33 +311,6 @@ export function EltisExamCenter({
     onExamActiveChange?.(Boolean(activeSession));
     return () => onExamActiveChange?.(false);
   }, [activeSession, onExamActiveChange]);
-
-  // Countdown tick per section
-  useEffect(() => {
-    if (!activeSession || activeSession.awaitingReadingStart || timerPausedForAudio) return;
-    const timer = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [activeSession, timerPausedForAudio]);
-
-  // Auto-advance / finish when section countdown hits 0
-  useEffect(() => {
-    if (!activeSession || activeSession.awaitingReadingStart || timerPausedForAudio || examBusy) return;
-    if (remainingSec > 0) return;
-    const lockKey = `${activeSession.id}:${activeSession.section}`;
-    if (deadlineAutoTriggeredRef.current === lockKey) return;
-    deadlineAutoTriggeredRef.current = lockKey;
-    const timer = window.setTimeout(() => {
-      stopAllAudio();
-      if (activeSession.section === "Listening") {
-        void callExamApi({ action: "start-reading", examToken });
-      } else {
-        void callExamApi({ action: "finish", examToken });
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [activeSession, callExamApi, examBusy, examToken, remainingSec, timerPausedForAudio]);
 
   // Controlled single-next-item prefetch for upcoming Listening question
   useEffect(() => {
@@ -455,7 +419,6 @@ export function EltisExamCenter({
       setConfirmAbandon(false);
       setAudioError("");
       setAudioTechnicalFailure(false);
-      deadlineAutoTriggeredRef.current = null;
       await callExamApi({ action: "start", mode });
     },
     [callExamApi],
@@ -983,7 +946,7 @@ export function EltisExamCenter({
           <h2 id="reading-transition-heading">{t("Listening encerrado · Hora do Reading")}</h2>
           <p lang={getSupportLocale()}>
             {supportT(
-              `Você concluiu as ${listeningCount} questões de Listening. Agora você entra na seção Reading (${readingCount} questões) com navegação livre entre perguntas, marcação para revisão e cronômetro de ${formatDuration(activeSession.readingDurationSec)}.`,
+              `Você concluiu as ${listeningCount} questões de Listening. Agora você entra na seção Reading (${readingCount} questões) com navegação livre entre perguntas e marcação para revisão, sem limite de tempo.`,
             )}
           </p>
           {examError && (
@@ -1124,13 +1087,6 @@ export function EltisExamCenter({
       });
     }
 
-    const timerClass = [
-      "eltis-timer-pill",
-      remainingSec <= 60 ? "is-urgent" : remainingSec <= 300 ? "is-warn" : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-
     return (
       <section className="eltis-exam-runner" aria-labelledby="exam-question-heading">
         <header className="eltis-exam-topbar">
@@ -1145,12 +1101,6 @@ export function EltisExamCenter({
             </small>
           </div>
           <div className="eltis-exam-status">
-            <span
-              className={timerClass}
-              title={localizeAttribute(timerPausedForAudio ? "Cronômetro pausado durante o áudio" : "Tempo restante da seção")}
-            >
-              <Clock3 size={14} aria-hidden="true" /> {formatDuration(remainingSec)}
-            </span>
             <span className="eltis-counter">
               {t("Questão")} {activeSession.index + 1} {t("de")} {activeSession.items.length}
             </span>
@@ -1272,6 +1222,10 @@ export function EltisExamCenter({
                       <>
                         <Volume2 size={16} aria-hidden="true" /> {t("Tocando áudio…")}
                       </>
+                    ) : playsUsed >= maxPlays ? (
+                      <>
+                        <CheckCircle2 size={16} aria-hidden="true" /> {t("Áudio reproduzido")}
+                      </>
                     ) : (
                       <>
                         <Play size={16} aria-hidden="true" /> {playsUsed > 0 ? t("Ouvir 2ª vez") : t("Ouvir")}
@@ -1279,6 +1233,18 @@ export function EltisExamCenter({
                     )}
                   </button>
                 </div>
+                {item.audioId &&
+                  activeSession.items
+                    .slice(0, activeSession.index)
+                    .some((prev) => prev.audioId === item.audioId) && (
+                    <p className="eltis-caption" style={{ marginTop: "6px" }}>
+                      {t(
+                        `Este item usa o mesmo áudio da Questão ${
+                          activeSession.items.findIndex((prev) => prev.audioId === item.audioId) + 1
+                        }.`,
+                      )}
+                    </p>
+                  )}
                 {audioError && (
                   <div role="alert" className="eltis-inline-alert">
                     <p>{supportT(audioError)}</p>

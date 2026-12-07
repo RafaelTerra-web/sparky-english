@@ -246,12 +246,12 @@ test("Pedagogy UX, Pinky live-context awareness, anti-spoiler guard, and 2h30 pl
   assert.match(strategySrc, /grammar-core/);
 });
 
-test("getEltisStimulusRate slows down overly fast studio audios while keeping normal ones at 1x", () => {
+test("getEltisStimulusRate plays all studio audios at clean natural 1x cadence", () => {
   assert.equal(getEltisStimulusRate("bell-work"), 1);
   assert.equal(getEltisStimulusRate("math-ratio"), 1);
   assert.equal(getEltisStimulusRate(undefined), 1);
 
-  for (const fastId of [
+  for (const id of [
     "ec-l17-debate-schedule",
     "ec-l05-sub-english",
     "ec-x-deadline-ext",
@@ -259,7 +259,6 @@ test("getEltisStimulusRate slows down overly fast studio audios while keeping no
     "ec-x-science-slides",
     "ec-l03-bio-report",
   ]) {
-    const rate = getEltisStimulusRate(fastId);
-    assert.ok(rate >= 0.72 && rate < 1, `${fastId} should be normalized within [0.72, 1), got ${rate}`);
+    assert.equal(getEltisStimulusRate(id), 1, `${id} should play at 1x without browser time-stretching`);
   }
 });
