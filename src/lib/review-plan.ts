@@ -24,7 +24,9 @@ export function planReviews(
   }
   return a.time - b.time;
  });
- // A bounded daily queue includes prior levels without letting their backlog take over.
+ // A bounded daily queue includes prior levels without letting their backlog take over,
+ // while extraDue exposes remaining overdue items for unlimited optional practice.
  const selected = due.slice(0, remaining).map(entry => entry.lesson);
- return {due:selected, deferred:due.length-selected.length, previous:selected.filter(l=>l.level!==level)};
+ const extraDue = due.slice(remaining).map(entry => entry.lesson);
+ return {due:selected, extraDue, deferred:due.length-selected.length, previous:selected.filter(l=>l.level!==level)};
 }

@@ -49,16 +49,19 @@ test('retry and help remain in completion evidence after a later correct answer'
   for (const step of steps) receipt = gradeAttempt({ lessonId: lesson.id, review: true, stepId: exerciseId(lesson,step), answer:step.answer, assisted:true, previous:receipt }).receipt;
   assert.equal(verifyCompletion(receipt,lesson.id,true).independent,false);
 });
-test('independent delayed reviews expand spacing; assisted review resets spacing without removing coins', () => {
+test('independent delayed reviews expand 24h->60d spacing; assisted review decays gently without wiping progress', () => {
   const id=lessons[0].id;
   let state=completeStudy(emptyRewardState(),id,false,new Date('2026-09-01T12:00Z')).state;
-  state=completeStudy(state,id,true,new Date('2026-09-04T12:00Z'),true).state;
-  assert.equal(publicRewardState(state).reviews[id],'2026-09-11T03:00:00.000Z');
-  state=completeStudy(state,id,true,new Date('2026-09-11T12:00Z'),true).state;
-  assert.equal(publicRewardState(state).reviews[id],'2026-09-25T03:00:00.000Z');
+  assert.equal(publicRewardState(state).reviews[id],'2026-09-02T03:00:00.000Z');
+  state=completeStudy(state,id,true,new Date('2026-09-02T12:00Z'),true).state;
+  assert.equal(publicRewardState(state).reviews[id],'2026-09-05T03:00:00.000Z');
+  state=completeStudy(state,id,true,new Date('2026-09-05T12:00Z'),true).state;
+  assert.equal(publicRewardState(state).reviews[id],'2026-09-12T03:00:00.000Z');
+  state=completeStudy(state,id,true,new Date('2026-09-12T12:00Z'),true).state;
+  assert.equal(publicRewardState(state).reviews[id],'2026-09-26T03:00:00.000Z');
   const coins=state.coins;
-  state=completeStudy(state,id,true,new Date('2026-09-25T12:00Z'),false).state;
-  assert.equal(publicRewardState(state).reviews[id],'2026-09-28T03:00:00.000Z');
+  state=completeStudy(state,id,true,new Date('2026-09-26T12:00Z'),false).state;
+  assert.equal(publicRewardState(state).reviews[id],'2026-09-29T03:00:00.000Z');
   assert.equal(state.coins,coins+2);
 });
 test('corrupt storage cannot crash notebook and obsolete checkpoints cannot resume', () => {
@@ -88,7 +91,7 @@ test('maximum published progress fits comfortably within a browser cookie', asyn
     }
   }
   state.coins = 999999;
-  state.reviewStages.fill(4);
+  state.reviewStages.fill(5);
   state.reviewCount = 10;
   state.reviewDay = 30000;
   const token=await seal({state},'rewards:fixture',365*86400);

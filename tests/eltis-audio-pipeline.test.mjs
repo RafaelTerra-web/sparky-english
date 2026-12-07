@@ -210,7 +210,7 @@ test("Pedagogy UX, Pinky live-context awareness, anti-spoiler guard, and 2h30 pl
     "src/components/lesson-player.tsx",
   ]) {
     const src = readFileSync(join(ROOT, rel), "utf8");
-    assert.match(src, /Mais informações/, `${rel} must render 'Mais informações' disclosure`);
+    assert.match(src, /Mais informações|Entender melhor/, `${rel} must render 'Mais informações' or 'Entender melhor' disclosure`);
     assert.match(src, /Perguntar à Pinky/, `${rel} must include 'Perguntar à Pinky' CTA`);
     assert.match(src, /eltis-pinky-cta/, `${rel} must style Pinky CTA with .eltis-pinky-cta`);
   }

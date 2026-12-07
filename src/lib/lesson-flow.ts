@@ -3,7 +3,7 @@ import type { Checkpoint } from "./learning-local.ts";
 import { contentVersion } from "./content/build.ts";
 import { studyExercises } from "./study.ts";
 
-export const lessonFlowVersion = 3;
+export const lessonFlowVersion = 4;
 export function lessonSteps(lesson: Lesson, review: boolean, ids?: readonly string[]) {
   return studyExercises(lesson, review, ids);
 }

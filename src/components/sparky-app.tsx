@@ -112,7 +112,8 @@ const CallExperience = dynamic(() => import("./call").then(m => m.CallExperience
 const callEnabled = process.env.NEXT_PUBLIC_SPARKY_CALL_ENABLED === "true";
 
 const EnglishClassroom = dynamic(() => import("./english-classroom"), { loading: () => <SectionLoading /> });
-type View = "practice" | "call" | "classroom" | "today" | "course" | "review" | "exams" | "profile" | "music" | "shop";
+const VerbPractice = dynamic(() => import("./verb-practice").then((m) => m.VerbPractice), { loading: () => <SectionLoading label="Carregando verbos…" />, ssr: false });
+type View = "practice" | "call" | "classroom" | "verbs" | "today" | "course" | "review" | "exams" | "profile" | "music" | "shop";
 type Progress = {
   completed: Record<string, string>;
   reviews: Record<string, string>;
@@ -711,21 +712,35 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
   const dailyDone = reward.dailyReviews?.day === studyDay(today) ? reward.dailyReviews.count : 0;
   const reviewPlan = planReviews(studied, progress.reviews, progress.level, dailyDone, today, workspace.attempts);
   const dueLessons = reviewPlan.due;
+  const extraDueLessons = reviewPlan.extraDue;
+  const allDueLessons = [...dueLessons, ...extraDueLessons];
+  const latestAttemptByStep = new Map(workspace.attempts.map((a) => [`${a.lessonId}:${a.stepId}`, a]));
+  const recentErrorLessonIds: string[] = [];
+  for (const a of [...latestAttemptByStep.values()].reverse()) {
+    if (!a.correct && !recentErrorLessonIds.includes(a.lessonId)) recentErrorLessonIds.push(a.lessonId);
+  }
+  const recentErrorLessons = recentErrorLessonIds
+    .map((id) => studied.find((l) => l.id === id))
+    .filter((l): l is Lesson => Boolean(l))
+    .slice(0, 8);
   const earlyLessons: Lesson[] = [];
   const due = dueLessons.length;
   const dueLabel = `${due} para hoje`;
-  const resume = Object.values(workspace.checkpoints).filter(p => today.getTime() - Date.parse(p.updatedAt) < 7 * 3600000 && (!p.review || dueLessons.some(l=>l.id===p.lessonId)) && lessons.some(l => l.id === p.lessonId)).sort((a,b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+  const resume = Object.values(workspace.checkpoints).filter(p => today.getTime() - Date.parse(p.updatedAt) < 7 * 3600000 && (!p.review || allDueLessons.some(l=>l.id===p.lessonId) || recentErrorLessons.some(l=>l.id===p.lessonId)) && lessons.some(l => l.id === p.lessonId)).sort((a,b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
   const newLessonsToday = workspace.studyDay === studyDay(today) ? workspace.newLessonsToday : 0;
   const interleaved = newLessonsToday > dailyDone && workspace.recommendation !== "new";
   const recommended = resume ? lessons.find(l => l.id === resume.lessonId)! : (interleaved ? dueLessons[0] : undefined) || next;
   const recommendedReview = resume ? resume.review : dueLessons.some(l=>l.id===recommended.id);
   const dailyGoalMs = Math.min(workspace.minutes * 60000, notifications.dailyActiveMs ?? (workspace.studyDay === studyDay(today) ? workspace.dailyActiveMs : 0));
   const dailyGoalMinutes = Math.floor(dailyGoalMs / 60000);
-  const menuView: View = ["review", "call", "classroom", "music", "exams"].includes(view) ? "practice" : view === "shop" ? "profile" : view;
+  const menuView: View = ["review", "call", "classroom", "verbs", "music", "exams"].includes(view) ? "practice" : view === "shop" ? "profile" : view;
   const open = (lesson: Lesson, review = false, mode: "guided"|"practice" = "guided") => {
     setStudyMode(mode);
     setNotice("");
-    if (review && (dailyDone >= 3 || !dueLessons.some(item => item.id === lesson.id))) { setNotice("Você já concluiu as três revisões de hoje. Continue com uma lição nova."); return; }
+    if (review && !allDueLessons.some(item => item.id === lesson.id) && !recentErrorLessons.some(item => item.id === lesson.id)) {
+      setNotice("Esta lição ainda não entrou na fila de revisão.");
+      return;
+    }
     setCompletionMoment(null);
     playInterfaceSound("start");
     const current = readAppHistory();
@@ -1126,6 +1141,7 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
             <button className="quick-practice-card" onClick={() => navigate("review")}><RotateCcw size={26} /><strong>{t("Revisão diária")}</strong><span>{t("3 questões · 1–2 min")} · {due} {t("para hoje")}</span></button>
             {callEnabled && <button className="quick-practice-card" onClick={() => navigate("call")}><Languages size={26} /><strong>{t("Conversação")}</strong><span>{t("Uma situação real · 10 min")}</span></button>}
             <button className="quick-practice-card" onClick={() => navigate("classroom")}><GraduationCap size={26} /><strong>{t("Aulas em inglês")}</strong><span>{t("Ouça e pratique uma ideia.")}</span></button>
+            <button className="quick-practice-card" onClick={() => navigate("verbs")}><Check size={26} /><strong>{t("Verbos na prática")}</strong><span>{t("Base, passado e particípio digitando")}</span></button>
             <button className="quick-practice-card" onClick={() => navigate("music")}><MusicIcon size={26} /><strong>{t("Músicas")}</strong><span>{t("Escute, descubra e cante.")}</span></button>
             <button className="quick-practice-card" onClick={() => navigate("exams")}><GraduationCap size={26} /><strong>{t("Simulados")}</strong><span>{t("Prepare-se para o ELTiS.")}</span></button>
             <button className="quick-practice-card" onClick={() => { setCourseMode("practice"); navigate("course"); }}><CourseIcon size={26} /><strong>{t("Por assunto")}</strong><span>{t("Busque uma habilidade na trilha.")}</span></button>
@@ -1198,6 +1214,41 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
                     <p>{t("Continue com uma lição nova. As próximas revisões aparecerão aqui.")}</p>
                   </section>
                 )}
+                {extraDueLessons.length > 0 && (
+                  <section className="review-section" aria-labelledby="extra-due-heading">
+                    <div className="review-section-heading">
+                      <div>
+                        <p className="eyebrow">{t("Sem limite")}</p>
+                        <h2 id="extra-due-heading">{t("Revisões extras disponíveis")}</h2>
+                      </div>
+                      <span>{t(extraDueLessons.length)} {t(extraDueLessons.length === 1 ? "lição" : "lições")}</span>
+                    </div>
+                    <p style={{ marginBottom: "10px" }}>
+                      {t("As 3 revisões recomendadas garantem as moedas de hoje, mas você pode continuar limpando a fila vencida à vontade.")}
+                    </p>
+                    <div className="review-list">
+                      {extraDueLessons.map((lesson) => (
+                        <ReviewCard key={lesson.id} lesson={lesson} reviewAt={progress.reviews[lesson.id]} due onOpen={() => open(lesson, true)} />
+                      ))}
+                    </div>
+                  </section>
+                )}
+                {recentErrorLessons.length > 0 && (
+                  <section className="review-section" aria-labelledby="recent-errors-heading">
+                    <div className="review-section-heading">
+                      <div>
+                        <p className="eyebrow">{t("Reforço direcionado")}</p>
+                        <h2 id="recent-errors-heading">{t("Caderno de erros recentes")}</h2>
+                      </div>
+                      <span>{t(recentErrorLessons.length)} {t(recentErrorLessons.length === 1 ? "lição" : "lições")}</span>
+                    </div>
+                    <div className="review-list">
+                      {recentErrorLessons.map((lesson) => (
+                        <ReviewCard key={lesson.id} lesson={lesson} reviewAt={progress.reviews[lesson.id]} onOpen={() => open(lesson, true)} />
+                      ))}
+                    </div>
+                  </section>
+                )}
                 {earlyLessons.length > 0 && (
                   <section className="review-section" aria-labelledby="early-review-heading">
                     <div className="review-section-heading">
@@ -1219,6 +1270,7 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           </>
         )}
         {view === "classroom" && <EnglishClassroom level={progress.level} />}
+        {view === "verbs" && <VerbPractice key={user.id} userId={user.id} mascot={reward.mascot} onBack={() => goBack("practice")} />}
         {view === "music" && <MusicLibrary userId={user.id} level={progress.level} mascot={reward.mascot} />}
         {view === "exams" && (
           <EltisExamCenter

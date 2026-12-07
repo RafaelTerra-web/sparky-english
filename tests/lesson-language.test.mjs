@@ -56,6 +56,7 @@ test('all 178 lessons have both prompt/feedback languages and translated referen
     for (const step of lesson.exercises) {
       assert.ok(step.bodyEnglish && step.explanationEnglish, lesson.id + ': prompt and feedback');
       if (step.kind === 'order_words') assert.deepEqual([...step.options].sort(), step.answer.split(' ').sort(), lesson.id + ': immutable tokens');
+      else if (step.kind === 'complete_sentence' && (!step.options || step.options.length === 0)) assert.ok(step.answer, lesson.id + ': typed gap answer');
       else assert.ok(step.options.includes(step.answer), lesson.id + ': immutable key');
       if (step.contextHint) {
         assert.ok(step.contextHint.english && step.contextHint.portuguese);
@@ -114,7 +115,7 @@ test('support scaffolds insert target text and learner names without dictionary 
 });
 
 test('every exercise across all 178 lessons renders immutable English targets in all three modes', async () => {
-  const targets = Object.fromEntries(lessons.flatMap(lesson => lesson.exercises.flatMap(step => [step.english, step.cue, ...step.options].filter(Boolean))).map(value => [value, 'BROKEN TARGET']));
+  const targets = Object.fromEntries(lessons.flatMap(lesson => lesson.exercises.flatMap(step => [step.english, step.cue, ...(step.options ?? [])].filter(Boolean))).map(value => [value, 'BROKEN TARGET']));
   const before = JSON.stringify(lessons);
   const encoded = text => renderToStaticMarkup(React.createElement('span', null, text)).slice(6, -7);
   for (const mode of ['guided', 'bridge', 'immersion']) {
@@ -122,11 +123,12 @@ test('every exercise across all 178 lessons renders immutable English targets in
     let initial;
     const Player = compile('../src/components/lesson-player.tsx', {
       'next/dynamic': { default: () => () => null },
-      'lucide-react': Object.fromEntries(['X', 'Check', 'ArrowRight', 'RotateCcw', 'Clock3', 'AlertTriangle', 'BookOpenCheck', 'Bot', 'Compass', 'Lightbulb'].map(name => [name, () => null])),
+      'lucide-react': Object.fromEntries(['X', 'Check', 'ArrowRight', 'RotateCcw', 'Clock3', 'AlertTriangle', 'BookOpenCheck', 'Bot', 'Compass', 'Lightbulb', 'Volume2'].map(name => [name, () => null])),
       '@/lib/interface-language': api,
       '@/lib/learning-local': { readWorkspace: () => ({ checkpoints: { current: initial } }), checkpointKey: () => 'current' },
       '@/lib/content/build': { contentVersion: 'test' }, '@/lib/study': {},
       '@/lib/content/order-variants': orderVariants,
+      '@/lib/audio-playback': { claimAudioPlayback: () => {}, releaseAudioPlayback: () => {} },
       '@/lib/lesson-flow': { migrateLessonCheckpoint: checkpoint => checkpoint, lessonSteps: lesson => lesson.exercises },
       '@/lib/quick-practice': { ...quickPractice, readPersonalRecord: () => null },
       '@/lib/interface-sound': {}, '@/lib/course-guide': { lessonMetadata }, '@/lib/eltis-professor-persona': professorPersona,
@@ -137,7 +139,7 @@ test('every exercise across all 178 lessons renders immutable English targets in
       initial = { index, receipt: 'test', exerciseIds: lesson.exercises.map(step => step.id) };
       const markup = renderToStaticMarkup(React.createElement(Player, { userId: 'test', lesson, review: false, mascot: 'sparky', saving: false }));
       assert.ok(!markup.includes('BROKEN TARGET'), mode + ':' + lesson.id + ':' + step.id);
-      for (const target of [step.english, step.cue, ...step.options].filter(Boolean)) assert.ok(markup.includes(encoded(target)), lesson.id + ': ' + target);
+      for (const target of [step.english, step.cue, ...(step.options ?? [])].filter(Boolean)) assert.ok(markup.includes(encoded(target)), lesson.id + ': ' + target);
       const support = policy.learningLanguageModes[mode].supportLocale;
       assert.ok(markup.includes(encoded(support === 'en' ? step.bodyEnglish : step.body)), lesson.id + ': prompt');
     }

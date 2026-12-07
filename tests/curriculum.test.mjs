@@ -127,7 +127,7 @@ test("every published exercise has one editorial key and rejects all distractors
       authoredSequences.add(lesson.steps.map(step => step.kind).join(">"));
     }
     for (const step of lesson.exercises) {
-      if (!["choice", "complete_sentence", "order_words"].includes(step.kind))
+      if (!["choice", "complete_sentence", "order_words", "listening_detail", "error_analysis"].includes(step.kind))
         continue;
       exercises++;
       assert.ok(step.answer && step.explanation);
@@ -139,9 +139,15 @@ test("every published exercise has one editorial key and rejects all distractors
           step.answer.split(" ").sort(),
         );
         assert.notEqual(step.options.join(" "), step.answer);
+      } else if (step.kind === "complete_sentence") {
+        assert.equal(step.options.length, 0, `${lesson.id}: typed complete_sentence uses empty options`);
+        assert.equal(correctAnswer(step, `  ${step.answer.toUpperCase()}  `), true);
+        assert.equal(correctAnswer(step, "___wrong___"), false);
       } else {
-        assert.equal(step.options.length, 3, `${lesson.id}: ${step.kind} must show three options`);
-        assert.equal(new Set(step.options).size, 3);
+        const expectedCount =
+          step.id === "mc-2" || step.kind === "listening_detail" || step.kind === "error_analysis" ? 4 : 3;
+        assert.equal(step.options.length, expectedCount, `${lesson.id}: ${step.kind} must show ${expectedCount} options`);
+        assert.equal(new Set(step.options).size, expectedCount);
         assert.equal(step.options.filter((o) => o === step.answer).length, 1);
         for (const option of step.options.filter((o) => o !== step.answer))
           assert.equal(correctAnswer(step, option), false);
