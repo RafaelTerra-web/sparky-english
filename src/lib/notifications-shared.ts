@@ -19,7 +19,10 @@ export function validNotificationArt(value: unknown): value is NotificationArtId
 export function notificationImage(kind: NotificationKind, artwork?: unknown) {
   return validNotificationArt(artwork) ? `/notifications/${artwork}.webp` : notificationArtwork[kind];
 }
-export type NotificationDestination = { view: 'review' | 'today' } | { view: 'lesson'; lessonId: string };
+export type NotificationDestination =
+  | { view: 'review' | 'today' | 'eltis-mistakes' | 'eltis-exam-resume' }
+  | { view: 'eltis-daily-plan'; daysUntilExam?: number | null }
+  | { view: 'lesson'; lessonId: string };
 export type NotificationCopy = { title: string; body: string; action: string };
 export type NotificationContent = { pt: NotificationCopy; en: NotificationCopy; variant?: string; artwork?: NotificationArtId };
 export type InboxNotification = {

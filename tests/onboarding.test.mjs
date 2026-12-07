@@ -53,11 +53,11 @@ test("validates age boundaries and exact additional invitations", () => {
     assert.throws(() => validateAge(age));
   process.env.SPARKY_ALLOWED_EMAILS = "old@example.com";
   process.env.SPARKY_ADDITIONAL_ALLOWED_EMAILS =
-    "Tenterra@gmail.com,Ni.pecanha@gmail.com";
-  assert.ok(emailAllowed(" N I@gmail.com ") === false);
-  assert.ok(emailAllowed(" TENTERRA@GMAIL.COM "));
+    "Student.One@example.com,Peer.Two@example.com";
+  assert.ok(emailAllowed(" P EER@example.com ") === false);
+  assert.ok(emailAllowed(" STUDENT.ONE@EXAMPLE.COM "));
   assert.ok(emailAllowed("old@example.com"));
-  assert.ok(!emailAllowed("tenterra@gmail.com.evil"));
+  assert.ok(!emailAllowed("student.one@example.com.evil"));
 });
 test("72 unique items, twelve per level, no answer or transcript in public view", () => {
   assert.equal(placementBank.length, 72);

@@ -5,29 +5,56 @@ export type ReminderContext = {
   progress: { completed: Record<string, string>; reviews: Record<string,string>; dailyReviews?: { day: string; count: number } } | null;
   session: { lesson_id: string; last_activity_at: string; completed_at: string | null; review: boolean } | null;
   dailyActiveMs: number | null;
+  eltis?: {
+    mistakesDue: number;
+    activeExamId: string | null;
+    dailyAnswered: number;
+    dailyGoalQuestions: number;
+    daysUntilExam: number | null;
+  };
 };
 export function brasiliaHour(now: Date) {
   return Number(new Intl.DateTimeFormat('en', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hourCycle: 'h23' }).format(now));
 }
 export const reminderHour: Record<NotificationKind,number> = { review: 12, resume: 16, 'daily-goal': 19 };
+export function isWithinReminderWindow(kind: NotificationKind, now: Date) {
+  const hour = brasiliaHour(now);
+  const target = reminderHour[kind];
+  return hour === target || hour === (target + 1) % 24;
+}
 export function reminderDestination(kind: NotificationKind, context: ReminderContext, now = new Date()): NotificationDestination | null {
   const p = context.preferences, at = now.getTime();
-  if (brasiliaHour(now) !== reminderHour[kind] || Date.parse(p.last_activity_at ?? '') > at - 60 * 60000 || Date.parse(p.active_until ?? '') > at) return null;
+  if (!isWithinReminderWindow(kind, now) || Date.parse(p.last_activity_at ?? '') > at - 60 * 60000 || Date.parse(p.active_until ?? '') > at) return null;
   if (kind === 'review') {
-    if (!p.review || !context.progress) return null;
-    const progress = context.progress;
-    if (!progress.dailyReviews) return null;
-    const count = progress.dailyReviews.day === studyDay(now) ? progress.dailyReviews.count : 0;
-    const trailDue = count < dailyReviewLimit && Object.entries(progress.reviews).some(([id, due]) => progress.completed[id] && Date.parse(due) <= at);
-    return trailDue ? { view: 'review' } : null;
+    if (!p.review) return null;
+    if (context.progress?.dailyReviews) {
+      const progress = context.progress;
+      const count = progress.dailyReviews!.day === studyDay(now) ? progress.dailyReviews!.count : 0;
+      const trailDue = count < dailyReviewLimit && Object.entries(progress.reviews).some(([id, due]) => progress.completed[id] && Date.parse(due) <= at);
+      if (trailDue) return { view: 'review' };
+    }
+    if (context.eltis && context.eltis.mistakesDue > 0) {
+      return { view: 'eltis-mistakes' };
+    }
+    return null;
   }
   if (kind === 'resume') {
+    if (!p.resume) return null;
     const session = context.session;
-    if (!p.resume || !session || session.review || session.completed_at) return null;
-    const age = at - Date.parse(session.last_activity_at);
-    return age >= 3600000 && age <= 7 * 3600000 ? { view: 'lesson', lessonId: session.lesson_id } : null;
+    if (session && !session.review && !session.completed_at) {
+      const age = at - Date.parse(session.last_activity_at);
+      if (age >= 3600000 && age <= 7 * 3600000) return { view: 'lesson', lessonId: session.lesson_id };
+    }
+    if (context.eltis?.activeExamId) {
+      return { view: 'eltis-exam-resume' };
+    }
+    return null;
   }
-  return p.daily_goal && p.goal_minutes !== null && p.goal_start_day && p.goal_start_day <= studyDay(now)
+  if (!p.daily_goal) return null;
+  if (context.eltis && context.eltis.dailyGoalQuestions > 0 && context.eltis.dailyAnswered < context.eltis.dailyGoalQuestions) {
+    return { view: 'eltis-daily-plan', daysUntilExam: context.eltis.daysUntilExam };
+  }
+  return p.goal_minutes !== null && p.goal_start_day && p.goal_start_day <= studyDay(now)
     && context.dailyActiveMs !== null && context.dailyActiveMs < p.goal_minutes * 60000 ? { view: 'today' } : null;
 }
 export const reminderVariants: Record<NotificationKind, readonly NotificationContent[]> = {

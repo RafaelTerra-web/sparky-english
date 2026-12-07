@@ -1,12 +1,11 @@
-import { normalizeOrderAnswer } from "./content/order-variants.ts";
-import { lessons, type Lesson, type Step } from "./curriculum.ts";
+import { correctAnswer, lessons, type Lesson, type Step } from "./curriculum.ts";
 import { contentVersion } from "./content/build.ts";
 import { personalizeLesson } from "./personalized-lesson.ts";
 import { studyDay } from "./review-plan.ts";
 
-export const evaluationVersion = "closed-exact-3";
+export const evaluationVersion = "closed-exact-4";
 export const isExercise = (step: Step) =>
-  ["choice", "listening_detail", "listening_inference", "complete_sentence", "order_words"].includes(step.kind);
+  ["choice", "listening_detail", "listening_inference", "complete_sentence", "order_words", "error_analysis"].includes(step.kind);
 export const exerciseId = (lesson: Lesson, step: Step) => lesson.id + ":" + (step.id ?? step.kind);
 export function studyExercises(lesson: Lesson, review: boolean, ids?: readonly string[], now = Date.now()): Step[] {
   const all = lesson.exercises ?? lesson.steps.filter(isExercise);
@@ -20,7 +19,17 @@ export function studyExercises(lesson: Lesson, review: boolean, ids?: readonly s
   const orders = all.filter(step => step.kind === "order_words");
   const day = studyDay(new Date(now));
   const shift = [...lesson.id + day].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 0) % 3;
-  return [choices[shift], orders[shift], choices[(shift + 1) % 3]];
+  if (choices.length >= 3 && orders.length >= 3) {
+    return [choices[shift], orders[shift], choices[(shift + 1) % 3]];
+  }
+  const activePool = all.filter(step =>
+    ["complete_sentence", "listening_detail", "error_analysis"].includes(step.kind),
+  );
+  return [
+    choices[shift % choices.length],
+    activePool[shift % activePool.length],
+    orders[0],
+  ];
 }
 export type StudyReceipt = {
   lessonId: string; review: boolean; contentVersion: string; evaluationVersion: string;
@@ -61,7 +70,7 @@ export function gradeAttempt(input: {
   const preceding = (1 << index) - 1;
   if ((receipt.passed & preceding) !== preceding) throw new Error("study-out-of-order");
   const step = exercises[index];
-  const correct = step.kind === "order_words" ? [step.answer!, ...(step.acceptedAnswers ?? [])].some(answer => normalizeOrderAnswer(answer) === normalizeOrderAnswer(input.answer)) : input.answer === step.answer;
+  const correct = correctAnswer(step, input.answer);
   // Rechecking a passed answer must never create extra points or erase a failure.
   if (correct) receipt.passed |= 1 << index;
   else receipt.failed |= 1 << index;

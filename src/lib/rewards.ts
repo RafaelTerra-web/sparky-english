@@ -69,6 +69,8 @@ export type RewardState = {
 };
 
 
+export const srsIntervalsDays = [1, 3, 7, 14, 30, 60] as const;
+
 const lessonBytes = Math.ceil(lessonLedger.length / 8);
 const moduleBytes = Math.ceil(moduleLedger.length / 8);
 const storeBytes = Math.ceil(storeLedger.length / 8);
@@ -278,7 +280,7 @@ export function normalizeRewardState(input: unknown): RewardState {
     }),
     reviewStages: Array.from({ length: lessonLedger.length }, (_, index) => {
       const stage = raw.reviewStages?.[index];
-      return typeof stage === "number" && Number.isInteger(stage) && stage >= 0 && stage <= 4 ? stage : 0;
+      return typeof stage === "number" && Number.isInteger(stage) && stage >= 0 && stage <= 5 ? stage : 0;
     }),
     reviewDay:
       typeof raw.reviewDay === "number" && Number.isSafeInteger(raw.reviewDay)
@@ -379,12 +381,14 @@ export function completeStudy(
       hasBit(completed, index) &&
       due > 0 &&
       due <= today &&
-      !hasBit(reviewBits, index) && state.reviewCount < 3
+      !hasBit(reviewBits, index)
     ) {
       setBit(reviewBits, index);
       state.reviewBits = reviewBits.toString("base64url");
-      state.reviewStages[index] = independent ? Math.min(4, state.reviewStages[index] + 1) : 0;
-      state.dueDays[index] = today + [3, 7, 14, 30, 60][state.reviewStages[index]];
+      state.reviewStages[index] = independent
+        ? Math.min(srsIntervalsDays.length - 1, state.reviewStages[index] + 1)
+        : Math.max(0, state.reviewStages[index] - 2);
+      state.dueDays[index] = today + srsIntervalsDays[state.reviewStages[index]];
       if (state.reviewCount < 3) {
         state.reviewCount++;
         state.coins += 2;
@@ -398,7 +402,7 @@ export function completeStudy(
   if (!hasBit(completed, index)) {
     setBit(completed, index);
     state.completedBits = completed.toString("base64url");
-    state.dueDays[index] = today + 3;
+    state.dueDays[index] = today + srsIntervalsDays[0];
     state.coins += 10;
     earned = 10;
     reason = "lesson";
@@ -420,7 +424,51 @@ export function completeStudy(
       reason = "module";
     }
   }
-  return { state, earned, reason };
+  let streakAdvanced = false;
+  let streakMilestone = false;
+  if (reason !== "repeat") {
+    const streak = checkIn(state, now);
+    state.streakCount = streak.state.streakCount;
+    state.streakDay = streak.state.streakDay;
+    state.longestStreak = streak.state.longestStreak;
+    state.coins = Math.min(100000, state.coins + streak.earned);
+    earned += streak.earned;
+    streakAdvanced = streak.advanced;
+    streakMilestone = streak.milestone;
+  }
+  return { state, earned, reason, streakAdvanced, streakMilestone };
+}
+
+export type EltisMilestoneKind =
+  | "drill-block"
+  | "mistake-cleared"
+  | "exam-complete"
+  | "verb-sprint";
+
+const ELTIS_MILESTONE_COINS: Record<EltisMilestoneKind, number> = {
+  "drill-block": 15,
+  "verb-sprint": 15,
+  "mistake-cleared": 10,
+  "exam-complete": 40,
+};
+
+export function recordEltisMilestone(
+  current: RewardState,
+  milestone: EltisMilestoneKind,
+  now = new Date(),
+) {
+  const streak = checkIn(current, now);
+  const state = streak.state;
+  const baseCoins = ELTIS_MILESTONE_COINS[milestone];
+  const earned = baseCoins + streak.earned;
+  state.coins = Math.min(100000, state.coins + baseCoins);
+  return {
+    state,
+    earned,
+    reason: milestone,
+    streakAdvanced: streak.advanced,
+    streakMilestone: streak.milestone,
+  };
 }
 
 export function buyCosmetic(current: RewardState, itemId: string) {

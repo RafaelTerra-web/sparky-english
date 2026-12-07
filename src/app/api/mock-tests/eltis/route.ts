@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     const body = await readBoundedJson(request);
     if (body.action === "start") {
       const attempt: Attempt = { version, index: 0, answers: [], startedAt: Date.now() };
-      return NextResponse.json({ token: await tokenFor(user.id, attempt), question: publicEltisItem(eltisBank[0]), index: 0, total: eltisBank.length }, { headers });
+      return NextResponse.json({ token: await tokenFor(user.id, attempt), question: publicEltisItem(eltisBank[0], `${attempt.startedAt}:0`), index: 0, total: eltisBank.length }, { headers });
     }
     const payload = await unseal(typeof body.token === "string" ? body.token : undefined, `mock:eltis:${user.id}`);
     const attempt = payload?.mock as Attempt | undefined;
@@ -51,14 +51,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Este simulado expirou. Comece uma nova tentativa." }, { status: 409, headers });
     if (body.action === "resume") {
       if (attempt.index >= eltisBank.length) return NextResponse.json({ report: report(attempt), finished: true }, { headers });
-      return NextResponse.json({ token: body.token, question: publicEltisItem(eltisBank[attempt.index]), index: attempt.index, total: eltisBank.length }, { headers });
+      return NextResponse.json({ token: body.token, question: publicEltisItem(eltisBank[attempt.index], `${attempt.startedAt}:${attempt.index}`), index: attempt.index, total: eltisBank.length }, { headers });
     }
     if (body.action !== "answer" || typeof body.answer !== "string" || attempt.index >= eltisBank.length || !eltisBank[attempt.index].options.includes(body.answer))
       return NextResponse.json({ error: "Resposta inválida." }, { status: 400, headers });
     const next: Attempt = { ...attempt, index: attempt.index + 1, answers: [...attempt.answers, body.answer] };
     if (next.index === eltisBank.length)
       return NextResponse.json({ finished: true, report: report(next), token: await tokenFor(user.id, next) }, { headers });
-    return NextResponse.json({ token: await tokenFor(user.id, next), question: publicEltisItem(eltisBank[next.index]), index: next.index, total: eltisBank.length }, { headers });
+    return NextResponse.json({ token: await tokenFor(user.id, next), question: publicEltisItem(eltisBank[next.index], `${attempt.startedAt}:${next.index}`), index: next.index, total: eltisBank.length }, { headers });
   } catch {
     return NextResponse.json({ error: "Não foi possível continuar o simulado." }, { status: 503, headers });
   }

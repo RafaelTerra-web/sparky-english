@@ -3,6 +3,7 @@
 import { claimAudioPlayback, claimAudioSession, releaseAudioPlayback, releaseAudioSession } from "./audio-playback";
 import eltisAudioManifest from "./eltis-audio-manifest.json";
 import type { EltisCoachItem } from "./eltis-coach-types";
+import { getEltisStimulusRate } from "./eltis-voice-policy";
 
 export type EltisAudioStatus = "idle" | "playing" | "paused" | "unavailable";
 
@@ -84,7 +85,11 @@ export function playEltisStimulus(
 
   const audio = new Audio(url);
   audio.preload = "auto";
-  audio.playbackRate = Math.max(0.75, Math.min(1.25, rate));
+  audio.preservesPitch = true;
+  audio.playbackRate = Math.max(
+    0.65,
+    Math.min(1.25, Number((rate * getEltisStimulusRate(item.audioId)).toFixed(3))),
+  );
   let startedNotified = false;
   let stopped = false;
 
@@ -175,6 +180,68 @@ export function playEltisStimulus(
   };
 }
 
+const MAX_TTS_LRU = 24;
+const ttsAudioCache = new Map<string, string>();
+
+async function fetchNeuralTtsUrl(
+  text: string,
+  mascot: "sparky" | "pinky",
+  preset: "question" | "example",
+  signal: AbortSignal,
+): Promise<string | null> {
+  const key = `${preset}:${mascot}:${text}`;
+  const cached = ttsAudioCache.get(key);
+  if (cached) {
+    ttsAudioCache.delete(key);
+    ttsAudioCache.set(key, cached);
+    return cached;
+  }
+
+  const res = await fetch("/api/eltis-tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, lang: "en-US", mascot, modelTier: "fast", preset }),
+    signal,
+  });
+
+  const contentType = res.headers.get("content-type") ?? "";
+  let url: string | null = null;
+  if (res.ok && contentType.startsWith("audio/")) {
+    const blob = await res.blob();
+    if (blob.size > 0) {
+      url = URL.createObjectURL(blob);
+    }
+  } else if (res.ok) {
+    const data = (await res.json().catch(() => null)) as {
+      fallback?: boolean;
+      audioBase64?: string;
+      mimeType?: string;
+    } | null;
+    if (data && !data.fallback && data.audioBase64) {
+      url = `data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`;
+    }
+  }
+
+  if (!url) return null;
+
+  if (ttsAudioCache.size >= MAX_TTS_LRU) {
+    const oldestKey = ttsAudioCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      const evicted = ttsAudioCache.get(oldestKey);
+      ttsAudioCache.delete(oldestKey);
+      if (evicted && evicted.startsWith("blob:")) {
+        try {
+          URL.revokeObjectURL(evicted);
+        } catch {
+          // Ignore revoke errors
+        }
+      }
+    }
+  }
+  ttsAudioCache.set(key, url);
+  return url;
+}
+
 /**
  * Optional neural read-aloud for question prompt & choices (uses /api/eltis-tts Flash-Lite neural voice).
  * Never uses robotic browser SpeechSynthesisUtterance.
@@ -183,6 +250,7 @@ export function speakQuestionReadAloud(
   prompt: string,
   choices: string[],
   onStatus: (playing: boolean) => void,
+  mascot: "sparky" | "pinky" = "pinky",
 ): () => void {
   if (typeof window === "undefined" || typeof Audio === "undefined") {
     onStatus(false);
@@ -216,19 +284,15 @@ export function speakQuestionReadAloud(
     .join(". ");
   const text = `${spokenPrompt}. ${spokenChoices}`;
 
-  void fetch("/api/eltis-tts", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, lang: "en-US", mascot: "pinky", modelTier: "fast" }),
-    signal: controller.signal,
-  })
-    .then((res) => (res.ok ? res.json() : null))
-    .then(async (data: { fallback?: boolean; audioBase64?: string; mimeType?: string } | null) => {
-      if (cancelled || !data || data.fallback || !data.audioBase64) {
+  void fetchNeuralTtsUrl(text, mascot, "question", controller.signal)
+    .then(async (url) => {
+      if (cancelled || !url) {
         if (!cancelled) stop();
         return;
       }
-      audio = new Audio(`data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`);
+      audio = new Audio(url);
+      audio.preservesPitch = true;
+      audio.playbackRate = 0.94;
       audio.onended = () => stop();
       audio.onerror = () => stop();
       await audio.play();
@@ -247,11 +311,12 @@ export function speakQuestionReadAloud(
 export function speakStudyExampleNeural(
   sentence: string,
   options: {
+    mascot?: "sparky" | "pinky";
     onStatus: (status: EltisAudioStatus) => void;
     onError?: () => void;
   },
 ): EltisAudioController {
-  const { onStatus, onError } = options;
+  const { mascot = "pinky", onStatus, onError } = options;
   if (typeof window === "undefined" || typeof Audio === "undefined") {
     onStatus("unavailable");
     onError?.();
@@ -280,22 +345,18 @@ export function speakStudyExampleNeural(
   onStatus("playing");
 
   const spokenText = sentence.replace(/_{2,}/g, " blank ");
-  void fetch("/api/eltis-tts", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: spokenText, lang: "en-US", mascot: "pinky", modelTier: "fast" }),
-    signal: abortController.signal,
-  })
-    .then((res) => (res.ok ? res.json() : null))
-    .then(async (data: { fallback?: boolean; audioBase64?: string; mimeType?: string } | null) => {
+  void fetchNeuralTtsUrl(spokenText, mascot, "example", abortController.signal)
+    .then(async (url) => {
       if (stopped) return;
-      if (!data || data.fallback || !data.audioBase64) {
+      if (!url) {
         releaseAudioSession(owner);
         onStatus("unavailable");
         onError?.();
         return;
       }
-      audio = new Audio(`data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`);
+      audio = new Audio(url);
+      audio.preservesPitch = true;
+      audio.playbackRate = 0.95;
       audio.onended = () => stop();
       audio.onerror = () => {
         if (stopped) return;

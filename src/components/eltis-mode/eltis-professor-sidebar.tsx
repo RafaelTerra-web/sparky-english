@@ -102,7 +102,7 @@ function defaultTabActivityLabel(tab: EltisTab): string {
     case "exam":
       return "Central de Simulados";
     case "strategy":
-      return "Guia Nível 5";
+      return "Guia de Estratégias";
     case "settings":
       return "Configurações";
   }

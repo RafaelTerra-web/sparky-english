@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ELTIS_VIDEO_EPISODES } from "../src/lib/eltis-video-episodes.ts";
 import {
@@ -191,6 +192,9 @@ export const ELTIS_VIDEO_TIMINGS: Record<string, EltisEpisodeTiming> = ${JSON.st
 async function main() {
   const args = process.argv.slice(2);
   const force = args.includes("--force");
+  const formatArg = args.find((a) => a.startsWith("--format="))?.split("=")[1];
+  const ffmpegAvailable = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
+  const preferMp3 = formatArg === "mp3" || (formatArg !== "wav" && ffmpegAvailable);
   const onlyIdx = args.indexOf("--only");
   const onlyEp = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
 
@@ -223,11 +227,13 @@ async function main() {
   const gapBuffer = Buffer.alloc(gapSamples * 2);
 
   for (const ep of targetEpisodes) {
-    const outPath = join(OUT_DIR, `${ep.id}.wav`);
+    const wavPath = join(OUT_DIR, `${ep.id}.wav`);
+    const mp3Path = join(OUT_DIR, `${ep.id}.mp3`);
     const cachedTiming = existingEpisodes[ep.id];
+    const cachedExists = existsSync(mp3Path) || existsSync(wavPath);
     if (
       !force &&
-      existsSync(outPath) &&
+      cachedExists &&
       cachedTiming &&
       Array.isArray(cachedTiming.scenes) &&
       cachedTiming.scenes.length === ep.scenes.length &&
@@ -266,14 +272,28 @@ async function main() {
 
     const totalPcm = Buffer.concat(chunks);
     const wav = pcm16ToWav(totalPcm, TARGET_RATE, 1);
-    writeFileSync(outPath, wav);
+    writeFileSync(wavPath, wav);
+    let finalPath = wavPath;
+    let audioExt = "wav";
+    if (preferMp3 && ffmpegAvailable) {
+      const conv = spawnSync(
+        "ffmpeg",
+        ["-y", "-i", wavPath, "-codec:a", "libmp3lame", "-ac", "1", "-b:a", "96k", mp3Path],
+        { stdio: "pipe" },
+      );
+      if (conv.status === 0 && existsSync(mp3Path)) {
+        unlinkSync(wavPath);
+        finalPath = mp3Path;
+        audioExt = "mp3";
+      }
+    }
     const totalSec = Number((totalPcm.length / 2 / TARGET_RATE).toFixed(3));
     existingEpisodes[ep.id] = {
       durationSec: totalSec,
-      audioSrc: `/audio/eltis-video/${ep.id}.wav`,
+      audioSrc: `/audio/eltis-video/${ep.id}.${audioExt}`,
       scenes: sceneTimings,
     };
-    console.log(`  [saved] ${outPath} (${Math.round(wav.length / 1024)} KB, ${totalSec}s)`);
+    console.log(`  [saved] ${finalPath} (${totalSec}s)`);
     writeTimingsArtifacts({
       generatedAt: new Date().toISOString(),
       sampleRate: TARGET_RATE,

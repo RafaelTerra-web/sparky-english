@@ -25,12 +25,14 @@ const nextConfig: NextConfig = {
     return [
       { source: "/", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0, must-revalidate" }] },
       { source: "/audio/classes/:file", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
-      { source: "/audio/tips/:file", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+      { source: "/audio/tips/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/lesson-images/:file", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
-      { source: "/audio/exams/v2/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/audio/exams/v3/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/audio/eltis-video/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/audio/verbs/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/locales/:file", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }] },
       {
-        source: "/audio/mascots/:file([a-f0-9]{32}\\.mp3)",
+        source: "/audio/mascots/:file([a-f0-9]{32}\\.(?:wav|mp3))",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {

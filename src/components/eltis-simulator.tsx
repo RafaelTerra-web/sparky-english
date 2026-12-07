@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import type { EltisReport, EltisSkill, PublicEltisItem } from "@/lib/eltis-shared";
 import { claimAudioPlayback, releaseAudioPlayback } from "@/lib/audio-playback";
 import { resolveEltisAudioUrl } from "@/lib/eltis-coach-audio";
+import { getEltisStimulusRate } from "@/lib/eltis-voice-policy";
 
 type Snapshot = { token: string; question?: PublicEltisItem; index?: number; total?: number; finished?: boolean; report?: EltisReport };
 const skillNames: Record<EltisSkill, string> = { listening: "Listening", reading: "Leitura", vocabulary: "Vocabulário", grammar: "Gramática" };
@@ -113,6 +114,8 @@ export function EltisSimulator({ userId, mascot = "sparky", level = "B1", comple
     if (!question?.audioId || playing || playCount >= (question.maxPlays ?? 1)) return;
     const url = resolveEltisAudioUrl(question.audioId) ?? `/audio/exams/v2/${question.audioId}-${mascot}.mp3`;
     const sound = new Audio(url);
+    sound.preservesPitch = true;
+    sound.playbackRate = getEltisStimulusRate(question.audioId);
     audio.current = sound;
     claimAudioPlayback(sound);
     sound.onended = () => { releaseAudioPlayback(sound); setPlaying(false); setPaused(false); };

@@ -1,4 +1,6 @@
 "use client";
+import "@/app/music.css";
+import "@/app/music-immersive.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Image from 'next/image';
 import { Volume2, ChevronDown, SkipBack, SkipForward, SlidersHorizontal, Headphones, ArrowRight, Play, Pause, RotateCcw, Bookmark, } from 'lucide-react';
@@ -292,6 +294,44 @@ function MusicSession({ userId, lesson, lab, onClose }: { userId: string; lesson
         </section>}
         {mode === 'learn' && <div className="listen-study">      <section className="music-panel"><p className="music-kicker">{t('SEU TRECHO')}</p><select aria-label={localizeAttribute('Selecionar trecho')} value={selected} onChange={e => chooseLine(Number(e.target.value))}>{lesson.lines.map((l, i) => <option key={l.id} value={i} lang="en">{i + 1}. {l.text}</option>)}</select><p lang="en" className="music-selected-text">{line.text}</p><button className="listen-link" aria-expanded={translation} onClick={() => setTranslation(!translation)}>{t(translation ? 'Ocultar tradução em português' : 'Ver tradução em português')}</button>{translation && <p lang="pt-BR">{line.translation}</p>}<h3>{t('Perceba o som')}</h3><MusicSupportText text={line.tip} sourceLanguage={line.tipLanguage} fallback="Ouça o trecho e repita em blocos curtos. Preste atenção ao ritmo e às palavras que se ligam." /><button className="listen-action" onClick={() => { seek(line.start); setLoop(true); void play(); }}><Play size={15} />{t('Ouvir este trecho')}</button></section>
       <section className="music-panel" hidden={mode !== 'learn'}><h2>{t('Palavras em contexto')}</h2><label className="music-vocabulary-search">{t(`Buscar nas ${lesson.vocabulary.length} palavras`)}<input value={vocabularyQuery} onChange={e => setVocabularyQuery(e.target.value)} placeholder={localizeAttribute('Palavra ou significado')} /></label><div className="music-vocabulary">{visibleVocabulary.map(v => <button key={v.id} lang="en" aria-pressed={word === v.id} onClick={() => { setWord(v.id); update({ explored: [...new Set([...progress.explored, v.id])] }); }}>{v.word}{progress.saved.includes(v.id) ? <Bookmark size={13} /> : null}</button>)}</div>{vocab && <div className="music-definition"><h3 lang="en">{vocab.word} <small>{vocab.ipa}</small></h3>{supportLanguage === 'pt-BR' ? <p lang="pt-BR">{vocab.meaning}</p> : <details><summary>{t('Ver significado em português')}</summary><p lang="pt-BR">{vocab.meaning}</p></details>}<MusicSupportText text={vocab.usage} sourceLanguage={vocab.usageLanguage} fallback="Compare a palavra com o exemplo em inglês. Depois, use-a em uma frase sua." /><p lang="en">{vocab.example}</p><button className="listen-link" disabled={progress.saved.includes(vocab.id)} onClick={() => update({ saved: [...progress.saved, vocab.id] })}><Bookmark size={14} />{t(progress.saved.includes(vocab.id) ? 'Palavra salva nesta música' : 'Salvar nesta música')}</button></div>}</section>
+      {lesson.questions.length > 0 && (
+        <section className="music-panel" aria-labelledby="music-quiz-heading">
+          <h2 id="music-quiz-heading">{t('Compreensão da música')}</h2>
+          <p className="music-muted">
+            {lesson.questions.filter(q => progress.answers[q.id] === q.answer).length}/{lesson.questions.length} {t('acertos')}
+          </p>
+          <div style={{ display: 'grid', gap: '12px', marginTop: '10px' }}>
+            {lesson.questions.map((q, qIndex) => {
+              const picked = progress.answers[q.id];
+              const answered = typeof picked === 'number';
+              const isRight = picked === q.answer;
+              return (
+                <div key={q.id} style={{ padding: '12px', borderRadius: '12px', border: '1px solid var(--line)' }}>
+                  <p style={{ fontWeight: 600, marginBottom: '8px' }} lang="en">{qIndex + 1}. {q.prompt}</p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {q.options.map((opt, optIdx) => (
+                      <button
+                        key={optIdx}
+                        type="button"
+                        className={picked === optIdx ? 'primary-button' : 'secondary-button'}
+                        aria-pressed={picked === optIdx}
+                        onClick={() => update({ answers: { ...progressRef.current.answers, [q.id]: optIdx } })}
+                      >
+                        <span lang="en">{opt}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {answered && (
+                    <p style={{ marginTop: '8px', fontSize: '0.92rem' }} role="status">
+                      <strong>{t(isRight ? 'Correto!' : 'Quase lá — veja a explicação:')}</strong> {q.explanation}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
         </div>}
         {mode === 'awards' && <div><MusicAchievements performance={progress.performance} /><p className="music-muted" role="status">{t(sync)}</p></div>}
       </main>

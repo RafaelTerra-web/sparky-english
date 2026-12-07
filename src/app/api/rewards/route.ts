@@ -16,8 +16,10 @@ import {
   equipCosmetic,
   normalizeRewardState,
   publicRewardState,
+  recordEltisMilestone,
   resetLook,
   selectMascot,
+  type EltisMilestoneKind,
 } from "@/lib/rewards";
 import {
   cosmeticCatalog,
@@ -115,6 +117,17 @@ export async function POST(request: Request) {
       state = result.state;
       earned = result.earned;
       reason = result.reason;
+      streakAdvanced = Boolean(result.streakAdvanced);
+      streakMilestone = Boolean(result.streakMilestone);
+    } else if (body.action === "eltis-milestone") {
+      const allowed: readonly EltisMilestoneKind[] = ["drill-block", "mistake-cleared", "exam-complete", "verb-sprint"];
+      if (!allowed.includes(body.milestone as EltisMilestoneKind)) throw new Error("invalid-request");
+      const result = recordEltisMilestone(state, body.milestone as EltisMilestoneKind, new Date());
+      state = result.state;
+      earned = result.earned;
+      reason = result.reason;
+      streakAdvanced = Boolean(result.streakAdvanced);
+      streakMilestone = Boolean(result.streakMilestone);
     } else if (body.action === "buy") {
       if (typeof body.itemId !== "string") throw new Error("invalid-request");
       const result = buyCosmetic(state, body.itemId);

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
-import { hasCleanAudioReport } from "./eltis-audio-qa.mjs";
+import { getAudioReportIssues } from "./eltis-audio-qa.mjs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { ELTIS_LISTENING_SCRIPTS } from "../src/lib/eltis-listening-scripts.ts";
@@ -259,19 +259,16 @@ async function verifyAudioMultimodal(apiKey, mp3Path, script) {
   try {
     const parsed = JSON.parse(raw);
     const overlap = wordOverlapRatio(script.transcript, parsed.transcript);
-    const speakersOk =
-      expectedSpeakers === 1
-        ? Number(parsed.speakerCount) === 1
-        : Number(parsed.speakerCount) >= 2;
+    const qaIssues = getAudioReportIssues(parsed, expectedSpeakers);
     const ok =
       overlap >= 0.85 &&
-      hasCleanAudioReport(parsed) &&
-      speakersOk &&
+      qaIssues.length === 0 &&
       parsed.spokenLabelsOrInstructions === false &&
       parsed.voiceNaturalness !== "robotic" &&
       (expectedSpeakers === 1 || parsed.voicesEqualQuality !== false);
     return {
       ok,
+      ...(!ok && { reason: qaIssues.length ? qaIssues.join("; ") : "transcript or voice quality check did not pass" }),
       wordOverlap: overlap,
       speakerCount: Number(parsed.speakerCount || 0),
       expectedSpeakers,
@@ -346,8 +343,7 @@ async function main() {
       existing.scriptSha256 === sHash &&
       existing.model === ELTIS_TTS_STUDIO_MODEL &&
       existing.validationStatus === "verified" &&
-      existing.transcriptVerification?.ok === true &&
-      hasCleanAudioReport(existing.transcriptVerification) &&
+      getAudioReportIssues(existing.transcriptVerification, script.speakers.length, { requirePassed: true }).length === 0 &&
       currentPath &&
       existsSync(currentPath) &&
       sha256Hex(readFileSync(currentPath)) === existing.fileSha256

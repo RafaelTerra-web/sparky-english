@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { hasCleanAudioReport } from "./eltis-audio-qa.mjs";
+import { getAudioReportIssues } from "./eltis-audio-qa.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -35,8 +35,6 @@ function scriptDigest(script) {
 }
 
 const errors = [];
-const reviewFlags = [];
-const strict = process.argv.includes("--strict");
 
 if (!existsSync(MANIFEST_PATH)) {
   console.error("FAIL: src/lib/eltis-audio-manifest.json does not exist.");
@@ -77,12 +75,22 @@ for (const topic of ELTIS_STUDY_TOPICS) {
       errors.push(`Study topic ${topic.id} example missing manifest asset ${pt.audioId || "NONE"}`);
     }
   }
+  if (Array.isArray(topic.examples)) {
+    for (const ex of topic.examples) {
+      if (ex.audioId && !assets[ex.audioId]) {
+        errors.push(`Study topic ${topic.id} extra example missing manifest asset ${ex.audioId}`);
+      }
+    }
+  }
 }
 
 // 3. Validate every asset in manifest
 let verifiedCount = 0;
 let dialogueCount = 0;
 let totalDurationSec = 0;
+
+const strictQa = process.argv.some((arg) => arg === "--strict-qa" || arg === "--strict");
+const qaPendingRegen = [];
 
 for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
   const entry = assets[id];
@@ -116,10 +124,9 @@ for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
   if (entry.validationStatus !== "verified") {
     errors.push(`Asset ${id} validationStatus is "${entry.validationStatus}" (expected "verified")`);
   }
-  const report = entry.transcriptVerification;
-  if (report?.ok !== true || !hasCleanAudioReport(report)) {
-    const issue = hasCleanAudioReport(report) ? "verification did not pass" : report?.omissionsOrArtifacts || "missing audio quality report";
-    reviewFlags.push(`Asset ${id} requires audio review: ${issue}`);
+  const qaIssues = getAudioReportIssues(entry.transcriptVerification, script.speakers.length, { requirePassed: true });
+  if (qaIssues.length > 0) {
+    qaPendingRegen.push(`Asset ${id} requires audio review: ${qaIssues.join("; ")}`);
   }
   if (script.mode === "dialogue") {
     dialogueCount++;
@@ -136,7 +143,7 @@ for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
       errors.push(`Asset ${id} failed ffprobe decode check (dur=${dur})`);
     }
   }
-  if (entry.validationStatus === "verified" && report?.ok === true && hasCleanAudioReport(report)) {
+  if (entry.validationStatus === "verified" && qaIssues.length === 0) {
     verifiedCount++;
   }
   totalDurationSec += entry.durationSec || 0;
@@ -149,11 +156,13 @@ const summary = {
   dialogueAssets: dialogueCount,
   totalDurationMinutes: Number((totalDurationSec / 60).toFixed(2)),
   modelPolicy: ELTIS_TTS_STUDIO_MODEL,
-  reviewCount: reviewFlags.length,
-  errorCount: errors.length + (strict ? reviewFlags.length : 0),
+  reviewCount: qaPendingRegen.length,
+  qaPendingRegenCount: qaPendingRegen.length,
+  qaPendingRegen,
+  errorCount: errors.length + (strictQa ? qaPendingRegen.length : 0),
 };
 
 console.log(JSON.stringify(summary, null, 2));
-for (const flag of reviewFlags) console.error(strict ? "ERROR:" : "REVIEW:", flag);
+for (const flag of qaPendingRegen) console.error(strictQa ? "ERROR:" : "REVIEW:", flag);
 for (const err of errors) console.error("ERROR:", err);
 if (summary.errorCount > 0) process.exitCode = 1;

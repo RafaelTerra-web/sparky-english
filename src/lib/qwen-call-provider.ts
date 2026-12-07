@@ -42,7 +42,7 @@ export async function transcribePcm16(pcm: Uint8Array, language: "en" | "pt" = "
   return new Promise<string>((resolve, reject) => {
     const ws = new WebSocket(`${config.websocket}?model=${encodeURIComponent(callModels.asr)}`, { headers: wsHeaders() });
     let transcript = "", settled = false;
-    const timer = setTimeout(() => finish(new Error("call-provider-timeout")), 20_000);
+    const timer = setTimeout(() => finish(new Error("call-provider-timeout")), 14_000);
     function finish(value: string | Error) {
       if (settled) return; settled = true; clearTimeout(timer); ws.close();
       if (value instanceof Error) reject(value); else resolve(value);
@@ -92,7 +92,7 @@ async function structured<T>(messages: unknown[], schema: typeof turnJsonSchema 
   const contract = JSON.stringify(schema.schema);
   let repair: unknown[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {
-    const response = await fetch(`${config.http}/chat/completions`, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(25_000),
+    const response = await fetch(`${config.http}/chat/completions`, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(attempt === 0 ? 16_000 : 10_000),
       headers: { Authorization: `Bearer ${config.key}`, "Content-Type": "application/json", ...(config.workspace ? { "X-DashScope-WorkSpace": config.workspace } : {}) },
       body: JSON.stringify({ model: callModels.dialogue, messages: [...messages, { role: "system", content: `Return one JSON object matching this contract exactly, with no extra keys: ${contract}` }, ...repair], temperature: 0.35, max_tokens: 900, enable_thinking: false,
         response_format: { type: "json_object" } }),
@@ -150,7 +150,7 @@ export async function synthesizeTurn(text: string, mascot: CallMascot, language:
   return new Promise<Buffer>((resolve, reject) => {
     const ws = new WebSocket(`${config.websocket}?model=${encodeURIComponent(callModels.tts)}`, { headers: wsHeaders() });
     const chunks: Buffer[] = []; let total = 0, settled = false;
-    const timer = setTimeout(() => finish(new Error("call-provider-timeout")), 20_000);
+    const timer = setTimeout(() => finish(new Error("call-provider-timeout")), 14_000);
     function finish(value: Buffer | Error) { if (settled) return; settled = true; clearTimeout(timer); ws.close(); if (value instanceof Error) reject(value); else resolve(value); }
     ws.on("open", () => ws.send(JSON.stringify({ event_id: randomUUID(), type: "session.update", session: { voice, mode: "commit", language_type: language === "en" ? "English" : language === "pt" ? "Portuguese" : "Auto", response_format: "pcm", sample_rate: 24000 } })));
     ws.on("message", raw => { const event = message(raw); if (!event) return;

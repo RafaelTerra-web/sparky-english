@@ -33,7 +33,7 @@ const imports = {
   '@/lib/music-runtime': runtime, '@/lib/music-score': musicScore,
   '@/lib/music-effects': musicEffects, '@/lib/music-visual-timeline': musicTimeline,
   '@/lib/music-energy': { musicEnergy: {} }, '@/lib/music-art': { musicArtwork: () => undefined }, '@/lib/music-feedback': {},
-  'next/image': emptyComponent, 'lucide-react': icons, './music-scene': emptyComponent, './music-video': emptyComponent,
+  'next/image': emptyComponent, 'lucide-react': icons, './music-video': emptyComponent,
   './musify-stage': emptyComponent, './music-ambience': emptyComponent,
 };
 const source = ts.transpileModule(readFileSync(new URL('../src/components/music-game.tsx', import.meta.url), 'utf8'), {

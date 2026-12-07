@@ -61,7 +61,7 @@ const RAW_EPISODES: RawEpisodeDef[] = [
         subtitle:
           "Simple Past descreve ações que começaram e terminaram num momento fechado do passado (yesterday, last week, in 2022).",
         narrationPt:
-          "Oi! Bem-vinda à nossa primeira aula de inglês. Hoje você vai dominar o Simple Past, o tempo verbal que aparece em quase toda história, diálogo e texto de ciências no Éltis. Pense no Simple Past como uma fotografia congelada no álbum: a ação começou lá atrás, terminou lá atrás e ficou num tempo fechado, como ontem, semana passada ou em dois mil e vinte e dois. Quando você entende essa foto fechada, ler e ouvir em inglês fica muito mais leve.",
+          "Oi! Que bom ter você na nossa primeira aula de inglês. Hoje você vai dominar o Simple Past, o tempo verbal que aparece em quase toda história, diálogo e texto de ciências no Éltis. Pense no Simple Past como uma fotografia congelada no álbum: a ação começou lá atrás, terminou lá atrás e ficou num tempo fechado, como ontem, semana passada ou em dois mil e vinte e dois. Quando você entende essa foto fechada, ler e ouvir em inglês fica muito mais leve.",
         defaultDurationSec: 31,
       },
       {
@@ -755,7 +755,7 @@ const RAW_EPISODES: RawEpisodeDef[] = [
         subtitle:
           "Armadilha 1: Travar numa palavra perdida e perder o resto × · Armadilha 2: Sons parecidos (15 fifTEEN vs 50 FIFty) e negativos ('don't', 'except', 'unless')!",
         narrationPt:
-          "Fique ligada em duas armadilhas clássicas no Listening. Primeira: congelar numa única palavra que você não entendeu! Se uma palavra escapou, solte ela na hora e continue pescando o resto da frase, porque a resposta quase sempre aparece logo à frente. Segunda armadilha: confundir pares de números com som parecido, como fifteen com final forte versus fifty com começo forte, além de negativos rápidos como don't, except e unless, que invertem completamente o que o aluno deve fazer.",
+          "Fique de olho em duas armadilhas clássicas no Listening. Primeira: congelar numa única palavra que você não entendeu! Se uma palavra escapou, solte ela na hora e continue pescando o resto da frase, porque a resposta quase sempre aparece logo à frente. Segunda armadilha: confundir pares de números com som parecido, como fifteen com final forte versus fifty com começo forte, além de negativos rápidos como don't, except e unless, que invertem completamente o que o aluno deve fazer.",
         defaultDurationSec: 32,
       },
       {
@@ -803,7 +803,7 @@ const RAW_EPISODES: RawEpisodeDef[] = [
         label: "Estrutura 24 + 26",
         subtitle: "50 questões no total: 24 de Listening (áudio) seguidas por 26 de Reading (gramática e leitura).",
         narrationPt:
-          "Oi! Bem-vinda às nossas aulas práticas do Éltis dois ponto zero. Muita gente perde pontos não por falta de vocabulário, mas porque entra na prova sem saber a regra do jogo. O exame oficial tem cinquenta questões divididas em dois blocos claros: primeiro vinte e quatro questões de Listening, compreendendo instruções, matemática falada, diálogos e pequenas palestras; depois vinte e seis questões de Reading, cobrindo gramática em contexto, vocabulário e leitura de textos acadêmicos.",
+          "Oi! Que bom ter você nas nossas aulas práticas do Éltis dois ponto zero. Muita gente perde pontos não por falta de vocabulário, mas porque entra na prova sem saber a regra do jogo. O exame oficial tem cinquenta questões divididas em dois blocos claros: primeiro vinte e quatro questões de Listening, compreendendo instruções, matemática falada, diálogos e pequenas palestras; depois vinte e seis questões de Reading, cobrindo gramática em contexto, vocabulário e leitura de textos acadêmicos.",
         defaultDurationSec: 18,
       },
       {
@@ -836,7 +836,7 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     id: "ep02-listening-instrucoes-math",
     number: "02",
     tag: "EP. 02 · Listening 1–2",
-    title: "Instruções em Sala & Matemática Falada (Áudio 2x)",
+    title: "Instruções em Sala (1x) & Matemática Falada (2x)",
     summary:
       "Como usar as duas execuções do áudio a seu favor, montar equações sem se perder e evitar inversões.",
     takeaway: "1ª audição = papel de cada número; 2ª audição = condições, descontos e sinais.",
@@ -1051,6 +1051,7 @@ const RAW_EPISODES: RawEpisodeDef[] = [
     accent: "#fb7185",
     illustration: "/illustrations/eltis/ep06-exam-tactics.png",
     track: "exam_strategy",
+    needsAudioRegen: true,
     studyTopicId: "lectures",
     grammarTopicId: "cause-result",
     sparkyLessonId: "a2-textos-02",
@@ -1084,10 +1085,10 @@ const RAW_EPISODES: RawEpisodeDef[] = [
       },
       {
         id: "s4-simulado",
-        label: "Pronta para o Simulado",
+        label: "Tudo pronto para o Simulado",
         subtitle: "Feche o ciclo: assista → pratique no Treino cirúrgico → valide evolução no Simulado de 24 questões.",
         narrationPt:
-          "Agora você conhece cada peça do exame e os exatos atalhos para resolver cada uma delas com tranquilidade. Alterne sempre entre estes vídeos, treinos focados nas suas habilidades prioritárias e o simulado cronometrado de vinte e quatro questões para sentir o ritmo real da prova. Bom treino, Ana — eu estou aqui com você!",
+          "Agora você conhece cada peça do exame e os exatos atalhos para resolver cada uma delas com tranquilidade. Alterne sempre entre estes vídeos, treinos focados nas suas habilidades prioritárias e o simulado cronometrado de vinte e quatro questões para sentir o ritmo real da prova. Bom treino — eu estou aqui com você!",
         defaultDurationSec: 16,
       },
     ],

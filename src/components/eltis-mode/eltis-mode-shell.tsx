@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/eltis-mode.css";
 import Image from "next/image";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -20,19 +21,25 @@ import { lessonById } from "@/lib/course-guide";
 import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import { MascotFigure } from "@/components/mascot-studio";
 import { ThemeQuickToggle } from "@/components/theme-preference";
+import NativeRefresh from "@/components/native-refresh";
+import { ConnectionNotice } from "@/components/connection-fallback";
+import { InstallAppPrompt } from "@/components/install-app-prompt";
+import {
+  NotificationBell,
+  NotificationPanel,
+  type useNotificationCenter,
+} from "@/components/notification-center";
 import { eltisCoachBank } from "@/lib/eltis-coach-bank";
 import {
   computeProjectedProfile,
   ELTIS_AXIS_META,
-  ELTIS_BANK_VERSION,
-  markTopicCompleted,
-  saveEltisCoachState,
-  selectExamBlueprint,
 } from "@/lib/eltis-coach-state";
 import { ELTIS_STUDY_TOPICS } from "@/lib/eltis-study-topics";
 import {
   computeDaysUntilExam,
   computeRealPerformanceSummary,
+  type StudyPlanBlock,
+  type StudyPlanDuration,
 } from "@/lib/eltis-study-plan";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { useEltisProfessorVoice } from "@/lib/eltis-professor-voice";
@@ -43,6 +50,7 @@ import type {
   EltisCoachItem,
   EltisCoachState,
   EltisDiagnosticAxis,
+  EltisExamMode,
   EltisExamRecord,
   EltisOfficialBaseline,
   EltisProfessorPrefs,
@@ -79,6 +87,7 @@ export function EltisModeShell({
   level,
   completedLessons,
   state,
+  storage = "browser",
   onUpdateBaseline,
   onUpdateDailyGoal,
   onUpdateProfessorPrefs,
@@ -92,8 +101,18 @@ export function EltisModeShell({
   onOpenLauncherPreview,
   onMarkVideoWatched,
   onMarkTopicCompleted,
+  onUpdatePlanDuration,
+  onCompletePlanBlock,
   externalAskProfessor,
   onConsumeExternalAsk,
+  notifications,
+  notificationLocale = "pt",
+  notificationRequest,
+  onConsumeNotificationRequest,
+  onSelectMascot,
+  onOpenWardrobe,
+  onRefreshApp,
+  onCreditEltisMilestone,
   onLogout,
   signingOut = false,
 }: {
@@ -104,6 +123,7 @@ export function EltisModeShell({
   level: Level;
   completedLessons: Record<string, string>;
   state: EltisCoachState;
+  storage?: "account" | "browser";
   onUpdateBaseline: (baseline: EltisOfficialBaseline) => void;
   onUpdateDailyGoal: (goal: number) => void;
   onUpdateProfessorPrefs: (patch: Partial<EltisProfessorPrefs>) => void;
@@ -117,12 +137,22 @@ export function EltisModeShell({
   onOpenLauncherPreview: () => void;
   onMarkVideoWatched?: (episodeId: string) => void;
   onMarkTopicCompleted?: (topicId: string) => void;
+  onUpdatePlanDuration?: (duration: StudyPlanDuration) => void;
+  onCompletePlanBlock?: (blockId: string) => void;
   externalAskProfessor?: {
     seq: number;
     prompt: string;
     override?: EltisAskProfessorOverride;
   } | null;
   onConsumeExternalAsk?: () => void;
+  notifications?: ReturnType<typeof useNotificationCenter>;
+  notificationLocale?: "pt" | "en";
+  notificationRequest?: "mistakes" | "exam" | "dashboard" | null;
+  onConsumeNotificationRequest?: () => void;
+  onSelectMascot?: (mascot: MascotId) => void;
+  onOpenWardrobe?: () => void;
+  onRefreshApp?: () => Promise<void>;
+  onCreditEltisMilestone?: (milestone: "drill-block" | "mistake-cleared" | "exam-complete" | "verb-sprint") => void;
   onLogout: () => void;
   signingOut?: boolean;
 }) {
@@ -132,11 +162,11 @@ export function EltisModeShell({
   const [initialEpisodeId, setInitialEpisodeId] = useState<string | null>(null);
   const [initialVideoTrack, setInitialVideoTrack] = useState<EltisVideoTrack | undefined>(undefined);
   const [activeStudyContext, setActiveStudyContext] = useState<EltisActiveStudyContext | null>(null);
-  const [localCompletedTopics, setLocalCompletedTopics] = useState<string[]>([]);
   const [drillPreset, setDrillPreset] = useState<DrillPreset | null>(null);
   const [drillSessionSeq, setDrillSessionSeq] = useState(0);
   const [professorPhase, setProfessorPhase] = useState<ProfessorPhase>("idle");
   const [examActive, setExamActive] = useState(Boolean(state.activeExam));
+  const [autoStartExamMode, setAutoStartExamMode] = useState<EltisExamMode | null>(null);
   const [currentItem, setCurrentItem] = useState<EltisCoachItem | null>(null);
   const [liveDrillContext, setLiveDrillContext] = useState<EltisLiveDrillContext | null>(null);
   const [pendingAsk, setPendingAsk] = useState<{
@@ -148,30 +178,34 @@ export function EltisModeShell({
   const afterMinimizeRef = useRef<(() => void) | null>(null);
   const handledExternalSeqRef = useRef(0);
 
-  const completedTopicIds = useMemo(
-    () => Array.from(new Set([...(state.completedTopics ?? []), ...localCompletedTopics])),
-    [state.completedTopics, localCompletedTopics],
-  );
-  const effectiveState = useMemo<EltisCoachState>(
-    () =>
-      localCompletedTopics.length === 0
-        ? state
-        : { ...state, completedTopics: completedTopicIds },
-    [state, localCompletedTopics.length, completedTopicIds],
-  );
+  const completedTopicIds = state.completedTopics ?? [];
+
+  useEffect(() => {
+    if (!notificationRequest) return;
+    const timer = window.setTimeout(() => {
+      onConsumeNotificationRequest?.();
+      if (notificationRequest === "mistakes") {
+        setDrillPreset({ kind: "mistakes" });
+        setDrillSessionSeq((s) => s + 1);
+        setTab("drills");
+      } else if (notificationRequest === "exam") {
+        setTab("exam");
+      } else {
+        setTab("dashboard");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [notificationRequest, onConsumeNotificationRequest]);
+  const targetLevel = state.baseline.targetLevel;
+  const targetScore = state.baseline.targetScore;
 
   const handleMarkTopicCompleted = useCallback(
     (topicId: string) => {
       const cleanId = topicId.trim();
       if (!cleanId) return;
-      if (onMarkTopicCompleted) {
-        onMarkTopicCompleted(cleanId);
-      } else {
-        setLocalCompletedTopics((prev) => (prev.includes(cleanId) ? prev : [...prev, cleanId]));
-        saveEltisCoachState(userId, markTopicCompleted(effectiveState, cleanId));
-      }
+      onMarkTopicCompleted?.(cleanId);
     },
-    [effectiveState, onMarkTopicCompleted, userId],
+    [onMarkTopicCompleted],
   );
 
   const professorVisible = professorPhase !== "idle" && professorPhase !== "minimized";
@@ -202,7 +236,7 @@ export function EltisModeShell({
   const effectiveCurrentItem = tab === "drills" ? effectiveDrillContext?.item ?? currentItem : null;
 
   const liveContext = useMemo<EltisTutorContext>(() => {
-    const studyPlanMinutes = 150;
+    const studyPlanMinutes = state.planDuration ?? 150;
     const latestExam = state.examHistory[state.examHistory.length - 1];
     let activityLabel: string;
     let screenSummary: string;
@@ -287,7 +321,7 @@ export function EltisModeShell({
         screenSummary = "Estudando explicações e exemplos guiados";
       }
     } else if (tab === "strategy") {
-      activityLabel = "Guia Nível 5 · Estratégias";
+      activityLabel = `Guia Nível ${targetLevel} · Estratégias`;
       screenSummary =
         state.mistakeQueue.length > 0
           ? `Consultando estratégias com ${state.mistakeQueue.length} item(ns) no Caderno de Erros`
@@ -296,11 +330,11 @@ export function EltisModeShell({
       activityLabel = "Configurações do Intensivo";
       screenSummary = "Ajustando voz, metas e perfil ELTiS";
     } else {
-      activityLabel = "Painel · Plano 2h30";
+      activityLabel = `Painel · Plano ${studyPlanMinutes} min`;
       screenSummary =
         state.mistakeQueue.length > 0
           ? `Painel com ${state.mistakeQueue.length} item(ns) pendentes no Caderno de Erros`
-          : "Acompanhando plano diário 2h30 e evolução";
+          : `Acompanhando plano diário (${studyPlanMinutes} min) e evolução`;
     }
 
     return {
@@ -335,7 +369,9 @@ export function EltisModeShell({
     state.baseline.targetScore,
     state.examHistory,
     state.mistakeQueue.length,
+    state.planDuration,
     tab,
+    targetLevel,
   ]);
 
   useEffect(() => {
@@ -359,13 +395,30 @@ export function EltisModeShell({
     { id: "lessons", label: "Aulas", icon: PlayCircle },
     { id: "drills", label: "Treino", icon: Brain, badge: state.mistakeQueue.length || undefined },
     { id: "exam", label: "Simulado", icon: FileCheck2 },
-    { id: "strategy", label: "Nível 5", icon: BookOpenCheck },
+    { id: "strategy", label: `Nível ${targetLevel}`, icon: BookOpenCheck },
   ];
 
   function launchDrill(preset: DrillPreset) {
     setDrillPreset(preset);
     setDrillSessionSeq((n) => n + 1);
     setTab("drills");
+  }
+
+  function handleLaunchPlanBlock(block: StudyPlanBlock) {
+    if (block.actionKind === "mistakes") {
+      launchDrill({ kind: "mistakes", count: block.recommendedQuestions, planBlockId: block.id });
+      return;
+    }
+    if (block.actionKind === "axis" && block.actionAxis) {
+      launchDrill({
+        kind: "axis",
+        axis: block.actionAxis,
+        count: block.recommendedQuestions,
+        planBlockId: block.id,
+      });
+      return;
+    }
+    launchDrill({ kind: "optimal", count: block.recommendedQuestions, planBlockId: block.id });
   }
 
   function handleVideoPracticeCta(cta: EltisVideoPracticeCta) {
@@ -391,7 +444,7 @@ export function EltisModeShell({
   function openFoundationLesson(target: { topicId?: string; videoEpisodeId?: string }) {
     const { topicId, videoEpisodeId } = target;
     const videoNotWatched = Boolean(
-      videoEpisodeId && !effectiveState.watchedVideos.includes(videoEpisodeId),
+      videoEpisodeId && !state.watchedVideos.includes(videoEpisodeId),
     );
     if (videoEpisodeId && (videoNotWatched || !topicId)) {
       setInitialEpisodeId(videoEpisodeId);
@@ -517,28 +570,8 @@ export function EltisModeShell({
       }
     }
     if (cmd.startExamMode) {
-      if (!state.activeExam) {
-        const seed = `exam-${Date.now()}-${state.examHistory.length + 1}`;
-        const recentIds = state.examHistory.slice(-2).flatMap((rec) => rec.answers.map((a) => a.itemId));
-        const items = selectExamBlueprint(eltisCoachBank, cmd.startExamMode, {
-          seed,
-          seenItemIds: Object.keys(state.drillMastery),
-          recentExamItemIds: recentIds,
-        });
-        onSaveActiveExam({
-          id: `exam-${Date.now()}`,
-          mode: cmd.startExamMode,
-          seed,
-          bankVersion: ELTIS_BANK_VERSION,
-          itemIds: items.map((item) => item.id),
-          index: 0,
-          answers: {},
-          eliminated: {},
-          playCounts: {},
-          technicalFailures: [],
-          startedAt: Date.now(),
-          elapsedSec: 0,
-        });
+      if (!examActive) {
+        setAutoStartExamMode(cmd.startExamMode);
       }
       setTab("exam");
       return;
@@ -589,7 +622,7 @@ export function EltisModeShell({
           </span>
           <span>
             {t("Sparky")}
-            <span className="brand-english">ELTiS · NÍVEL 5</span>
+            <span className="brand-english">ELTiS · NÍVEL {targetLevel}</span>
           </span>
         </div>
 
@@ -615,8 +648,8 @@ export function EltisModeShell({
               <MascotFigure mascot={mascot} equipped={equipped} size="small" decorative />
             </div>
             <div>
-              <span className="eyebrow">{t("META NÍVEL 5")}</span>
-              <strong>{projected.projectedOverall} / 704+</strong>
+              <span className="eyebrow">{t(`META NÍVEL ${targetLevel}`)}</span>
+              <strong>{projected.projectedOverall} / {targetScore}+</strong>
               <small>
                 Level {projected.projectedLevel} · {userName}
               </small>
@@ -664,7 +697,7 @@ export function EltisModeShell({
               <div className="brand">
                 <span>
                   {t("Sparky")}
-                  <span className="brand-english">ELTiS · N5</span>
+                  <span className="brand-english">ELTiS · N{targetLevel}</span>
                 </span>
               </div>
             </div>
@@ -673,7 +706,7 @@ export function EltisModeShell({
               <span className="eltis-header-score-pill">
                 <Target size={15} aria-hidden="true" />
                 <strong>{projected.projectedOverall}</strong>
-                <span>/ 704+</span>
+                <span>/ {targetScore}+</span>
               </span>
             )}
 
@@ -691,6 +724,8 @@ export function EltisModeShell({
 
             <ThemeQuickToggle userId={userId} />
 
+            {notifications && <NotificationBell center={notifications} />}
+
             <button
               type="button"
               className="account-chip profile-gear"
@@ -701,6 +736,9 @@ export function EltisModeShell({
             </button>
           </header>
 
+          <ConnectionNotice />
+          {tab === "dashboard" && <InstallAppPrompt />}
+
           {!state.onboardingCompleted ? (
             <EltisOnboarding
               userName={userName}
@@ -708,6 +746,7 @@ export function EltisModeShell({
               equipped={equipped}
               state={state}
               projected={projected}
+              onUpdateBaseline={onUpdateBaseline}
               onFinish={(action, dailyGoal) => {
                 onCompleteOnboarding(dailyGoal);
                 if (action === "start-drill") {
@@ -723,7 +762,7 @@ export function EltisModeShell({
                 <EltisDashboard
                   userName={userName}
                   mascot={mascot}
-                  state={effectiveState}
+                  state={state}
                   projected={projected}
                   onStartOptimal={() => launchDrill({ kind: "optimal" })}
                   onStartDrill={(axis: EltisDiagnosticAxis) => launchDrill({ kind: "axis", axis })}
@@ -733,6 +772,8 @@ export function EltisModeShell({
                   onStartMistakes={() => launchDrill({ kind: "mistakes" })}
                   onGoToLessons={() => setTab("lessons")}
                   onOpenFoundationLesson={openFoundationLesson}
+                  onLaunchPlanBlock={handleLaunchPlanBlock}
+                  onUpdatePlanDuration={onUpdatePlanDuration}
                   onGoToExam={() => setTab("exam")}
                   onOpenProfessor={openProfessor}
                   onAskProfessor={askProfessor}
@@ -750,7 +791,7 @@ export function EltisModeShell({
                   completedTopicIds={completedTopicIds}
                   onMarkTopicCompleted={handleMarkTopicCompleted}
                   onActiveStudyContextChange={setActiveStudyContext}
-                  watchedVideoIds={effectiveState.watchedVideos}
+                  watchedVideoIds={state.watchedVideos}
                   onMarkWatched={(episodeId) => onMarkVideoWatched?.(episodeId)}
                   onLaunchDrill={launchDrill}
                   onStartExam={(mode) => handleVideoPracticeCta({ label: "Simulado", kind: "exam", examMode: mode })}
@@ -761,11 +802,23 @@ export function EltisModeShell({
               {tab === "drills" && (
                 <EltisDrillStudio
                   key={drillSessionSeq}
+                  userId={userId}
                   mascot={mascot}
                   state={state}
                   projected={projected}
                   initialPreset={drillPreset}
-                  onAnswerItem={onAnswerDrill}
+                  onAnswerItem={(item, selected, elapsedSec) => {
+                    const wasMistake = state.mistakeQueue.includes(item.id);
+                    onAnswerDrill(item, selected, elapsedSec);
+                    if (wasMistake && selected === item.answer) {
+                      onCreditEltisMilestone?.("mistake-cleared");
+                    }
+                  }}
+                  onCompletePlanBlock={(blockId) => {
+                    onCompletePlanBlock?.(blockId);
+                    onCreditEltisMilestone?.("drill-block");
+                  }}
+                  onCompleteVerbSprint={() => onCreditEltisMilestone?.("verb-sprint")}
                   onCurrentItemChange={setCurrentItem}
                   onLiveContextChange={setLiveDrillContext}
                   onAskProfessor={askProfessor}
@@ -784,8 +837,13 @@ export function EltisModeShell({
                   level={level}
                   completed={completedLessons}
                   state={state}
+                  autoStartMode={autoStartExamMode}
+                  onClearAutoStart={() => setAutoStartExamMode(null)}
                   onSaveActiveExam={onSaveActiveExam}
-                  onCompleteExam={onCompleteExam}
+                  onCompleteExam={(record) => {
+                    onCompleteExam(record);
+                    onCreditEltisMilestone?.("exam-complete");
+                  }}
                   onExamActiveChange={setExamActive}
                   onTrainAxis={(axis) => launchDrill({ kind: "axis", axis })}
                   onAskProfessor={askProfessor}
@@ -808,7 +866,11 @@ export function EltisModeShell({
                   userId={userId}
                   mascot={mascot}
                   state={state}
+                  storage={storage}
                   voice={voice}
+                  notifications={notifications}
+                  onSelectMascot={onSelectMascot}
+                  onOpenWardrobe={onOpenWardrobe}
                   onUpdateProfessorPrefs={onUpdateProfessorPrefs}
                   onUpdateBaseline={onUpdateBaseline}
                   onUpdateDailyGoal={onUpdateDailyGoal}
@@ -821,6 +883,9 @@ export function EltisModeShell({
           )}
         </main>
       </div>
+
+      {onRefreshApp && <NativeRefresh onRefresh={onRefreshApp} />}
+      {notifications && <NotificationPanel center={notifications} locale={notificationLocale} />}
 
       <button
         ref={professorLauncherRef}

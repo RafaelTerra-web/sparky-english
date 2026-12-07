@@ -87,34 +87,6 @@ function formatChapterLabel(label: string, idx: number): string {
   return /^\d+\./.test(label) ? label : `${idx + 1}. ${label}`;
 }
 
-function cancelWebSpeech(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.speechSynthesis?.cancel();
-  } catch {
-    // Ignore environments without speech synthesis
-  }
-}
-
-function speakPtBrFallback(text: string, rate: number): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  try {
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "pt-BR";
-    utterance.rate = Math.max(0.75, Math.min(1.5, rate));
-    const voices = synth.getVoices?.() ?? [];
-    const ptVoice =
-      voices.find((v) => v.lang.toLowerCase().startsWith("pt-br")) ??
-      voices.find((v) => v.lang.toLowerCase().startsWith("pt"));
-    if (ptVoice) utterance.voice = ptVoice;
-    synth.speak(utterance);
-  } catch {
-    // Silent fallback when browser blocks synthesis
-  }
-}
-
 interface ScrubPreviewState {
   ratio: number;
   time: number;
@@ -304,7 +276,6 @@ function EltisEpisodeStage({
     if (audio && !audio.paused) {
       audio.pause();
     }
-    cancelWebSpeech();
     lastSpokenSceneRef.current = null;
     releaseAudioSession(audioSessionOwnerRef.current);
     setIsPlaying(false);
@@ -318,7 +289,6 @@ function EltisEpisodeStage({
 
   const handleEpisodeEnded = useCallback(() => {
     playbackRequestRef.current += 1;
-    cancelWebSpeech();
     lastSpokenSceneRef.current = null;
     releaseAudioSession(audioSessionOwnerRef.current);
     setIsPlaying(false);
@@ -418,9 +388,6 @@ function EltisEpisodeStage({
       currentTimeRef.current = clamped;
       setCurrentTime(clamped);
       lastSpokenSceneRef.current = null;
-      if (syntheticMode) {
-        cancelWebSpeech();
-      }
       const audio = audioRef.current;
       if (audio && !audioFailedRef.current) {
         try {
@@ -431,7 +398,7 @@ function EltisEpisodeStage({
       }
       reportWatchedIfNeeded(clamped);
     },
-    [reportWatchedIfNeeded, syntheticMode],
+    [reportWatchedIfNeeded],
   );
 
   const seekRelative = useCallback(
@@ -480,20 +447,6 @@ function EltisEpisodeStage({
     }
     lastCueSceneIdRef.current = scene.id;
   }, [isPlaying, playTransitionCue, scene.id]);
-
-  // Web Speech pt-BR narration fallback ONLY when audio genuinely failed / missing
-  useEffect(() => {
-    if (!isPlaying || !syntheticMode || muted) {
-      if (syntheticMode) {
-        cancelWebSpeech();
-        lastSpokenSceneRef.current = null;
-      }
-      return;
-    }
-    if (lastSpokenSceneRef.current === scene.id) return;
-    lastSpokenSceneRef.current = scene.id;
-    speakPtBrFallback(scene.narrationPt, speed);
-  }, [isPlaying, muted, scene.id, scene.narrationPt, speed, syntheticMode]);
 
   // Auto-play on next-episode advance (gracefully falls back to paused state if iOS blocks)
   useEffect(() => {
@@ -685,11 +638,10 @@ function EltisEpisodeStage({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [fs, fsm, onToggleCaptions, onToggleMuted, seekRelative, seekTo, togglePlay]);
 
-  // Release audio session, Web Audio context & speech fallback on unmount
+  // Release audio session and Web Audio context on unmount
   useEffect(() => {
     const owner = audioSessionOwnerRef.current;
     return () => {
-      cancelWebSpeech();
       releaseAudioSession(owner);
       if (audioCtxRef.current) {
         void audioCtxRef.current.close().catch(() => undefined);

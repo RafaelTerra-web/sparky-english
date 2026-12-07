@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import dynamic from "next/dynamic";
-import { X, Check, ArrowRight, RotateCcw, Clock3, AlertTriangle, BookOpenCheck, Bot, Compass, Lightbulb } from "lucide-react";
+import { X, Check, ArrowRight, RotateCcw, Clock3, AlertTriangle, BookOpenCheck, Bot, Compass, Lightbulb, Volume2 } from "lucide-react";
 import type { Lesson } from "@/lib/curriculum";
 import type { PublicRewardState } from "@/lib/rewards-shared";
 import type { LearnerProfile } from "@/lib/onboarding-shared";
@@ -15,6 +15,7 @@ import { t, supportT, getSupportLocale, useSupportLanguage, useCurrentInterfaceL
 import { primeInterfaceSound, playInterfaceSound } from "@/lib/interface-sound";
 import { lessonMetadata } from "@/lib/course-guide";
 import { orderWordBankIndices } from "@/lib/content/order-variants";
+import { claimAudioPlayback, releaseAudioPlayback } from "@/lib/audio-playback";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import LessonOpeningCard from "./lesson-opening-card";
 import MascotMoment from "./mascot-moment";
@@ -62,6 +63,44 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
   const responding = useRef(false);
   const lastTick = useRef(0);
   const locked = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [audioError, setAudioError] = useState(false);
+  const guidedStudy = !review && challenge.mode === "normal";
+  const stopAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      releaseAudioPlayback(audioRef.current);
+      audioRef.current = null;
+    }
+  };
+  useEffect(() => () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      releaseAudioPlayback(audioRef.current);
+      audioRef.current = null;
+    }
+  }, []);
+  const playListening = async (slow: boolean) => {
+    const src = step.audioByMascot?.[mascot];
+    if (!src) {
+      setAudioError(true);
+      return;
+    }
+    stopAudio();
+    setAudioError(false);
+    const sound = new Audio(src);
+    audioRef.current = sound;
+    sound.playbackRate = slow ? 0.75 : 1;
+    sound.preservesPitch = true;
+    claimAudioPlayback(sound);
+    sound.onended = () => releaseAudioPlayback(sound);
+    try {
+      await sound.play();
+    } catch {
+      releaseAudioPlayback(sound);
+      setAudioError(true);
+    }
+  };
   const history = useRef<Record<string, CheckpointStepState>>(initial?.history ?? {});
   const telemetrySeq = useRef(initial?.telemetrySeq ?? 0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -251,10 +290,11 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
       } finally { locked.current = false; setBusy(false); }
       return;
     }
-    setIndex(index + 1); setAnswer(""); setTokens([]); setChecked(false); setCorrect(false); setHelped(false); setSupportOpen(false); setFresh(false);
+    setIndex(index + 1); stopAudio(); setAudioError(false); setAnswer(""); setTokens([]); setChecked(false); setCorrect(false); setHelped(false); setSupportOpen(false); setFresh(false);
   }
   function close() {
     if (locked.current || saving) return;
+    stopAudio();
     syncClock(activeClockNow());
     if (latest.current) saveCheckpoint(userId, { ...latest.current, challenge: { ...latest.current.challenge!, activeMs: clock.current }, telemetrySeq: telemetrySeq.current + 1 });
     activity.current(); tracking.current("abandon"); onClose();
@@ -290,12 +330,40 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
         {upgrade && <p className={styles.caption} role="status">{t("As lições ficaram mais rápidas. Esta prática começa no novo formato; seu progresso foi preservado.")}</p>}
       </div> : <>
         <div className={styles.topline}>
-          <span className="eyebrow">{t(step.kind === "order_words" ? "Organize" : "Escolha")}</span>
+          <span className="eyebrow">
+            {t(
+              step.kind === "order_words"
+                ? "Organize"
+                : step.kind === "complete_sentence"
+                  ? "Complete digitando"
+                  : step.kind === "listening_detail"
+                    ? "Compreensão de áudio"
+                    : step.kind === "error_analysis"
+                      ? "Correção de erro"
+                      : "Escolha",
+            )}
+          </span>
           {challenge.mode === "challenge" && <span className={styles.timer} aria-label={localizeAttribute("Tempo restante")}><Clock3 size={15}/> {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")} · {challengeScore(passed, challenge.failed, challenge.helped, steps.length)} {t("pontos")}</span>}
           {fresh && streak === 3 && <span className={styles.combo} role="status">{t("3 acertos seguidos!")} ✦</span>}
         </div>
         <h2 id="quick-title" ref={heading} tabIndex={-1} className={styles.prompt} lang={getSupportLocale()}>{supportLanguage === "en" ? step.bodyEnglish ?? supportT(step.body) : step.body}</h2>
-        {step.english && <p className={styles.context} lang="en">{step.english}</p>}
+        {step.kind === "listening_detail" && (
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", margin: "8px 0 12px" }}>
+            <button type="button" className="secondary-button" onClick={() => void playListening(false)}>
+              <Volume2 size={16} aria-hidden="true" /> {t("Ouvir frase")}
+            </button>
+            <button type="button" className="secondary-button" onClick={() => void playListening(true)}>
+              {t("Ouvir devagar")}
+            </button>
+            {audioError && <span role="status" className={styles.caption}>{t("Não foi possível tocar o áudio agora.")}</span>}
+          </div>
+        )}
+        {step.english && (
+          <p className={styles.context} lang="en">
+            {step.kind === "error_analysis" && <strong style={{ marginRight: "6px" }}>{t("Frase para corrigir:")}</strong>}
+            {step.english}
+          </p>
+        )}
         {step.contextHint && <p className={styles.cue} lang={supportLanguage} data-language-role="context-hint">{supportLanguage === "en" ? step.contextHint.english : step.contextHint.portuguese}</p>}
         {step.cue && <p className={styles.cue} lang="pt-BR" data-language-role="stimulus">{step.cue}</p>}
         {step.kind === "order_words" ? <div className={styles.order}>
@@ -307,7 +375,41 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
           <div className={styles.wordBank} role="group" aria-label={localizeAttribute("Banco de palavras")}>{wordBank.map(token =>
             <button key={token} type="button" lang="en" disabled={tokens.includes(token) || checked || busy || expired} onClick={() => setTokens([...tokens, token])}>{step.options![token]}</button>)}</div>
           <button className={styles.clear} type="button" disabled={!tokens.length || checked || busy || expired} onClick={() => setTokens([])}><RotateCcw size={15}/>{t("Limpar")}</button>
-        </div> : <div className={styles.options} role="group" aria-labelledby="quick-title">{step.options!.map((option, i) =>
+        </div> : step.kind === "complete_sentence" && (!step.options || step.options.length === 0) ? (
+          <form
+            className={styles.order}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!checked && answer.trim()) void next();
+            }}
+          >
+            <label htmlFor="lesson-typed-gap" className={styles.caption}>
+              {t("Sua resposta em inglês")}
+            </label>
+            <input
+              id="lesson-typed-gap"
+              type="text"
+              value={answer}
+              onChange={(event) => setAnswer(event.target.value)}
+              lang="en"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={80}
+              disabled={checked || busy || expired}
+              placeholder={localizeAttribute("Digite a palavra ou expressão")}
+              style={{
+                width: "100%",
+                padding: "12px 14px",
+                borderRadius: "12px",
+                border: "1px solid var(--line)",
+                background: "var(--input-background, var(--surface))",
+                fontSize: "1rem",
+              }}
+            />
+          </form>
+        ) : <div className={styles.options} role="group" aria-labelledby="quick-title">{step.options!.map((option, i) =>
           <button key={i} type="button" aria-pressed={answer === option} data-selected={answer === option}
             data-result={checked && answer === option ? (correct ? "correct" : "incorrect") : undefined}
             disabled={checked || busy || expired} onClick={() => setAnswer(option)}>
@@ -326,8 +428,11 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
           const open = !supportOpen;
           responding.current = !open && !checked && !busy && !saving && !expired;
           setSupportOpen(open);
-          if (open && !helped && !checked) { setHelped(true); tracking.current("help"); }
-        }}><span className="eltis-more-info-summary-main"><BookOpenCheck size={16} aria-hidden="true"/><span>{t("Mais informações")}</span></span><span className="eltis-more-info-summary-hint">{t(checked && !correct ? "Explicação completa do erro e regra" : "Regra, exemplos e ajuda")}</span></summary>
+          if (open && !checked) {
+            if (!guidedStudy && !helped) setHelped(true);
+            tracking.current("help");
+          }
+        }}><span className="eltis-more-info-summary-main"><BookOpenCheck size={16} aria-hidden="true"/><span>{t("Entender melhor")}</span></span><span className="eltis-more-info-summary-hint">{t(checked && !correct ? "Explicação completa do erro e regra" : "Regra, exemplos e ajuda")}</span></summary>
           {supportOpen && <>
             <div className="eltis-more-info-grid eltis-lesson-more-info">
               {checked && !correct && <section className="eltis-more-info-card is-wrong-analysis" aria-label={localizeAttribute("Por que sua resposta não funciona")}>
@@ -389,7 +494,17 @@ export default function LessonPlayer({ userId, lesson, review, mascot, saving, o
       </>}
     </div>
     <footer className={styles.footer}>
-      {phase === "active" && <span className={styles.caption}>{t(helped ? "Com ajuda nesta questão" : "Você pode consultar uma dica.")}</span>}
+      {phase === "active" && (
+        <span className={styles.caption}>
+          {t(
+            helped
+              ? "Com ajuda nesta questão"
+              : guidedStudy
+                ? "Modo estudo guiado: você pode consultar “Entender melhor” sem penalidade."
+                : "Você pode consultar uma dica.",
+          )}
+        </span>
+      )}
       <button className="primary-button" type="button" disabled={busy || saving || (phase === "active" && !expired && !checked && (!selected || !receipt))}
         onClick={phase === "choose" ? start : expired ? () => { setChallenge(state => ({ ...state, mode: "normal", expired: true })); } : next}>
         {t(phase === "choose" ? (review ? "Começar" : "Praticar") : busy ? "Verificando…" : saving ? "Salvando…" : expired ? "Continuar no modo normal" : !checked ? "Verificar" : !correct ? "Tentar novamente" : index === steps.length - 1 ? "Concluir" : "Continuar")}<ArrowRight size={18}/>

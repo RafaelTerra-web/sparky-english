@@ -15,6 +15,9 @@ import { t, supportT, getSupportLocale, localizeAttribute } from "@/lib/interfac
 import type { MascotId } from "@/lib/rewards-shared";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { ThemePreferenceControl } from "@/components/theme-preference";
+import { LearningLanguagePreferences } from "@/components/learning-language-preferences";
+import { NotificationSettings, type useNotificationCenter } from "@/components/notification-center";
+import PushNotifications from "@/components/push-notifications";
 import { lessons } from "@/lib/curriculum";
 import {
   DEFAULT_ELTIS_BASELINE,
@@ -32,7 +35,11 @@ export function EltisSettingsView({
   userId,
   mascot,
   state,
+  storage = "browser",
   voice,
+  notifications,
+  onSelectMascot,
+  onOpenWardrobe,
   onUpdateProfessorPrefs,
   onUpdateBaseline,
   onUpdateDailyGoal,
@@ -43,7 +50,11 @@ export function EltisSettingsView({
   userId: string;
   mascot: MascotId;
   state: EltisCoachState;
+  storage?: "account" | "browser";
   voice: ProfessorVoiceState;
+  notifications?: ReturnType<typeof useNotificationCenter>;
+  onSelectMascot?: (mascot: MascotId) => void;
+  onOpenWardrobe?: () => void;
   onUpdateProfessorPrefs: (patch: Partial<EltisProfessorPrefs>) => void;
   onUpdateBaseline: (baseline: EltisOfficialBaseline) => void;
   onUpdateDailyGoal: (goal: number) => void;
@@ -80,6 +91,9 @@ export function EltisSettingsView({
           <p className="eyebrow">{t("PREFERÊNCIAS")}</p>
           <h1>{t("Configurações do Intensivo ELTiS")}</h1>
         </div>
+        <span className="eltis-priority-chip" data-storage-status={storage}>
+          {t(storage === "account" ? "Sincronizado na conta" : "Salvo apenas neste navegador")}
+        </span>
       </header>
 
       {/* 1. MODE SWITCHER */}
@@ -219,6 +233,54 @@ export function EltisSettingsView({
       <section className="eltis-card">
         <ThemePreferenceControl userId={userId} />
       </section>
+
+      {/* 3b. SUPPORT LANGUAGE, MASCOT & CALM NOTIFICATIONS */}
+      <section className="eltis-card">
+        <LearningLanguagePreferences userId={userId} />
+        {(onSelectMascot || onOpenWardrobe) && (
+          <div className="eltis-daily-settings-row" style={{ marginTop: "14px" }}>
+            <span>{t("Companheiro(a) de estudo:")}</span>
+            <div className="eltis-goal-pills">
+              {onSelectMascot && (
+                <>
+                  <button
+                    type="button"
+                    aria-pressed={mascot === "sparky"}
+                    onClick={() => onSelectMascot("sparky")}
+                  >
+                    Sparky
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={mascot === "pinky"}
+                    onClick={() => onSelectMascot("pinky")}
+                  >
+                    Pinky
+                  </button>
+                </>
+              )}
+              {onOpenWardrobe && (
+                <button type="button" className="text-button" onClick={onOpenWardrobe}>
+                  {t("Abrir guarda-roupa")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {notifications && (
+        <section className="eltis-card">
+          <NotificationSettings center={notifications} />
+          <div style={{ marginTop: "12px" }}>
+            <PushNotifications
+              userId={userId}
+              mascot={mascot}
+              onEnabled={() => void notifications.refresh().catch(() => {})}
+            />
+          </div>
+        </section>
+      )}
 
       {/* 4. DAILY GOAL & OFFICIAL BASELINE */}
       <section className="eltis-card" aria-labelledby="eltis-baseline-settings-title">

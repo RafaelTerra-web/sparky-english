@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/eltis-mode.css";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import {
@@ -77,7 +78,9 @@ export function AppModeLauncher({
 }: AppModeLauncherProps) {
   const projected: ProjectedEltisProfile = computeProjectedProfile(eltisState, eltisCoachBank);
   const currentScalePos = scorePct(projected.projectedOverall);
-  const level5Pos = scorePct(704);
+  const targetLevel = eltisState.baseline.targetLevel;
+  const targetScore = eltisState.baseline.targetScore;
+  const targetPos = scorePct(targetScore);
   const carouselRef = useRef<HTMLElement | null>(null);
   const [activeSlide, setActiveSlide] = useState<"eltis" | "traditional">("eltis");
 
@@ -293,14 +296,14 @@ export function AppModeLauncher({
                 </div>
                 <div className="mode-mini-scale-track">
                   <div className="mode-mini-scale-fill" style={{ width: `${currentScalePos}%` }} />
-                  <span className="mode-mini-scale-target" style={{ left: `${level5Pos}%` }} title={`Nível ${eltisState.baseline.targetLevel} (${eltisState.baseline.targetScore})`} />
+                  <span className="mode-mini-scale-target" style={{ left: `${targetPos}%` }} title={`Nível ${targetLevel} (${targetScore})`} />
                 </div>
                 <div className="mode-mini-scale-levels">
                   <span>N1</span>
                   <span>N2</span>
                   <span>N3 · 606</span>
-                  <span>N4 · 670</span>
-                  <span className="is-goal">N5 · 704★</span>
+                  <span className={targetLevel === 4 ? "is-goal" : undefined}>N4 · 670{targetLevel === 4 ? "★" : ""}</span>
+                  <span className={targetLevel === 5 ? "is-goal" : undefined}>N5 · 704{targetLevel === 5 ? "★" : ""}</span>
                 </div>
               </div>
 
@@ -363,7 +366,7 @@ export function AppModeLauncher({
                 className="primary-button mode-enter-button"
                 onClick={() => onChoose("eltis")}
               >
-                {t("Entrar no Intensivo ELTiS Nível 5")}
+                {t(`Entrar no Intensivo ELTiS Nível ${targetLevel}`)}
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
             </div>

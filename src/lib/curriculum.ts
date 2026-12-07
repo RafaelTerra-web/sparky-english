@@ -28,6 +28,7 @@ export type Step = {
   contextHint?: { portuguese: string; english: string };
   bodyEnglish?: string;
   explanationEnglish?: string;
+  audioByMascot?: { sparky: string; pinky: string };
   kind:
     | "hook"
     | "discovery"
@@ -417,6 +418,27 @@ export function searchModules(level: Level | "all", query: string) {
     .filter((module) => module.lessons.length > 0);
 }
 
+export function normalizeTypedAnswer(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/\s+/g, " ")
+    .replace(/[.!?]+$/, "");
+}
+
 export function correctAnswer(step: Step, answer: string) {
-  return step.kind === "order_words" ? [step.answer!, ...(step.acceptedAnswers ?? [])].some(value => normalizeOrderAnswer(value) === normalizeOrderAnswer(answer)) : answer === step.answer;
+  if (step.kind === "order_words") {
+    return [step.answer!, ...(step.acceptedAnswers ?? [])].some(
+      (value) => normalizeOrderAnswer(value) === normalizeOrderAnswer(answer),
+    );
+  }
+  if (step.kind === "complete_sentence" && (!step.options || step.options.length === 0)) {
+    const normalized = normalizeTypedAnswer(answer);
+    if (!normalized) return false;
+    return [step.answer!, ...(step.acceptedAnswers ?? [])].some(
+      (value) => normalizeTypedAnswer(value) === normalized,
+    );
+  }
+  return answer === step.answer;
 }

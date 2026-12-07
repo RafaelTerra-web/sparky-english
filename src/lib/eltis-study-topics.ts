@@ -623,7 +623,7 @@ export const ELTIS_STUDY_TOPICS: EltisStudyTopic[] = [
     points: [],
     videoEpisodeId: "fn07-vocabulario-contexto",
     grammarTopicId: "hedging",
-    sparkyLessonId: "a2-escolhas-05",
+    sparkyLessonId: "b1-argumentos-02",
     guidedQuestionIds: [
       "ec-g-vb01",
       "ec-g-vb02",
@@ -1273,9 +1273,9 @@ export const ELTIS_STUDY_TOPICS: EltisStudyTopic[] = [
           "That said introduz uma ressalva ao que acabou de ser dito. Only one species limita o alcance da conclusão a uma espécie.",
       },
     ],
-    videoEpisodeId: "ep06-tatica-prova-real",
+    videoEpisodeId: "ep03-listening-dialogos-palestras",
     grammarTopicId: "cause-result",
-    sparkyLessonId: "a2-textos-02",
+    sparkyLessonId: "b1-leitura-05",
     guidedQuestionIds: ["ec-g-lc01", "ec-g-lc02", "ec-g-lc03"],
     eltisQuestionIds: ["ec-study-l07", "ec-study-l08", "ec-l22", "ec-l25"],
     questionIds: [

@@ -1,4 +1,4 @@
-const CACHE_NAME = "sparky-public-v18-lesson-openings";
+const CACHE_NAME = "sparky-public-v19-eltis-offline";
 // Only this small anonymous shell is cached. App HTML, Next chunks, sessions,
 // signed study receipts, API responses and private media always use the network.
 const SHELL = [
@@ -8,6 +8,7 @@ const SHELL = [
   "/offline/practice-state.mjs",
   "/offline/language.mjs",
   "/offline/practice.json",
+  "/offline/eltis-pack.json",
   "/visuals/musify-offline.webp",
   "/visuals/expressions/pinky-opening.webp",
   "/icons/sparky-192-v2.png",

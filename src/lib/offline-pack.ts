@@ -2,6 +2,7 @@ import { lessons } from './curriculum.ts';
 import { contentVersion } from './content/build.ts';
 import { createHash } from 'node:crypto';
 import dictionary from '../../public/locales/en.json' with { type: 'json' };
+import { eltisCoachBank, ELTIS_LEVEL5_STRATEGIES } from './eltis-coach-bank.ts';
 
 // The lessons in these packs used the same exercise IDs, option positions, and keys.
 const compatiblePracticeVersions: Readonly<Record<string, string[]>> = {
@@ -43,4 +44,28 @@ export function createOfflinePack() {
     [step.id, step.kind, step.options, step.answer, step.acceptedAnswers ?? []])]);
   const practiceVersion = `${contentVersion}.offline-${createHash('sha256').update(JSON.stringify(exerciseIdentity)).digest('hex').slice(0, 12)}`;
   return { version: 1, contentVersion: practiceVersion, resumeFrom: compatiblePracticeVersions[practiceVersion], lessons: offlineLessons };
+}
+
+/** Anonymous public ELTiS offline pack (36 Reading/Grammar/Vocab training/transfer items + strategy playbooks). */
+export function createEltisOfflinePack() {
+  const candidates = eltisCoachBank.filter(
+    (item) =>
+      item.section === 'Reading' &&
+      (item.pool === 'training' || item.pool === 'transfer'),
+  );
+  const picked = [
+    ...candidates.filter((i) => i.part === 'grammar').slice(0, 14),
+    ...candidates.filter((i) => i.part === 'vocabulary').slice(0, 10),
+    ...candidates.filter((i) => i.part === 'passage').slice(0, 12),
+  ];
+  const digest = createHash('sha256')
+    .update(JSON.stringify(picked.map((i) => i.id)))
+    .digest('hex')
+    .slice(0, 12);
+  return {
+    version: 1,
+    packVersion: `eltis-offline-${digest}`,
+    items: picked,
+    strategies: ELTIS_LEVEL5_STRATEGIES,
+  };
 }

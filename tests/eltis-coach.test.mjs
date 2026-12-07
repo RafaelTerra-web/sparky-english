@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { isEltisFocusEligible } from "../src/lib/eltis-focus-access.ts";
 import { lessons } from "../src/lib/curriculum.ts";
 import {
-  ANA_OFFICIAL_BASELINE,
+  applyCompletedExamToState,
   blankEltisCoachState,
   buildExamReport,
   buildOptimalSession,
@@ -15,21 +15,33 @@ import {
   DEFAULT_ELTIS_BASELINE,
   estimateScaledScore,
   extractEvidenceHighlight,
+  extractTableEvidenceMatches,
   getItemReasonTagPt,
   getStrategyNudgePt,
   levelForScore,
+  markPlanBlockCompleted,
   markTopicCompleted,
+  mergeEltisCoachStates,
   normalizeEltisCoachState,
   orderEltisOptions,
   recordDrillAnswer,
   selectDrillQueueByLevelMode,
   selectExamBlueprint,
+  updatePlanDuration,
 } from "../src/lib/eltis-coach-state.ts";
 import {
   ELTIS_CURATED_SPARKY_LESSONS,
   ELTIS_LEVEL5_STRATEGIES,
   eltisCoachBank,
 } from "../src/lib/eltis-coach-bank.ts";
+import {
+  applyExamAnswer,
+  applyExamPlay,
+  createServerExamSession,
+  gradeServerExam,
+  startReadingSection,
+  toPublicExamSession,
+} from "../src/lib/eltis-exam-engine.ts";
 import { ELTIS_STUDY_TOPICS } from "../src/lib/eltis-study-topics.ts";
 import {
   buildLocalEltisTutorResponse,
@@ -48,6 +60,17 @@ import {
   ELTIS_VIDEO_EPISODES,
   getEpisodeSceneAtTime,
 } from "../src/lib/eltis-video-episodes.ts";
+import { ELTIS_CANONICAL_MICRO_SKILL_IDS } from "../src/lib/eltis-taxonomy.ts";
+import { buildDailyStudyPlan } from "../src/lib/eltis-study-plan.ts";
+import {
+  answerEltisDiagnostic,
+  estimateEltisDiagnosticBaseline,
+  startEltisDiagnostic,
+} from "../src/lib/adaptive-cat.ts";
+import { eltisVerbBank, eltisVerbCards, mergeVerbReviews, blankVerbReview } from "../src/lib/verb-practice.ts";
+import { getRemediationCardForItem } from "../src/lib/eltis-remediation.ts";
+import { emptyRewardState, recordEltisMilestone } from "../src/lib/rewards.ts";
+import { createEltisOfflinePack } from "../src/lib/offline-pack.ts";
 import {
   extractHighlightedTakeaways,
   sanitizePedagogicalHighlights,
@@ -57,28 +80,28 @@ import {
 
 test("isEltisFocusEligible enables all signed-in accounts by default and respects explicit allowlist", () => {
   assert.equal(isEltisFocusEligible(null), false);
-  assert.equal(isEltisFocusEligible({ name: "Ana Beatriz", email: "ana.plaza@gmail.com" }, ""), true);
-  assert.equal(isEltisFocusEligible({ name: "Rafael", email: "rafael@gmail.com" }, ""), true);
+  assert.equal(isEltisFocusEligible({ name: "Estudante Teste", email: "student@example.com" }, ""), true);
+  assert.equal(isEltisFocusEligible({ name: "Usuario Padrao", email: "peer@example.com" }, ""), true);
 
   assert.equal(
-    isEltisFocusEligible({ name: "Ana", email: "ana@gmail.com" }, "other@gmail.com"),
+    isEltisFocusEligible({ name: "Estudante", email: "student@example.com" }, "other@example.com"),
     false,
   );
   assert.equal(
-    isEltisFocusEligible({ name: "Estudante", email: "SPECIAL@gmail.com" }, "special@gmail.com"),
+    isEltisFocusEligible({ name: "Estudante", email: "SPECIAL@example.com" }, "special@example.com"),
     true,
   );
 });
 
-test("eltisCoachBank contains 193 unique items with tiered difficulties, valid options, audio assets, glossaries, and microSkills", () => {
-  assert.equal(eltisCoachBank.length, 193);
+test("eltisCoachBank contains >=360 unique items with tiered difficulties, valid options, audio assets, glossaries, and canonical microSkills", () => {
+  assert.ok(eltisCoachBank.length >= 360, `Expected >=360 items, got ${eltisCoachBank.length}`);
   const ids = new Set(eltisCoachBank.map((i) => i.id));
-  assert.equal(ids.size, 193);
+  assert.equal(ids.size, eltisCoachBank.length);
 
   const listening = eltisCoachBank.filter((i) => i.section === "Listening");
   const reading = eltisCoachBank.filter((i) => i.section === "Reading");
-  assert.equal(listening.length, 57);
-  assert.equal(reading.length, 136);
+  assert.ok(listening.length >= 110, `Expected >=110 listening items, got ${listening.length}`);
+  assert.ok(reading.length >= 240, `Expected >=240 reading items, got ${reading.length}`);
 
   // Pedagogical tiering: study items are NOT stuck at hardcoded difficulty 5
   const diff1 = eltisCoachBank.filter((i) => i.difficulty === 1);
@@ -384,12 +407,29 @@ test("SM-2 intervals, optimal ROI session, heatmap, and score scaling work consi
   });
   assert.equal("customGeminiKey" in scrubbed.professorPrefs, false);
 
-  // Test adaptive priority with a configured official baseline
+  // Test adaptive priority with a configured official baseline fixture
+  const sampleOfficialBaseline = {
+    studentName: "Estudante Teste",
+    organization: "Escola Exemplo",
+    testDate: "2026-11-27",
+    hasOfficialReport: true,
+    targetLevel: 5,
+    targetScore: 704,
+    overall: 652,
+    skills: {
+      listening: 663,
+      reading: 642,
+      vocabulary: 648,
+      grammar: 621,
+      literal: 679,
+      inferential: 626,
+    },
+  };
   let state = {
     ...blankEltisCoachState("2026-11-27"),
-    baseline: { ...ANA_OFFICIAL_BASELINE, skills: { ...ANA_OFFICIAL_BASELINE.skills } },
+    baseline: { ...sampleOfficialBaseline, skills: { ...sampleOfficialBaseline.skills } },
   };
-  assert.equal(state.baseline.overall, ANA_OFFICIAL_BASELINE.overall);
+  assert.equal(state.baseline.overall, sampleOfficialBaseline.overall);
   const initialProj = computeProjectedProfile(state, eltisCoachBank);
   assert.equal(initialProj.projectedOverall, 652);
   assert.equal(initialProj.deltaFromBaseline, 0);
@@ -748,5 +788,292 @@ test("academic Reading practice includes four original inference items and locat
       selectExamBlueprint(eltisCoachBank, mode, { seed: "no-topic-drills" })
         .some(({ id }) => id.startsWith("ec-reading-evidence-")), false,
     );
+  }
+});
+
+test("applyCompletedExamToState feeds mistakeQueue, drillMastery, dailyAnswered, and excludes technicalFailures", () => {
+  const form = selectExamBlueprint(eltisCoachBank, "sprint-24", { seed: "feedback-loop-seed" });
+  const wrongItem = form[0];
+  const rightItem = form[1];
+  const techItem = form[2];
+  const wrongOpt = wrongItem.options.find((o) => o !== wrongItem.answer);
+
+  const activeExam = {
+    id: "exam-feedback-1",
+    mode: "sprint-24",
+    seed: "feedback-loop-seed",
+    itemIds: form.map((i) => i.id),
+    index: form.length - 1,
+    answers: {
+      [wrongItem.id]: wrongOpt,
+      [rightItem.id]: rightItem.answer,
+      [techItem.id]: "anything",
+    },
+    eliminated: {},
+    playCounts: {},
+    itemTimings: {
+      [wrongItem.id]: 42,
+      [rightItem.id]: 19,
+    },
+    technicalFailures: [techItem.id],
+    startedAt: Date.now() - 600_000,
+    elapsedSec: 600,
+  };
+
+  const report = buildExamReport(eltisCoachBank, activeExam, 600);
+  assert.equal(report.answers[0].elapsedSec, 42);
+  assert.equal(report.answers[1].elapsedSec, 19);
+
+  const now = new Date("2026-12-07T14:00:00.000Z");
+  let state = blankEltisCoachState("2026-12-07");
+  state = applyCompletedExamToState(state, report, eltisCoachBank, now);
+
+  assert.equal(state.activeExam, null);
+  assert.equal(state.examHistory.length, 1);
+  assert.ok(state.mistakeQueue.includes(wrongItem.id));
+  assert.ok(!state.mistakeQueue.includes(rightItem.id));
+  assert.ok(!state.mistakeQueue.includes(techItem.id));
+  assert.equal(state.drillMastery[wrongItem.id].firstAttemptCorrect, false);
+  assert.equal(state.drillMastery[wrongItem.id].avgTimeSec, 42);
+  assert.equal(state.drillMastery[rightItem.id].firstAttemptCorrect, true);
+  assert.equal(state.drillMastery[techItem.id], undefined);
+  assert.equal(state.dailyAnswered, report.evaluatedTotal);
+
+  state = updatePlanDuration(state, 90);
+  assert.equal(state.planDuration, 90);
+  state = markPlanBlockCompleted(state, "grammar", "2026-12-07");
+  assert.deepEqual(state.completedPlanBlocks, ["grammar"]);
+});
+
+test("extractTableEvidenceMatches highlights relevant rows and cells for dataTable items", () => {
+  for (const id of ["ec-r24", "ec-r25", "ec-x28", "ec-x32"]) {
+    const item = eltisCoachBank.find((i) => i.id === id);
+    assert.ok(item?.dataTable, `${id} must have dataTable`);
+    const match = extractTableEvidenceMatches(item.dataTable, item.evidenceCue);
+    assert.ok(match.rows.size >= 1, `${id} must match at least 1 table row`);
+    assert.ok(match.cells.size >= 1, `${id} must match at least 1 table cell`);
+  }
+});
+
+test("PII and hardcoded student references are removed from source and env template", () => {
+  const stateSrc = readFileSync(join(process.cwd(), "src", "lib", "eltis-coach-state.ts"), "utf8");
+  assert.doesNotMatch(stateSrc, /ANA_OFFICIAL_BASELINE/);
+  const envExample = readFileSync(join(process.cwd(), ".env.example"), "utf8");
+  assert.doesNotMatch(envExample, /Tenterra|Ni\.pecanha|rafaelmodiecai/i);
+  const episodesSrc = readFileSync(join(process.cwd(), "src", "lib", "eltis-video-episodes.ts"), "utf8");
+  assert.doesNotMatch(episodesSrc, /Bom treino, Ana/);
+});
+
+test("mergeEltisCoachStates combines progress across devices without data loss", () => {
+  const baseA = blankEltisCoachState("2026-12-07");
+  const baseB = blankEltisCoachState("2026-12-07");
+  const itemA = eltisCoachBank.find((i) => i.id === "ec-r11");
+  const itemB = eltisCoachBank.find((i) => i.id === "ec-r12");
+  assert.ok(itemA && itemB);
+
+  const stateA = markTopicCompleted(
+    recordDrillAnswer(baseA, itemA, itemA.answer, 20, new Date("2026-12-07T10:00:00.000Z")),
+    "topic-a",
+  );
+  const stateB = {
+    ...recordDrillAnswer(baseB, itemB, itemB.answer, 25, new Date("2026-12-07T11:00:00.000Z")),
+    watchedVideos: ["ep01"],
+    completedTopics: ["topic-b"],
+    mistakeQueue: ["ec-r13"],
+  };
+
+  const merged = mergeEltisCoachStates(stateA, stateB);
+  assert.ok(merged.drillMastery[itemA.id]);
+  assert.ok(merged.drillMastery[itemB.id]);
+  assert.ok(merged.completedTopics?.includes("topic-a"));
+  assert.ok(merged.completedTopics?.includes("topic-b"));
+  assert.ok(merged.watchedVideos.includes("ep01"));
+  assert.ok(merged.mistakeQueue.includes("ec-r13"));
+  assert.equal(merged.dailyAnswered, 1);
+});
+
+test("eltis-exam-engine enforces pool separation, anti-spoiler payload, audioId playCounts, and Reading nav", () => {
+  const bankById = new Map(eltisCoachBank.map((i) => [i.id, i]));
+  const session = createServerExamSession(eltisCoachBank, "sprint-24", {
+    seed: "engine-test-1",
+    now: 1_700_000_000_000,
+  });
+
+  assert.equal(session.itemIds.length, 24);
+  for (const id of session.itemIds) {
+    const item = bankById.get(id);
+    assert.ok(item, `Missing item ${id}`);
+    assert.equal(item.pool ?? "exam", "exam", `Exam item ${id} must belong to exam pool`);
+  }
+
+  const pub = toPublicExamSession(session, bankById);
+  assert.equal(pub.section, "Listening");
+  assert.equal(pub.awaitingReadingStart, false);
+  for (const pubItem of pub.items) {
+    assert.equal("answer" in pubItem, false);
+    assert.equal("explanationPt" in pubItem, false);
+    assert.equal("trapPt" in pubItem, false);
+    assert.equal("evidenceCue" in pubItem, false);
+    assert.equal("transcript" in pubItem, false);
+  }
+
+  // audioId playCounts enforcement
+  const firstListening = bankById.get(session.itemIds[0]);
+  assert.ok(firstListening);
+  const audioKey = firstListening.audioId ?? firstListening.id;
+  const maxPlays = firstListening.maxPlays ?? (firstListening.part === "math" ? 2 : 1);
+  let cur = session;
+  for (let i = 0; i < maxPlays; i++) {
+    const played = applyExamPlay(cur, audioKey, bankById);
+    assert.equal(played.ok, true);
+    if (played.ok) cur = played.session;
+  }
+  const blocked = applyExamPlay(cur, audioKey, bankById);
+  assert.equal(blocked.ok, false);
+
+  // Advance through all Listening items to reach awaitingReadingStart
+  const listeningCount = session.itemIds.filter((id) => bankById.get(id)?.section === "Listening").length;
+  for (let i = 0; i < listeningCount; i++) {
+    const item = bankById.get(cur.itemIds[cur.index]);
+    assert.ok(item);
+    const ansRes = applyExamAnswer(
+      cur,
+      { itemId: item.id, selected: item.options[0], elapsedSec: 10 },
+      bankById,
+      1_700_000_010_000 + i * 1000,
+    );
+    assert.equal(ansRes.ok, true);
+    if (ansRes.ok) cur = ansRes.session;
+  }
+  assert.equal(cur.awaitingReadingStart, true);
+
+  cur = startReadingSection(cur, 1_700_000_100_000);
+  assert.equal(cur.awaitingReadingStart, false);
+  assert.equal(cur.section, "Reading");
+
+  // Answer Reading items with exact answers and grade on server
+  for (let i = cur.index; i < cur.itemIds.length; i++) {
+    const item = bankById.get(cur.itemIds[i]);
+    assert.ok(item);
+    const ansRes = applyExamAnswer(
+      cur,
+      { itemId: item.id, selected: item.answer, elapsedSec: 15, flagged: i === listeningCount, targetIndex: i + 1 },
+      bankById,
+      1_700_000_110_000 + i * 1000,
+    );
+    assert.equal(ansRes.ok, true);
+    if (ansRes.ok) cur = ansRes.session;
+  }
+  assert.ok(cur.flagged.includes(cur.itemIds[listeningCount]));
+  // Free navigation back to first Reading item
+  const navRes = applyExamAnswer(
+    cur,
+    { itemId: cur.itemIds[cur.index], targetIndex: listeningCount },
+    bankById,
+    1_700_000_200_000,
+  );
+  assert.equal(navRes.ok, true);
+  if (navRes.ok) {
+    assert.equal(navRes.session.index, listeningCount);
+    cur = navRes.session;
+  }
+
+  const graded = gradeServerExam(cur, eltisCoachBank, 1_700_000_500_000);
+  assert.equal(graded.report.total, 24);
+  assert.equal(graded.reviewItems.length, 24);
+  assert.ok(graded.report.estimatedScore >= 500 && graded.report.estimatedScore <= 800);
+});
+
+test("Fase 2 psychometrics: canonical micro-skills, 1x directions / 2x math, 3x50q non-overlapping exams, honest 750+ scoring, and gap-proportional study plan", () => {
+  for (const item of eltisCoachBank) {
+    assert.ok(ELTIS_CANONICAL_MICRO_SKILL_IDS.has(item.microSkill), `Non-canonical microSkill on ${item.id}: ${item.microSkill}`);
+    if (item.section === "Listening") {
+      assert.equal(item.maxPlays, item.part === "math" ? 2 : 1, `Wrong maxPlays on ${item.id}`);
+    }
+  }
+
+  const f1 = selectExamBlueprint(eltisCoachBank, "full-50", { seed: "test-f1" });
+  const f2 = selectExamBlueprint(eltisCoachBank, "full-50", { seed: "test-f2", recentExamItemIds: f1.map((i) => i.id) });
+  const f3 = selectExamBlueprint(eltisCoachBank, "full-50", { seed: "test-f3", recentExamItemIds: [...f1, ...f2].map((i) => i.id) });
+  assert.equal(new Set([...f1, ...f2, ...f3].map((i) => i.id)).size, 150);
+
+  // Honest scoring: 100% accuracy across >=40 high-difficulty items reaches 750+ without baseline lock
+  let highState = blankEltisCoachState("2026-12-07");
+  highState.baseline.overall = 652;
+  for (const k of Object.keys(highState.baseline.skills)) {
+    highState.baseline.skills[k] = 652;
+  }
+  const highItems = eltisCoachBank.filter((i) => i.difficulty >= 4).slice(0, 60);
+  const tNow = new Date("2026-12-07T14:00:00.000Z");
+  for (const item of highItems) {
+    highState = recordDrillAnswer(highState, item, item.answer, 20, tNow);
+  }
+  const highProj = computeProjectedProfile(highState, eltisCoachBank);
+  assert.ok(highProj.projectedOverall >= 750, `Expected honest high accuracy to reach >=750, got ${highProj.projectedOverall}`);
+
+  // Gap-proportional study plan gives more minutes to lagging listening axis than grammar at target
+  const gapState = blankEltisCoachState("2026-12-07");
+  gapState.baseline.targetScore = 720;
+  gapState.baseline.skills.listening = 610;
+  gapState.baseline.skills.grammar = 730;
+  gapState.baseline.skills.reading = 720;
+  gapState.baseline.skills.inferential = 720;
+  gapState.baseline.skills.vocabulary = 720;
+  gapState.baseline.skills.literal = 720;
+  gapState.baseline.nextExamDate = "2026-12-15";
+  const plan = buildDailyStudyPlan(gapState, eltisCoachBank, 90, new Date("2026-12-07T12:00:00.000Z"));
+  const listeningBlock = plan.blocks.find((b) => b.id === "listening");
+  const grammarBlock = plan.blocks.find((b) => b.id === "grammar");
+  assert.ok(listeningBlock && grammarBlock);
+  assert.ok(listeningBlock.minutes > grammarBlock.minutes, `Expected listening (${listeningBlock.minutes}m) > grammar (${grammarBlock.minutes}m)`);
+  assert.match(plan.focusSummaryPt, /Reta final/);
+});
+
+test("Fase 3 integration: adaptive diagnostic, 85-verb bank, 60s remediation, real-effort streak, and ELTiS offline pack", () => {
+  // 1. Adaptive CAT diagnostic (16-18q, zero exam-pool leakage, covers 6 axes)
+  let diag = startEltisDiagnostic(eltisCoachBank);
+  const byId = new Map(eltisCoachBank.map((i) => [i.id, i]));
+  while (!diag.complete && diag.currentItemId) {
+    const item = byId.get(diag.currentItemId);
+    assert.ok(item);
+    assert.notEqual(item.pool, "exam", `Diagnostic leaked exam item ${item.id}`);
+    diag = answerEltisDiagnostic(diag, eltisCoachBank, item.id, item.answer);
+  }
+  assert.ok(diag.complete);
+  assert.ok(diag.answers.length >= 16 && diag.answers.length <= 18);
+  const calibrated = estimateEltisDiagnosticBaseline(diag, blankEltisCoachState().baseline);
+  assert.equal(calibrated.hasOfficialReport, false);
+  assert.ok(calibrated.overall >= 650 && calibrated.overall <= 800);
+
+  // 2. Expanded 85-verb bank & merge
+  assert.ok(eltisVerbBank.length >= 80, `Expected >=80 verbs, got ${eltisVerbBank.length}`);
+  assert.ok(eltisVerbCards.length >= 240);
+  const r1 = blankVerbReview();
+  r1.items["be:past"] = { attempts: 1, independentSuccesses: 1, stage: 1, dueAt: 1000, lastAttemptAt: 500, lastCorrect: true, lastAssisted: false };
+  const r2 = blankVerbReview();
+  r2.items["go:past"] = { attempts: 2, independentSuccesses: 1, stage: 1, dueAt: 2000, lastAttemptAt: 900, lastCorrect: true, lastAssisted: false };
+  const mergedVerb = mergeVerbReviews(r1, r2);
+  assert.ok(mergedVerb.items["be:past"] && mergedVerb.items["go:past"]);
+
+  // 3. 60s remediation cards
+  const grammarItem = eltisCoachBank.find((i) => i.part === "grammar");
+  assert.ok(grammarItem);
+  const card = getRemediationCardForItem(grammarItem);
+  assert.ok(card.ruleSummaryPt.length > 20 && Boolean(card.conversationTip));
+
+  // 4. Real-effort streak & passive check-in removed from sparky-app.tsx
+  const rewardRes = recordEltisMilestone(emptyRewardState(), "drill-block", new Date("2026-12-07T15:00:00Z"));
+  assert.equal(rewardRes.streakAdvanced, true);
+  assert.equal(rewardRes.state.streakCount, 1);
+  assert.equal(rewardRes.earned, 15);
+  const sparkyAppSrc = readFileSync(join(process.cwd(), "src", "components", "sparky-app.tsx"), "utf8");
+  assert.doesNotMatch(sparkyAppSrc, /action:\s*["']check-in["']/);
+
+  // 5. ELTiS offline pack (30+ Reading/Grammar/Vocab items, 0 exam-pool)
+  const offline = createEltisOfflinePack();
+  assert.ok(offline.items.length >= 30);
+  assert.ok(offline.strategies.length >= 4);
+  for (const item of offline.items) {
+    assert.notEqual(item.pool, "exam");
   }
 });

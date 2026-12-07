@@ -1,13 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, Bot, Check, Clock3, MessageCircle, Sparkles, Target } from "lucide-react";
-import { t, supportT, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
+import { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Bot, Check, ClipboardCheck, Clock3, Compass, Headphones, MessageCircle, Play, Sparkles, Target } from "lucide-react";
+import { t, supportT, targetText, getSupportLocale, localizeAttribute } from "@/lib/interface-language";
 import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import { MascotFigure } from "@/components/mascot-studio";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
-import { ELTIS_AXIS_META, type ProjectedEltisProfile } from "@/lib/eltis-coach-state";
-import type { EltisCoachState } from "@/lib/eltis-coach-types";
+import { ELTIS_AXIS_META, levelForScore, type ProjectedEltisProfile } from "@/lib/eltis-coach-state";
+import { eltisCoachBank } from "@/lib/eltis-coach-bank";
+import {
+  answerEltisDiagnostic,
+  ELTIS_DIAGNOSTIC_MAX_ITEMS,
+  estimateEltisDiagnosticBaseline,
+  startEltisDiagnostic,
+  type EltisDiagnosticState,
+} from "@/lib/adaptive-cat";
+import { playEltisStimulus, type EltisAudioController, type EltisAudioStatus } from "@/lib/eltis-coach-audio";
+import type { EltisCoachState, EltisOfficialBaseline } from "@/lib/eltis-coach-types";
 
 export function EltisOnboarding({
   userName,
@@ -15,6 +24,7 @@ export function EltisOnboarding({
   equipped,
   state,
   projected,
+  onUpdateBaseline,
   onFinish,
 }: {
   userName: string;
@@ -22,16 +32,25 @@ export function EltisOnboarding({
   equipped: PublicRewardState["equipped"];
   state: EltisCoachState;
   projected: ProjectedEltisProfile;
+  onUpdateBaseline?: (baseline: EltisOfficialBaseline) => void;
   onFinish: (action: "start-drill" | "dashboard", dailyGoal: number) => void;
 }) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [goal, setGoal] = useState<number>(state.dailyGoalQuestions || 15);
+  const [mode, setMode] = useState<"overview" | "report-form" | "diagnostic">("overview");
+  const [overallInput, setOverallInput] = useState<number>(state.baseline.overall);
+  const [diagState, setDiagState] = useState<EltisDiagnosticState | null>(null);
+  const [diagSelected, setDiagSelected] = useState("");
+  const [audioStatus, setAudioStatus] = useState<EltisAudioStatus>("idle");
+  const audioCtrl = useRef<EltisAudioController | null>(null);
   const persona = getProfessorPersona(mascot);
 
   const top1 = projected.priorityAxes[0];
   const top2 = projected.priorityAxes[1];
+  const targetLevel = state.baseline.targetLevel;
+  const targetScore = state.baseline.targetScore;
   const baselinePos = Math.max(8, Math.min(92, Math.round(((projected.projectedOverall - 500) / 300) * 100)));
-  const level5Pos = Math.round(((704 - 500) / 300) * 100);
+  const targetPos = Math.round(((targetScore - 500) / 300) * 100);
 
   return (
     <section className="eltis-onboarding" aria-labelledby="eltis-onboard-title">
@@ -60,13 +79,15 @@ export function EltisOnboarding({
 
         {step === 1 && (
           <div className="eltis-onboard-body">
-            <p className="eyebrow">{t("SEU PLANO PARA O NÍVEL 5")}</p>
+            <p className="eyebrow">{t(`SEU PLANO PARA O NÍVEL ${targetLevel}`)}</p>
             <h1 id="eltis-onboard-title">
-              {t("Oi,")} {userName}! {t("Seu caminho ao Nível 5")}
+              {t("Oi,")} {userName}! {t(`Seu caminho ao Nível ${targetLevel}`)}
             </h1>
             <p lang={getSupportLocale()} className="eltis-onboard-lead">
               {supportT(
-                "Você já manda bem em detalhes diretos (679). Destravando os 2 focos abaixo, sua nota cruza os 704 pontos.",
+                state.baseline.hasOfficialReport
+                  ? `Com base no seu boletim (${projected.projectedOverall}), destravando os 2 focos abaixo sua nota avança rumo aos ${targetScore} pontos.`
+                  : `Vamos construir sua base e destravar os 2 focos prioritários abaixo para alcançar os ${targetScore} pontos (Nível ${targetLevel}).`,
               )}
             </p>
 
@@ -76,12 +97,12 @@ export function EltisOnboarding({
                   {t("Hoje:")} <strong>{projected.projectedOverall} (Nível {projected.projectedLevel})</strong>
                 </span>
                 <span>
-                  {t("Meta Nível 5:")} <strong>704–800</strong>
+                  {t(`Meta Nível ${targetLevel}:`)} <strong>{targetScore}–800</strong>
                 </span>
               </div>
               <div className="eltis-scale-track">
                 <div className="eltis-scale-fill" style={{ width: `${baselinePos}%` }} />
-                <span className="eltis-scale-marker is-l5" style={{ left: `${level5Pos}%` }} />
+                <span className="eltis-scale-marker is-l5" style={{ left: `${targetPos}%` }} />
               </div>
               <div className="eltis-onboard-focus-row">
                 <article className="eltis-onboard-focus-chip">
@@ -89,7 +110,7 @@ export function EltisOnboarding({
                   <div>
                     <span>{t("Foco principal")}</span>
                     <strong>
-                      {t(ELTIS_AXIS_META[top1].shortPt)} ({projected.axes[top1].projected} → 704+)
+                      {t(ELTIS_AXIS_META[top1].shortPt)} ({projected.axes[top1].projected} → {targetScore}+)
                     </strong>
                   </div>
                 </article>
@@ -98,12 +119,165 @@ export function EltisOnboarding({
                   <div>
                     <span>{t("Segundo foco")}</span>
                     <strong>
-                      {t(ELTIS_AXIS_META[top2].shortPt)} ({projected.axes[top2].projected} → 704+)
+                      {t(ELTIS_AXIS_META[top2].shortPt)} ({projected.axes[top2].projected} → {targetScore}+)
                     </strong>
                   </div>
                 </article>
               </div>
             </div>
+
+            {onUpdateBaseline && mode === "overview" && (
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "12px" }}>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setMode("report-form")}
+                >
+                  <ClipboardCheck size={16} aria-hidden="true" />
+                  {t("Já tenho boletim oficial ELTiS")}
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => {
+                    audioCtrl.current?.stop();
+                    setDiagState(startEltisDiagnostic(eltisCoachBank));
+                    setDiagSelected("");
+                    setMode("diagnostic");
+                  }}
+                >
+                  <Compass size={16} aria-hidden="true" />
+                  {t("Fazer diagnóstico rápido (~12 min)")}
+                </button>
+              </div>
+            )}
+
+            {onUpdateBaseline && mode === "report-form" && (
+              <div className="eltis-card" style={{ marginTop: "12px" }}>
+                <label className="eltis-field-label" htmlFor="onboard-overall-score">
+                  {t("Nota geral do seu boletim oficial (500–800)")}
+                </label>
+                <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", marginTop: "8px" }}>
+                  <input
+                    id="onboard-overall-score"
+                    type="number"
+                    min={500}
+                    max={800}
+                    value={overallInput}
+                    onChange={(e) => setOverallInput(Number(e.target.value) || 500)}
+                  />
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => {
+                      const clamped = Math.max(500, Math.min(800, Math.round(overallInput)));
+                      onUpdateBaseline({
+                        ...state.baseline,
+                        hasOfficialReport: true,
+                        overall: clamped,
+                        skills: {
+                          listening: clamped,
+                          reading: clamped,
+                          vocabulary: clamped,
+                          grammar: clamped,
+                          literal: clamped,
+                          inferential: clamped,
+                        },
+                      });
+                      setMode("overview");
+                    }}
+                  >
+                    {t("Salvar boletim")} (Nível {levelForScore(Math.max(500, Math.min(800, Math.round(overallInput))))})
+                  </button>
+                  <button type="button" className="text-button" onClick={() => setMode("overview")}>
+                    {t("Cancelar")}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {onUpdateBaseline && mode === "diagnostic" && diagState && (() => {
+              const diagItem = diagState.currentItemId
+                ? eltisCoachBank.find((i) => i.id === diagState.currentItemId)
+                : undefined;
+              if (!diagItem) return null;
+              return (
+                <div className="eltis-card" style={{ marginTop: "12px", display: "grid", gap: "10px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <strong>
+                      {t("Diagnóstico Adaptativo")} · {diagState.answers.length + 1}/{ELTIS_DIAGNOSTIC_MAX_ITEMS}
+                    </strong>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        audioCtrl.current?.stop();
+                        setMode("overview");
+                      }}
+                    >
+                      {t("Voltar")}
+                    </button>
+                  </div>
+                  {diagItem.section === "Listening" && diagItem.audioId && (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={audioStatus === "playing"}
+                      onClick={() => {
+                        audioCtrl.current?.stop();
+                        audioCtrl.current = playEltisStimulus(diagItem, {
+                          mascot,
+                          onStatus: setAudioStatus,
+                        });
+                      }}
+                    >
+                      <Headphones size={16} aria-hidden="true" />
+                      <Play size={14} aria-hidden="true" />
+                      {audioStatus === "playing" ? t("Tocando áudio…") : t("Ouvir áudio")}
+                    </button>
+                  )}
+                  {diagItem.passage && (
+                    <p className="eltis-passage-text" lang="en" style={{ maxHeight: "140px", overflowY: "auto" }}>
+                      {targetText(diagItem.passage)}
+                    </p>
+                  )}
+                  <p lang="en"><strong>{targetText(diagItem.prompt)}</strong></p>
+                  <div className="eltis-options-list">
+                    {diagItem.options.map((opt) => (
+                      <label key={opt} className={`eltis-option-row ${diagSelected === opt ? "is-selected" : ""}`}>
+                        <input
+                          type="radio"
+                          name="eltis-diag-opt"
+                          checked={diagSelected === opt}
+                          onChange={() => setDiagSelected(opt)}
+                        />
+                        <span className="eltis-option-text" lang="en">{targetText(opt)}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    disabled={!diagSelected}
+                    onClick={() => {
+                      audioCtrl.current?.stop();
+                      const next = answerEltisDiagnostic(diagState, eltisCoachBank, diagItem.id, diagSelected);
+                      setDiagSelected("");
+                      if (next.complete) {
+                        const calibrated = estimateEltisDiagnosticBaseline(next, state.baseline);
+                        onUpdateBaseline(calibrated);
+                        setMode("overview");
+                        setStep(2);
+                      } else {
+                        setDiagState(next);
+                      }
+                    }}
+                  >
+                    {t("Confirmar resposta")} <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -129,7 +303,7 @@ export function EltisOnboarding({
                   q: 15,
                   title: "Recomendado · 15 questões/dia",
                   time: "~15 min",
-                  desc: "Equilíbrio ideal para chegar rápido ao Nível 5.",
+                  desc: `Equilíbrio ideal para chegar rápido ao Nível ${targetLevel}.`,
                 },
                 {
                   q: 25,

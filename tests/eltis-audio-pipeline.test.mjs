@@ -1,7 +1,7 @@
 import test from "node:test";
-import { hasCleanAudioReport } from "../scripts/eltis-audio-qa.mjs";
+import { getAudioReportIssues } from "../scripts/eltis-audio-qa.mjs";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -9,11 +9,16 @@ import { eltisCoachBank } from "../src/lib/eltis-coach-bank.ts";
 import { ELTIS_LISTENING_SCRIPTS } from "../src/lib/eltis-listening-scripts.ts";
 import { ELTIS_STUDY_TOPICS } from "../src/lib/eltis-study-topics.ts";
 import { splitTextForTts } from "../src/lib/eltis-gemini-shared.ts";
-import { checkEltisRateLimit, resetEltisRateLimitsForTests } from "../src/lib/eltis-rate-limit.ts";
+import {
+  checkDistributedEltisRateLimit,
+  checkEltisRateLimit,
+  resetEltisRateLimitsForTests,
+} from "../src/lib/eltis-rate-limit.ts";
 import {
   ELTIS_TTS_CHAT_MODEL,
   ELTIS_TTS_STUDIO_MODEL,
   getChatTtsModels,
+  getEltisStimulusRate,
 } from "../src/lib/eltis-voice-policy.ts";
 
 const ROOT = process.cwd();
@@ -25,21 +30,46 @@ test("ELTiS voice policy enforces Gemini 3.8 Flash TTS for studio and Flash-Lite
   assert.equal(getChatTtsModels("expressive")[0], "gemini-3.8-flash-tts");
 });
 
-test("eltis-coach-audio and eltis-lessons never use browser SpeechSynthesisUtterance fallback", () => {
-  for (const rel of [
-    "src/lib/eltis-coach-audio.ts",
-    "src/components/eltis-mode/eltis-lessons.tsx",
-  ]) {
-    const src = readFileSync(join(ROOT, rel), "utf8");
-    assert.doesNotMatch(src, /new\s+SpeechSynthesisUtterance|window\.speechSynthesis/i, `${rel} must not use browser speechSynthesis`);
+function collectFiles(dir, matcher) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectFiles(full, matcher));
+    } else if (matcher(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+test("ALL src/components/eltis-mode/ and src/lib/eltis-*.ts files never use browser SpeechSynthesisUtterance fallback", () => {
+  const eltisComponentFiles = collectFiles(
+    join(ROOT, "src", "components", "eltis-mode"),
+    (name) => name.endsWith(".ts") || name.endsWith(".tsx"),
+  );
+  const eltisLibFiles = collectFiles(
+    join(ROOT, "src", "lib"),
+    (name) => name.startsWith("eltis-") && name.endsWith(".ts"),
+  );
+  const targets = [...eltisComponentFiles, ...eltisLibFiles];
+  assert.ok(targets.length >= 20);
+  for (const fullPath of targets) {
+    const src = readFileSync(fullPath, "utf8");
+    assert.doesNotMatch(
+      src,
+      /new\s+SpeechSynthesisUtterance|window\.speechSynthesis/i,
+      `${fullPath} must not use browser speechSynthesis`,
+    );
   }
 });
 
-test("ELTiS API routes never accept client-supplied API keys and enforce rate limiting", () => {
+test("ELTiS API routes never accept client-supplied API keys, enforce eligibility and distributed rate limiting", () => {
   for (const rel of ["src/app/api/eltis-tts/route.ts", "src/app/api/eltis-tutor/route.ts"]) {
     const src = readFileSync(join(ROOT, rel), "utf8");
     assert.doesNotMatch(src, /customApiKey|customGeminiKey/);
-    assert.match(src, /checkEltisRateLimit/);
+    assert.match(src, /checkDistributedEltisRateLimit/);
+    assert.match(src, /isEltisFocusEligible/);
   }
 });
 
@@ -73,6 +103,72 @@ test("checkEltisRateLimit enforces per-user rate and concurrency caps cleanly", 
   // 3rd request within window hits rate limit
   const r4 = checkEltisRateLimit("u1", "tts", { maxRequests: 2, windowMs: 60_000, maxConcurrent: 1 }, 1003);
   assert.equal(r4.ok, false);
+  resetEltisRateLimitsForTests();
+});
+
+test("checkDistributedEltisRateLimit uses sparky_rate_windows CAS updates when DB client is available", async () => {
+  resetEltisRateLimitsForTests();
+  const rows = new Map();
+  const mockDb = {
+    from() {
+      const filters = {};
+      const chain = {
+        select() {
+          return chain;
+        },
+        eq(col, val) {
+          filters[col] = val;
+          return chain;
+        },
+        async maybeSingle() {
+          const key = `${filters.account_key}:${filters.action}:${filters.window_start}`;
+          const used = rows.get(key);
+          if (used === undefined) return { data: null, error: null };
+          if (filters.used !== undefined && filters.used !== used) return { data: null, error: null };
+          return { data: { used }, error: null };
+        },
+        async insert(row) {
+          const key = `${row.account_key}:${row.action}:${row.window_start}`;
+          if (rows.has(key)) return { error: { code: "23505" } };
+          rows.set(key, row.used);
+          return { error: null };
+        },
+        update(patch) {
+          return {
+            eq(col, val) {
+              filters[col] = val;
+              return this;
+            },
+            select() {
+              return {
+                async maybeSingle() {
+                  const key = `${filters.account_key}:${filters.action}:${filters.window_start}`;
+                  const cur = rows.get(key);
+                  if (cur !== filters.used) return { data: null, error: null };
+                  rows.set(key, patch.used);
+                  return { data: { used: patch.used }, error: null };
+                },
+              };
+            },
+          };
+        },
+      };
+      return chain;
+    },
+  };
+
+  const cfg = { maxRequests: 2, windowMs: 60_000, maxConcurrent: 1 };
+  const a1 = await checkDistributedEltisRateLimit("u-dist", "eltis-tutor", cfg, { now: 60_000, db: mockDb });
+  assert.equal(a1.ok, true);
+  if (a1.ok) a1.release();
+
+  const a2 = await checkDistributedEltisRateLimit("u-dist", "eltis-tutor", cfg, { now: 60_100, db: mockDb });
+  assert.equal(a2.ok, true);
+  if (a2.ok) a2.release();
+
+  const a3 = await checkDistributedEltisRateLimit("u-dist", "eltis-tutor", cfg, { now: 60_200, db: mockDb });
+  assert.equal(a3.ok, false);
+  if (!a3.ok) assert.equal(a3.reason, "rate_limit");
   resetEltisRateLimitsForTests();
 });
 
@@ -117,7 +213,7 @@ test("Pedagogy UX, Pinky live-context awareness, anti-spoiler guard, and 2h30 pl
     "src/components/lesson-player.tsx",
   ]) {
     const src = readFileSync(join(ROOT, rel), "utf8");
-    assert.match(src, /Mais informações/, `${rel} must render 'Mais informações' disclosure`);
+    assert.match(src, /Mais informações|Entender melhor/, `${rel} must render 'Mais informações' or 'Entender melhor' disclosure`);
     assert.match(src, /Perguntar à Pinky/, `${rel} must include 'Perguntar à Pinky' CTA`);
     assert.match(src, /eltis-pinky-cta/, `${rel} must style Pinky CTA with .eltis-pinky-cta`);
   }
@@ -141,7 +237,8 @@ test("Pedagogy UX, Pinky live-context awareness, anti-spoiler guard, and 2h30 pl
     join(ROOT, "src/components/eltis-mode/eltis-dashboard.tsx"),
     "utf8",
   );
-  assert.match(dashSrc, /useState<StudyPlanDuration>\(150\)/);
+  assert.match(dashSrc, /state\.planDuration \?\? 150/);
+  assert.match(dashSrc, /StudyPlanDuration/);
   assert.match(dashSrc, /eltis-plan-donut/);
 
   const strategySrc = readFileSync(
@@ -152,18 +249,36 @@ test("Pedagogy UX, Pinky live-context awareness, anti-spoiler guard, and 2h30 pl
   assert.match(strategySrc, /grammar-core/);
 });
 
-test("audio QA rejects omissions, abrupt endings, and missing verification evidence", () => {
-  assert.equal(hasCleanAudioReport({ omissionsOrArtifacts: " None " }), true);
-  for (const report of [
-    { ok: true, wordOverlap: 1, omissionsOrArtifacts: "Audio ends abruptly mid-sentence" },
-    { ok: true, wordOverlap: 0.987, omissionsOrArtifacts: "audio cuts off abruptly at the end" },
-    { ok: true, wordOverlap: 0.93, omissionsOrArtifacts: "omits not before the final instruction" },
-    { ok: true, omissionsOrArtifacts: "" },
-    { ok: true },
-    null,
+test("getEltisStimulusRate slows down overly fast studio audios while keeping normal ones at 1x", () => {
+  assert.equal(getEltisStimulusRate("bell-work"), 1);
+  assert.equal(getEltisStimulusRate("math-ratio"), 1);
+  assert.equal(getEltisStimulusRate(undefined), 1);
+
+  for (const fastId of [
+    "ec-l17-debate-schedule",
+    "ec-l05-sub-english",
+    "ec-x-deadline-ext",
+    "lab-safety",
+    "ec-x-science-slides",
+    "ec-l03-bio-report",
   ]) {
-    assert.equal(hasCleanAudioReport(report), false);
+    const rate = getEltisStimulusRate(fastId);
+    assert.ok(rate >= 0.72 && rate < 1, `${fastId} should be normalized within [0.72, 1), got ${rate}`);
   }
+});
+
+test("audio QA rejects incomplete or failed reports, cutoffs, and incorrect speaker counts", () => {
+  const clean = { ok: true, speakerCount: 2, omissionsOrArtifacts: " None " };
+  const check = (report) => getAudioReportIssues(report, 2, { requirePassed: true });
+  assert.deepEqual(check(clean), []);
+  assert.match(check(null).join(), /missing transcript verification/);
+  assert.match(check({ ...clean, ok: false }).join(), /did not pass/);
+  assert.match(check({ ...clean, ok: undefined }).join(), /did not pass/);
+  assert.match(check({ ...clean, wordOverlap: 1, omissionsOrArtifacts: "Audio ends abruptly mid-sentence" }).join(), /abruptly/);
+  assert.match(check({ ...clean, omissionsOrArtifacts: "" }).join(), /missing omissions/);
+  assert.match(check({ ...clean, omissionsOrArtifacts: undefined }).join(), /missing omissions/);
+  assert.match(check({ ...clean, speakerCount: 3 }).join(), /speaker count 3\/2/);
+  assert.match(check({ ...clean, speakerCount: "2" }).join(), /speaker count missing or invalid/);
 });
 
 test("rejected CLI synthesis preserves published audio; accepted synthesis gets a new URL", (t) => {
@@ -211,19 +326,19 @@ test("rejected CLI synthesis preserves published audio; accepted synthesis gets 
       if (!String(url).includes("flash:generateContent")) throw new Error("Unexpected request");
       return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
         transcript: ${JSON.stringify(ELTIS_LISTENING_SCRIPTS[id].transcript)},
-        speakerCount: 1, voiceNaturalness: "natural", voicesEqualQuality: true,
+        speakerCount: Number(process.env.TEST_ELTIS_SPEAKERS), voiceNaturalness: "natural", voicesEqualQuality: true,
         spokenLabelsOrInstructions: false,
         omissionsOrArtifacts: process.env.TEST_ELTIS_QA_REPORT,
       }) }] } }] });
     };
   `);
 
-  const run = (report, options = []) => spawnSync(process.execPath, [
+  const run = (report, options = [], speakers = 1) => spawnSync(process.execPath, [
     "--import", mockPath, join(ROOT, "scripts/generate-eltis-listening-audio.mjs"), `--only=${id}`, ...options,
   ], {
     cwd: tmp,
     encoding: "utf8",
-    env: { ...process.env, GEMINI_API_KEY: "fixture-not-a-key", TEST_ELTIS_QA_REPORT: report },
+    env: { ...process.env, GEMINI_API_KEY: "fixture-not-a-key", TEST_ELTIS_QA_REPORT: report, TEST_ELTIS_SPEAKERS: String(speakers) },
     timeout: 30_000,
   });
 
@@ -235,6 +350,12 @@ test("rejected CLI synthesis preserves published audio; accepted synthesis gets 
   assert.deepEqual(readFileSync(join(tmp, originalEntry.file)), originalBytes);
   assert.equal(readdirSync(audioDir).length, 1);
 
+  const wrongSpeakers = run("None", [], 2);
+  assert.equal(wrongSpeakers.status, 1, wrongSpeakers.stderr);
+  assert.match(wrongSpeakers.stderr, /speaker count 2\/1/);
+  assert.equal(readFileSync(manifestPath, "utf8"), originalManifest);
+  assert.deepEqual(readFileSync(join(tmp, originalEntry.file)), originalBytes);
+
   const passed = run("None", ["--force"]);
   assert.equal(passed.status, 0, passed.stderr);
   const revised = JSON.parse(readFileSync(manifestPath, "utf8")).assets[id];
@@ -245,4 +366,33 @@ test("rejected CLI synthesis preserves published audio; accepted synthesis gets 
   const skipped = run("None");
   assert.equal(skipped.status, 0, skipped.stderr);
   assert.match(skipped.stdout, /\[skip\]/);
+});
+
+test("audit --strict-qa reads transcriptVerification rather than a stale qa field", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "eltis-audit-test-"));
+  t.after(() => rmSync(tmp, { force: true, recursive: true }));
+  mkdirSync(join(tmp, "src/lib"), { recursive: true });
+  copyFileSync(join(ROOT, "src/lib/eltis-bank.ts"), join(tmp, "src/lib/eltis-bank.ts"));
+  symlinkSync(join(ROOT, "public"), join(tmp, "public"), "junction");
+
+  const manifest = JSON.parse(readFileSync(join(ROOT, "src/lib/eltis-audio-manifest.json"), "utf8"));
+  const ids = ["bell-work", "lab-safety", "ec-l03-bio-report"];
+  const reports = ids.map((id) => manifest.assets[id].transcriptVerification);
+  for (const [index, id] of ids.entries()) manifest.assets[id].qa = reports[index];
+  delete manifest.assets[ids[0]].transcriptVerification;
+  manifest.assets[ids[1]].transcriptVerification = { ...reports[1], ok: false };
+  manifest.assets[ids[2]].transcriptVerification = { ...reports[2], speakerCount: 99 };
+  writeFileSync(join(tmp, "src/lib/eltis-audio-manifest.json"), JSON.stringify(manifest));
+
+  const args = [join(ROOT, "scripts/audit-eltis-audio.mjs")];
+  const options = { cwd: tmp, encoding: "utf8", timeout: 30_000 };
+  const standard = spawnSync(process.execPath, args, options);
+  const strict = spawnSync(process.execPath, [...args, "--strict-qa"], options);
+  assert.equal(standard.status, 0, standard.stderr);
+  assert.equal(strict.status, 1, strict.stderr);
+  const summary = JSON.parse(strict.stdout);
+  assert.equal(summary.errorCount, summary.qaPendingRegenCount);
+  for (const [index, issue] of ["missing transcript verification report", "verification did not pass", "speaker count 99/"].entries()) {
+    assert.ok(summary.qaPendingRegen.some((warning) => warning.includes(ids[index]) && warning.includes(issue)));
+  }
 });

@@ -4,6 +4,7 @@ import type {
   EltisCoachItem,
   EltisCoachPart,
   EltisCoachState,
+  EltisDataTable,
   EltisDiagnosticAxis,
   EltisDifficulty,
   EltisDrillLevelMode,
@@ -14,6 +15,7 @@ import type {
   EltisProfessorPrefs,
   EltisStartupPref,
 } from "./eltis-coach-types.ts";
+import { getCanonicalMicroSkillMeta } from "./eltis-taxonomy.ts";
 
 export const ELTIS_AXES: EltisDiagnosticAxis[] = [
   "grammar",
@@ -84,27 +86,6 @@ export const DEFAULT_ELTIS_BASELINE: EltisOfficialBaseline = {
     grammar: 606,
     literal: 606,
     inferential: 606,
-  },
-};
-
-/**
- * Optional reference preset (never used as global default for new accounts).
- */
-export const ANA_OFFICIAL_BASELINE: EltisOfficialBaseline = {
-  studentName: "Ana Beatriz",
-  organization: "AFS Intercultura Brasil",
-  testDate: "2026-11-27",
-  hasOfficialReport: true,
-  targetLevel: 5,
-  targetScore: 704,
-  overall: 652,
-  skills: {
-    listening: 663,
-    reading: 642,
-    vocabulary: 648,
-    grammar: 621,
-    literal: 679,
-    inferential: 626,
   },
 };
 
@@ -207,6 +188,9 @@ export function blankEltisCoachState(today = localStudyDay()): EltisCoachState {
     dailyGoalQuestions: 15,
     dailyDay: today,
     dailyAnswered: 0,
+    planDuration: 150,
+    completedPlanBlocksDay: today,
+    completedPlanBlocks: [],
     drillMastery: {},
     mistakeQueue: [],
     examHistory: [],
@@ -270,6 +254,7 @@ export function normalizeEltisCoachState(raw: unknown, today = localStudyDay()):
           streak: Math.max(0, Math.min(100, Math.round(m.streak))),
           lastAnswer: m.lastAnswer.slice(0, 300),
           lastCorrect: m.lastCorrect,
+          ...(typeof m.firstAttemptCorrect === "boolean" ? { firstAttemptCorrect: m.firstAttemptCorrect } : {}),
           updatedAt,
           intervalHours: typeof m.intervalHours === "number" && Number.isFinite(m.intervalHours) ? Math.max(0, Math.min(720, m.intervalHours)) : m.lastCorrect ? 24 : 0,
           nextReviewAt: typeof m.nextReviewAt === "string" && Number.isFinite(Date.parse(m.nextReviewAt)) ? m.nextReviewAt : updatedAt,
@@ -320,6 +305,14 @@ export function normalizeEltisCoachState(raw: unknown, today = localStudyDay()):
       answers: input.activeExam.answers && typeof input.activeExam.answers === "object" ? input.activeExam.answers : {},
       eliminated: input.activeExam.eliminated && typeof input.activeExam.eliminated === "object" ? input.activeExam.eliminated : {},
       playCounts: input.activeExam.playCounts && typeof input.activeExam.playCounts === "object" ? input.activeExam.playCounts : {},
+      itemTimings:
+        input.activeExam.itemTimings && typeof input.activeExam.itemTimings === "object"
+          ? Object.fromEntries(
+              Object.entries(input.activeExam.itemTimings)
+                .filter(([id, sec]) => typeof id === "string" && typeof sec === "number" && Number.isFinite(sec) && sec >= 0)
+                .map(([id, sec]) => [id, Math.min(3600, Math.round(sec))]),
+            )
+          : undefined,
       technicalFailures: Array.isArray(input.activeExam.technicalFailures)
         ? Array.from(new Set(input.activeExam.technicalFailures.filter((id): id is string => typeof id === "string")))
         : [],
@@ -359,6 +352,19 @@ export function normalizeEltisCoachState(raw: unknown, today = localStudyDay()):
         ),
       ).slice(0, 40)
     : [];
+  const VALID_PLAN_DURATIONS = new Set([15, 30, 45, 60, 90, 120, 150]);
+  const planDuration = VALID_PLAN_DURATIONS.has(Number(input.planDuration))
+    ? (Number(input.planDuration) as NonNullable<EltisCoachState["planDuration"]>)
+    : 150;
+  const samePlanDay = input.completedPlanBlocksDay === today;
+  const completedPlanBlocks =
+    samePlanDay && Array.isArray(input.completedPlanBlocks)
+      ? Array.from(
+          new Set(
+            input.completedPlanBlocks.filter((id): id is string => typeof id === "string" && id.trim().length > 0),
+          ),
+        ).slice(0, 12)
+      : [];
   return {
     version: 1,
     onboardingCompleted:
@@ -367,6 +373,9 @@ export function normalizeEltisCoachState(raw: unknown, today = localStudyDay()):
     dailyGoalQuestions: [10, 15, 25].includes(Number(input.dailyGoalQuestions)) ? Number(input.dailyGoalQuestions) : 15,
     dailyDay: today,
     dailyAnswered,
+    planDuration,
+    completedPlanBlocksDay: today,
+    completedPlanBlocks,
     drillMastery,
     mistakeQueue,
     examHistory,
@@ -470,6 +479,10 @@ export function recordDrillAnswer(
     streak: nextStreak,
     lastAnswer: selectedAnswer,
     lastCorrect: isCorrect,
+    firstAttemptCorrect:
+      existing && typeof existing.firstAttemptCorrect === "boolean"
+        ? existing.firstAttemptCorrect
+        : isCorrect,
     updatedAt: now.toISOString(),
     intervalHours,
     nextReviewAt,
@@ -544,7 +557,10 @@ export function computeProjectedProfile(
       if (!VALID_AXES.has(axis)) continue;
       const weight = Math.min(2, mastery.attempts);
       const rawRate = Math.max(0, Math.min(1, mastery.correct / mastery.attempts));
-      const rate = mastery.lastCorrect ? Math.max(rawRate, 0.75) : rawRate;
+      const rate =
+        mastery.attempts > 1 && typeof mastery.firstAttemptCorrect === "boolean"
+          ? 0.65 * (mastery.firstAttemptCorrect ? 1 : 0) + 0.35 * rawRate
+          : rawRate;
       stats[axis].total += weight;
       stats[axis].correct += weight * rate;
       stats[axis].diffSum += weight * item.difficulty;
@@ -587,7 +603,7 @@ export function computeProjectedProfile(
     const accuracy = Math.round((s.correct / s.total) * 100);
     const avgDiff = s.diffSum / s.total;
     const practiceScore = estimateScaledScore(s.correct, s.total, avgDiff);
-    const evidenceWeight = Math.min(0.75, s.total / 18);
+    const evidenceWeight = Math.min(1, s.total / 30);
     const projected = Math.max(
       500,
       Math.min(800, Math.round(baseline * (1 - evidenceWeight) + practiceScore * evidenceWeight)),
@@ -610,17 +626,16 @@ export function computeProjectedProfile(
     axes.inferential.projected * 0.14 +
     axes.literal.projected * 0.1;
 
-  const baselineWeighted =
-    state.baseline.skills.listening * 0.24 +
-    state.baseline.skills.reading * 0.2 +
-    state.baseline.skills.grammar * 0.18 +
-    state.baseline.skills.vocabulary * 0.14 +
-    state.baseline.skills.inferential * 0.14 +
-    state.baseline.skills.literal * 0.1;
-
+  const overallEvidenceWeight = Math.min(1, totalObservations / 36);
   const projectedOverall = Math.max(
     500,
-    Math.min(800, Math.round(state.baseline.overall + (weighted - baselineWeighted))),
+    Math.min(
+      800,
+      Math.round(
+        state.baseline.overall * (1 - overallEvidenceWeight) +
+          weighted * overallEvidenceWeight,
+      ),
+    ),
   );
   const priorityAxes = [...ELTIS_AXES].sort((a, b) => axes[a].projected - axes[b].projected);
 
@@ -722,8 +737,10 @@ export function buildOptimalSession(
     if (item.axes.includes(topWeak1)) roi += 50;
     else if (item.axes.includes(topWeak2)) roi += 35;
 
-    if (item.difficulty === 5) roi += 12;
-    else if (item.difficulty === 4) roi += 6;
+    const axisScore = projected.axes[item.axes[0]]?.projected ?? projected.projectedOverall;
+    const zpdTarget =
+      axisScore < 600 ? 2.5 : axisScore < 670 ? 3.5 : axisScore < 704 ? 4.0 : 4.5;
+    roi += Math.max(0, 14 - Math.round(Math.abs(item.difficulty - zpdTarget) * 6));
 
     return { item, roi };
   });
@@ -912,6 +929,7 @@ export function selectDrillQueueByLevelMode(
 
 export type MicroSkillStat = {
   microSkill: string;
+  labelPt?: string;
   primaryAxis: EltisDiagnosticAxis;
   totalItems: number;
   attempted: number;
@@ -974,6 +992,7 @@ export function computeMicroSkillHeatmap(
 
     stats.push({
       microSkill,
+      labelPt: getCanonicalMicroSkillMeta(microSkill)?.labelPt,
       primaryAxis,
       totalItems: group.length,
       attempted: attemptedItems,
@@ -1171,6 +1190,64 @@ export function extractEvidenceHighlight(
   return null;
 }
 
+/**
+ * Matches fragments of `evidenceCue` against `dataTable` cells and row headers
+ * so tabular evidence is highlighted cleanly when the cue references table values.
+ */
+export function extractTableEvidenceMatches(
+  table: EltisDataTable,
+  evidenceCue: string,
+): { rows: Set<number>; cells: Set<string> } {
+  const rows = new Set<number>();
+  const cells = new Set<string>();
+  if (!table || !Array.isArray(table.rows) || !evidenceCue) {
+    return { rows, cells };
+  }
+
+  const cleaned = evidenceCue
+    .trim()
+    .replace(/^[“”"'‘’]+|[“”"'‘’]+$/g, "")
+    .trim();
+  if (!cleaned) return { rows, cells };
+
+  const fragments = cleaned
+    .split(/(?:\.{3}|…|->|→|[;|,])+/)
+    .map((frag) =>
+      normalizeForHighlightMatch(
+        frag.trim().replace(/^[“”"'‘’:\-–—]+|[“”"'‘’:\-–—.]+$/g, "").trim(),
+      ),
+    )
+    .filter((frag) => frag.length >= 2);
+
+  // Also include full normalized cue for direct single-cell phrases
+  const fullNorm = normalizeForHighlightMatch(cleaned);
+  const terms = Array.from(new Set([...fragments, fullNorm]));
+
+  table.rows.forEach((row, rIdx) => {
+    let rowMatched = false;
+    row.forEach((cell, cIdx) => {
+      const normCell = normalizeForHighlightMatch(String(cell));
+      if (!normCell) return;
+      const hit = terms.some(
+        (term) =>
+          term.length >= 2 &&
+          (normCell === term ||
+            (term.length >= 4 && normCell.includes(term)) ||
+            (normCell.length >= 4 && term.includes(normCell))),
+      );
+      if (hit) {
+        cells.add(`${rIdx}:${cIdx}`);
+        rowMatched = true;
+      }
+    });
+    if (rowMatched) {
+      rows.add(rIdx);
+    }
+  });
+
+  return { rows, cells };
+}
+
 export function orderEltisOptions(item: EltisCoachItem, position: number, sessionId: string): string[] {
   const safePos = Number.isFinite(position) ? Math.max(0, Math.floor(position)) : 0;
   const block = `${sessionId}:${Math.floor(safePos / 4)}`;
@@ -1234,9 +1311,13 @@ function pickStratifiedGroups(
 ): EltisCoachItem[] {
   if (targetCount <= 0 || pool.length === 0) return [];
 
+  // Prefer non-recent items first when enough exist so sequential full-50 exams have 0 overlap
+  const freshPool = pool.filter((i) => !recentSet.has(i.id));
+  const candidatePool = freshPool.length >= targetCount ? freshPool : pool;
+
   // Group items by shared stimulus so multi-question audio/passages stay together
   const groupMap = new Map<string, EltisCoachItem[]>();
-  for (const item of pool) {
+  for (const item of candidatePool) {
     const key = stimulusKeyFor(item);
     const list = groupMap.get(key) ?? [];
     list.push(item);
@@ -1298,8 +1379,9 @@ export function selectExamBlueprint(
   mode: EltisExamMode,
   options?: ExamBlueprintOptions,
 ): EltisCoachItem[] {
-  // Keep foundations and explicitly guided practice out of timed mock forms.
-  const examEligible = items.filter((item) => item.difficulty >= 3 && !item.practiceOnly);
+  // Timed official ELTiS simulations ONLY use exam-pool items (difficulty >= 3 and pool === "exam"),
+  // never leaking training, diagnostic, or transfer items into sealed exams.
+  const examEligible = items.filter((item) => item.difficulty >= 3 && item.pool === "exam" && !item.practiceOnly);
   const listening = examEligible.filter((item) => item.section === "Listening");
   const reading = examEligible.filter((item) => item.section === "Reading");
   const seed = options?.seed ?? `eltis-${mode}-default`;
@@ -1367,11 +1449,19 @@ export function buildExamReport(
   const selectedItems = active.itemIds.map((id) => itemById.get(id)).filter((item): item is EltisCoachItem => Boolean(item));
   const techFailureSet = new Set(active.technicalFailures ?? []);
 
-  const answers = selectedItems.map((item) => ({
-    itemId: item.id,
-    selected: techFailureSet.has(item.id) ? "" : active.answers[item.id] ?? "",
-    correct: !techFailureSet.has(item.id) && active.answers[item.id] === item.answer,
-  }));
+  const answers = selectedItems.map((item) => {
+    const rawSec = active.itemTimings?.[item.id];
+    const elapsedSec =
+      typeof rawSec === "number" && Number.isFinite(rawSec) && rawSec >= 0
+        ? Math.min(3600, Math.round(rawSec))
+        : undefined;
+    return {
+      itemId: item.id,
+      selected: techFailureSet.has(item.id) ? "" : active.answers[item.id] ?? "",
+      correct: !techFailureSet.has(item.id) && active.answers[item.id] === item.answer,
+      ...(elapsedSec !== undefined ? { elapsedSec } : {}),
+    };
+  });
 
   const evaluatedItems = selectedItems.filter((item) => !techFailureSet.has(item.id));
   const technicalFailures = selectedItems.filter((item) => techFailureSet.has(item.id)).map((item) => item.id);
@@ -1439,4 +1529,248 @@ export function buildExamReport(
     axisBreakdown,
     answers,
   };
+}
+
+/**
+ * Integrates a completed exam into `EltisCoachState`:
+ * - Clears `activeExam` and appends `record` to `examHistory` (max 20)
+ * - Updates `drillMastery` (preserving `firstAttemptCorrect` for unseen items)
+ * - Adds missed evaluated items to `mistakeQueue` and removes correctly answered ones
+ * - Increments `dailyAnswered` for today by the number of evaluated items
+ */
+export function applyCompletedExamToState(
+  state: EltisCoachState,
+  record: EltisExamRecord,
+  items: EltisCoachItem[],
+  now = new Date(),
+): EltisCoachState {
+  const today = localStudyDay(now);
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const techFailureSet = new Set(record.technicalFailures ?? []);
+
+  const nextMasteryMap = { ...state.drillMastery };
+  let nextQueue = [...state.mistakeQueue];
+  let evaluatedCount = 0;
+
+  for (const ans of record.answers) {
+    if (techFailureSet.has(ans.itemId)) continue;
+    evaluatedCount += 1;
+    const item = itemById.get(ans.itemId);
+    if (!item) continue;
+
+    const existing = nextMasteryMap[item.id];
+    const isCorrect = ans.correct;
+    const nextStreak = isCorrect ? (existing?.streak ?? 0) + 1 : 0;
+    const intervalHours = !isCorrect
+      ? 0
+      : nextStreak === 1
+        ? 24
+        : nextStreak === 2
+          ? 72
+          : nextStreak === 3
+            ? 168
+            : 336;
+    const nextReviewAt = new Date(now.getTime() + intervalHours * 3600000).toISOString();
+
+    const cleanElapsed =
+      typeof ans.elapsedSec === "number" && Number.isFinite(ans.elapsedSec) && ans.elapsedSec > 0
+        ? Math.max(1, Math.min(600, Math.round(ans.elapsedSec)))
+        : 0;
+    const avgTimeSec =
+      cleanElapsed <= 0
+        ? existing?.avgTimeSec ?? 0
+        : existing?.avgTimeSec
+          ? Math.round(existing.avgTimeSec * 0.6 + cleanElapsed * 0.4)
+          : cleanElapsed;
+
+    nextMasteryMap[item.id] = {
+      attempts: (existing?.attempts ?? 0) + 1,
+      correct: (existing?.correct ?? 0) + (isCorrect ? 1 : 0),
+      streak: nextStreak,
+      lastAnswer: ans.selected,
+      lastCorrect: isCorrect,
+      firstAttemptCorrect:
+        existing && typeof existing.firstAttemptCorrect === "boolean"
+          ? existing.firstAttemptCorrect
+          : isCorrect,
+      updatedAt: now.toISOString(),
+      intervalHours,
+      nextReviewAt,
+      avgTimeSec,
+    };
+
+    if (!isCorrect) {
+      if (!nextQueue.includes(item.id)) nextQueue.push(item.id);
+    } else {
+      nextQueue = nextQueue.filter((id) => id !== item.id);
+    }
+  }
+
+  if (nextQueue.length > 100) {
+    nextQueue = nextQueue.slice(-100);
+  }
+
+  const sameDay = state.dailyDay === today;
+  return {
+    ...state,
+    activeExam: null,
+    examHistory: [...state.examHistory, record].slice(-20),
+    dailyDay: today,
+    dailyAnswered: (sameDay ? state.dailyAnswered : 0) + evaluatedCount,
+    drillMastery: nextMasteryMap,
+    mistakeQueue: nextQueue,
+  };
+}
+
+export function updatePlanDuration(
+  state: EltisCoachState,
+  planDuration: NonNullable<EltisCoachState["planDuration"]>,
+): EltisCoachState {
+  return {
+    ...state,
+    planDuration,
+  };
+}
+
+export function markPlanBlockCompleted(
+  state: EltisCoachState,
+  blockId: string,
+  today = localStudyDay(),
+): EltisCoachState {
+  const cleanId = blockId.trim();
+  if (!cleanId) return state;
+  const currentBlocks = state.completedPlanBlocksDay === today ? state.completedPlanBlocks ?? [] : [];
+  if (currentBlocks.includes(cleanId)) {
+    return state.completedPlanBlocksDay === today
+      ? state
+      : { ...state, completedPlanBlocksDay: today, completedPlanBlocks: currentBlocks };
+  }
+  return {
+    ...state,
+    completedPlanBlocksDay: today,
+    completedPlanBlocks: [...currentBlocks, cleanId].slice(0, 12),
+  };
+}
+
+export function hasMeaningfulEltisProgress(state: EltisCoachState): boolean {
+  return Boolean(
+    state.onboardingCompleted ||
+      state.baseline.hasOfficialReport ||
+      state.baseline.studentName.trim() ||
+      state.baseline.nextExamDate?.trim() ||
+      state.dailyAnswered > 0 ||
+      Object.keys(state.drillMastery).length > 0 ||
+      state.examHistory.length > 0 ||
+      state.activeExam !== null ||
+      state.watchedVideos.length > 0 ||
+      (state.completedTopics?.length ?? 0) > 0 ||
+      (state.completedPlanBlocks?.length ?? 0) > 0,
+  );
+}
+
+/**
+ * Merges two EltisCoachState snapshots without losing progress from either device/tab.
+ */
+export function mergeEltisCoachStates(
+  serverRaw: EltisCoachState,
+  incomingRaw: EltisCoachState,
+  today = localStudyDay(),
+): EltisCoachState {
+  const server = normalizeEltisCoachState(serverRaw, today);
+  const incoming = normalizeEltisCoachState(incomingRaw, today);
+
+  const useIncomingBaseline =
+    incoming.baseline.hasOfficialReport ||
+    !server.baseline.hasOfficialReport ||
+    Boolean(incoming.baseline.studentName.trim()) ||
+    Boolean(incoming.baseline.nextExamDate?.trim());
+  const baseline: EltisOfficialBaseline = useIncomingBaseline
+    ? {
+        ...server.baseline,
+        ...incoming.baseline,
+        studentName: incoming.baseline.studentName.trim() || server.baseline.studentName,
+        organization: incoming.baseline.organization.trim() || server.baseline.organization,
+        testDate: incoming.baseline.testDate || server.baseline.testDate,
+        nextExamDate: incoming.baseline.nextExamDate || server.baseline.nextExamDate,
+        hasOfficialReport: server.baseline.hasOfficialReport || incoming.baseline.hasOfficialReport,
+        skills: { ...server.baseline.skills, ...incoming.baseline.skills },
+      }
+    : server.baseline;
+
+  const drillMastery: EltisCoachState["drillMastery"] = { ...server.drillMastery };
+  for (const [id, inc] of Object.entries(incoming.drillMastery)) {
+    const cur = drillMastery[id];
+    if (!cur) {
+      drillMastery[id] = inc;
+      continue;
+    }
+    const curTime = Date.parse(cur.updatedAt) || 0;
+    const incTime = Date.parse(inc.updatedAt) || 0;
+    const winner = inc.attempts > cur.attempts || (inc.attempts === cur.attempts && incTime >= curTime) ? inc : cur;
+    const firstAttemptCorrect =
+      typeof cur.firstAttemptCorrect === "boolean"
+        ? cur.firstAttemptCorrect
+        : inc.firstAttemptCorrect;
+    drillMastery[id] = {
+      ...winner,
+      ...(typeof firstAttemptCorrect === "boolean" ? { firstAttemptCorrect } : {}),
+    };
+  }
+
+  const examMap = new Map<string, EltisExamRecord>();
+  for (const rec of [...server.examHistory, ...incoming.examHistory]) {
+    examMap.set(rec.id, rec);
+  }
+  const examHistory = Array.from(examMap.values())
+    .sort((a, b) => (Date.parse(a.completedAt) || 0) - (Date.parse(b.completedAt) || 0))
+    .slice(-20);
+  const completedExamIds = new Set(examHistory.map((e) => e.id));
+
+  const watchedVideos = Array.from(
+    new Set([...server.watchedVideos, ...incoming.watchedVideos]),
+  ).slice(0, 40);
+  const completedTopics = Array.from(
+    new Set([...(server.completedTopics ?? []), ...(incoming.completedTopics ?? [])]),
+  ).slice(0, 40);
+  const completedPlanBlocks = Array.from(
+    new Set([...(server.completedPlanBlocks ?? []), ...(incoming.completedPlanBlocks ?? [])]),
+  ).slice(0, 12);
+
+  const mergedMistakes = Array.from(new Set([...server.mistakeQueue, ...incoming.mistakeQueue])).filter(
+    (id) => {
+      const m = drillMastery[id];
+      return !m || !m.lastCorrect;
+    },
+  );
+  for (const [id, m] of Object.entries(drillMastery)) {
+    if (!m.lastCorrect && !mergedMistakes.includes(id)) {
+      mergedMistakes.push(id);
+    }
+  }
+
+  const candidateActiveExam = incoming.activeExam ?? server.activeExam;
+  const activeExam =
+    candidateActiveExam && !completedExamIds.has(candidateActiveExam.id) ? candidateActiveExam : null;
+
+  return normalizeEltisCoachState(
+    {
+      version: 1,
+      onboardingCompleted: server.onboardingCompleted || incoming.onboardingCompleted,
+      baseline,
+      dailyGoalQuestions: incoming.dailyGoalQuestions || server.dailyGoalQuestions,
+      dailyDay: today,
+      dailyAnswered: Math.max(server.dailyAnswered, incoming.dailyAnswered),
+      planDuration: incoming.planDuration ?? server.planDuration ?? 150,
+      completedPlanBlocksDay: today,
+      completedPlanBlocks,
+      drillMastery,
+      mistakeQueue: mergedMistakes.slice(-100),
+      examHistory,
+      activeExam,
+      professorPrefs: incoming.professorPrefs ?? server.professorPrefs,
+      watchedVideos,
+      completedTopics,
+    },
+    today,
+  );
 }

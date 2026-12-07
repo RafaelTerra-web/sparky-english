@@ -352,27 +352,39 @@ export function buildDailyStudyPlan(
 
   const boostScale = durationMinutes >= 90 ? 1.5 : 1;
 
-  // Adaptive boost only when there is a genuine weakest axis (not a flat default tie)
-  const topWeak = projected.priorityAxes[0];
-  const strongest = projected.priorityAxes[projected.priorityAxes.length - 1];
-  const hasRealSpread =
-    projected.axes[strongest].projected - projected.axes[topWeak].projected > 0;
+  // Gap-proportional active practice reallocation toward targetScore
+  const targetScore = state.baseline.targetScore ?? 704;
+  const grammarGap = Math.max(0, targetScore - projected.axes.grammar.projected);
+  const readingGap = Math.max(
+    0,
+    targetScore -
+      Math.min(
+        projected.axes.reading.projected,
+        projected.axes.inferential.projected,
+        projected.axes.vocabulary.projected,
+      ),
+  );
+  const listeningGap = Math.max(0, targetScore - projected.axes.listening.projected);
+  const totalGap = grammarGap + readingGap + listeningGap;
 
-  if (hasRealSpread) {
-    const axisBoost = Math.round(4 * boostScale);
-    if (topWeak === "grammar") weights.grammar += axisBoost;
-    else if (
-      topWeak === "inferential" ||
-      topWeak === "reading" ||
-      topWeak === "vocabulary"
-    ) {
-      weights.reading_inference += axisBoost;
-    } else if (topWeak === "listening") {
-      weights.listening += axisBoost;
-    } else if (topWeak === "literal") {
-      weights.reading_inference += Math.round(2 * boostScale);
-      weights.listening += Math.round(2 * boostScale);
-    }
+  if (totalGap > 0) {
+    const activeBudget = weights.grammar + weights.reading_inference + weights.listening;
+    const gShare = grammarGap + 15;
+    const rShare = readingGap + 15;
+    const lShare = listeningGap + 15;
+    const shareSum = gShare + rShare + lShare;
+    weights.grammar = Math.max(4, Math.round((activeBudget * gShare) / shareSum));
+    weights.reading_inference = Math.max(4, Math.round((activeBudget * rShare) / shareSum));
+    weights.listening = Math.max(4, activeBudget - weights.grammar - weights.reading_inference);
+  }
+
+  // Countdown-aware pacing for exam eve / final stretch
+  if (daysUntilExam !== null && daysUntilExam <= 1) {
+    weights.error_review += Math.round(6 * boostScale);
+    weights.spaced_review += Math.round(5 * boostScale);
+  } else if (daysUntilExam !== null && daysUntilExam <= 14) {
+    weights.error_review += Math.round(5 * boostScale);
+    weights.listening += Math.round(3 * boostScale);
   }
 
   if (mistakes >= 4) weights.error_review += Math.round(4 * boostScale);
@@ -542,11 +554,15 @@ export function buildDailyStudyPlan(
   const suggestedBreaksCount = blocks.filter((b) => Boolean(b.breakAfterPt)).length;
 
   const focusSummaryPt =
-    daysUntilExam !== null && daysUntilExam <= 14
-      ? `Reta final (${daysUntilExam} dia(s)): plano de ${durationLabelPt} focado em consolidação de erros, transferência e ritmo sem sobrecarga.`
-      : durationMinutes >= 120
-        ? `Jornada intensiva de ${durationLabelPt} em 3 ciclos ergonômicos com micro-pausas para máxima retenção sem fadiga.`
-        : "Rotina equilibrada priorizando compreensão real e transferência para questões inéditas.";
+    daysUntilExam !== null && daysUntilExam <= 1
+      ? `Véspera de prova (${daysUntilExam} dia): sessão leve de ${durationLabelPt} para revisar erros sem cansaço.`
+      : daysUntilExam !== null && daysUntilExam <= 14
+        ? `Reta final (${daysUntilExam} dia(s)): plano de ${durationLabelPt} com foco em simulados cronometrados, velocidade e caderno de erros.`
+        : daysUntilExam !== null
+          ? `Faltam ${daysUntilExam} dias: siga o ritmo de 1 simulado completo por semana e ${durationLabelPt} diários nos eixos prioritários.`
+          : durationMinutes >= 120
+            ? `Jornada intensiva de ${durationLabelPt} em 3 ciclos ergonômicos com micro-pausas para máxima retenção sem fadiga.`
+            : "Rotina equilibrada priorizando compreensão real e transferência para questões inéditas.";
 
   return {
     durationMinutes,

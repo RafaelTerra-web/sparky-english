@@ -19,6 +19,7 @@ import {
   computeRealPerformanceSummary,
   FEATURED_STUDY_PLAN_DURATIONS,
   formatStudyDurationPt,
+  type StudyPlanBlock,
   type StudyPlanDuration,
 } from "@/lib/eltis-study-plan";
 import type { EltisCoachState, EltisDiagnosticAxis } from "@/lib/eltis-coach-types";
@@ -50,6 +51,8 @@ export function EltisDashboard({
   onStartMistakes,
   onGoToLessons,
   onOpenFoundationLesson,
+  onLaunchPlanBlock,
+  onUpdatePlanDuration,
   onGoToExam,
   onOpenProfessor,
 }: {
@@ -63,6 +66,8 @@ export function EltisDashboard({
   onStartMistakes: () => void;
   onGoToLessons?: () => void;
   onOpenFoundationLesson?: (target: { topicId?: string; videoEpisodeId?: string }) => void;
+  onLaunchPlanBlock?: (block: StudyPlanBlock) => void;
+  onUpdatePlanDuration?: (duration: StudyPlanDuration) => void;
   onGoToExam: () => void;
   onOpenProfessor: () => void;
   onAskProfessor?: (prompt: string) => void;
@@ -70,7 +75,12 @@ export function EltisDashboard({
   const [sheet, setSheet] = useState<"score" | EltisDiagnosticAxis | null>(null);
   const sheetTrigger = useRef<HTMLButtonElement>(null);
   const [skillView, setSkillView] = useState<SkillView>("priority");
-  const [planDuration, setPlanDuration] = useState<StudyPlanDuration>(150);
+  const [localPlanDuration, setLocalPlanDuration] = useState<StudyPlanDuration>(state.planDuration ?? 150);
+  const planDuration: StudyPlanDuration = onUpdatePlanDuration ? (state.planDuration ?? 150) : localPlanDuration;
+  const completedPlanBlocks = useMemo(
+    () => new Set(state.completedPlanBlocks ?? []),
+    [state.completedPlanBlocks],
+  );
   const skillsId = useId();
   const persona = getProfessorPersona(mascot);
   const dailyPlan = useMemo(
@@ -218,7 +228,10 @@ export function EltisDashboard({
                 key={dur}
                 type="button"
                 aria-pressed={planDuration === dur}
-                onClick={() => setPlanDuration(dur)}
+                onClick={() => {
+                  setLocalPlanDuration(dur);
+                  onUpdatePlanDuration?.(dur);
+                }}
               >
                 {dur === 30 ? "30m" : formatStudyDurationPt(dur)}
               </button>
@@ -290,11 +303,16 @@ export function EltisDashboard({
           <ol className="eltis-home-list eltis-plan-blocks" role="list">
             {dailyPlan.blocks.map((block) => {
               const isFoundationLesson = block.actionKind === "lesson";
+              const blockDone =
+                completedPlanBlocks.has(block.id) ||
+                (isFoundationLesson &&
+                  Boolean(block.recommendedTopicId && state.completedTopics?.includes(block.recommendedTopicId)) &&
+                  Boolean(!block.recommendedVideoEpisodeId || state.watchedVideos.includes(block.recommendedVideoEpisodeId)));
               return (
                 <li key={block.id} data-plan-block={block.id}>
                   <button
                     type="button"
-                    className="eltis-home-row"
+                    className={blockDone ? "eltis-home-row is-done" : "eltis-home-row"}
                     onClick={() => {
                       if (isFoundationLesson) {
                         if (onOpenFoundationLesson) {
@@ -305,6 +323,8 @@ export function EltisDashboard({
                         } else {
                           onGoToLessons?.();
                         }
+                      } else if (onLaunchPlanBlock) {
+                        onLaunchPlanBlock(block);
                       } else if (block.actionKind === "mistakes") {
                         onStartMistakes();
                       } else if (block.actionKind === "axis" && block.actionAxis) {
@@ -340,7 +360,7 @@ export function EltisDashboard({
                       </span>
                       <small>{supportT(block.descriptionPt)}</small>
                     </span>
-                    <ChevronRight size={18} aria-hidden="true" />
+                    {blockDone ? <Check size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
                   </button>
                   {block.breakAfterPt && (
                     <p className="eltis-plan-break-cue" lang={getSupportLocale()}>
@@ -359,7 +379,7 @@ export function EltisDashboard({
         <ol className="eltis-home-list" role="list">
           {upcomingAxes.map((axis, index) => {
             const score = projected.axes[axis].projected;
-            const done = index === 0 ? state.dailyAnswered >= 12 : goalMet;
+            const done = index === 0 ? state.dailyAnswered >= Math.ceil(state.dailyGoalQuestions * 0.5) : goalMet;
             return (
               <li key={axis}>
                 <button

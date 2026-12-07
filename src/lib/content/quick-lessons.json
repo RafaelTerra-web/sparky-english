@@ -2736,7 +2736,7 @@
     ],
     "replyAnswer": "No, I used to, but now I cycle.",
     "replyIntent": [
-      "Diga que antes ia à escola a pé e que agora vai de bicicleta.",
+      "Diga que ia a pé à escola e hoje vai de bicicleta.",
       "Say you used to walk to school and now cycle."
     ]
   },
@@ -3285,7 +3285,7 @@
     "replyAnswer": "If we don't leave now, we'll miss the bus.",
     "replyIntent": [
       "Explique que vocês vão perder o ônibus se não saírem agora.",
-      "Explain that you will miss the bus if you do not leave now."
+      "Explain you will miss the bus if you don't leave now."
     ]
   },
   "b1-hipoteses-06": {
@@ -3584,7 +3584,7 @@
     ],
     "replyAnswer": "No, use where the office is.",
     "replyIntent": [
-      "Indique a ordem das palavras em uma pergunta indireta depois de tell me.",
+      "Indique a ordem das palavras na pergunta indireta após tell me.",
       "Give the word order for an indirect question after tell me."
     ]
   },
@@ -5616,7 +5616,7 @@
     ],
     "replyAnswer": "First assess access, then test delivery, finally evaluate the effect.",
     "replyIntent": [
-      "Apresente três etapas paralelas: avaliar o acesso, testar a entrega e medir o efeito.",
+      "Apresente três etapas paralelas: avaliar acesso, testar entrega e medir efeito.",
       "Present three parallel stages: assess access, test delivery, and evaluate the effect."
     ]
   },

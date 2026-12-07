@@ -1232,6 +1232,17 @@
   font-weight: 700;
 }
 
+.eltis-data-table tr.is-evidence-row {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+
+.eltis-data-table td.is-evidence-cell {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  font-weight: 700;
+  color: var(--foreground);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
 .eltis-question-pane {
   display: grid;
   gap: 16px;
@@ -6206,4 +6217,192 @@ html[data-theme="dark"] {
     min-height: 44px;
     justify-content: center;
   }
+}
+
+/* Server-backed Exam Runner: Countdown Timer, Reading Nav, Flag & Transition */
+.eltis-timer-pill.is-warn {
+  border-color: color-mix(in srgb, #f59e0b 55%, var(--line));
+  background: color-mix(in srgb, #f59e0b 12%, var(--surface));
+  color: #b45309;
+}
+
+.eltis-timer-pill.is-urgent {
+  border-color: color-mix(in srgb, var(--danger) 65%, var(--line));
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  color: var(--danger);
+  font-weight: 800;
+}
+
+.eltis-transition-card {
+  display: grid;
+  gap: 14px;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.eltis-reading-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+
+.eltis-reading-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.eltis-reading-nav-pill.is-answered {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--foreground);
+}
+
+.eltis-reading-nav-pill.is-flagged {
+  border-color: color-mix(in srgb, #f59e0b 65%, var(--line));
+  color: #b45309;
+}
+
+.eltis-reading-nav-pill.is-current {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.eltis-flag-btn.is-active {
+  border-color: color-mix(in srgb, #f59e0b 65%, var(--line));
+  background: color-mix(in srgb, #f59e0b 14%, var(--surface));
+  color: #b45309;
+}
+
+.eltis-visual-scene {
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  display: grid;
+  gap: 12px;
+}
+
+.eltis-visual-scene-head {
+  display: grid;
+  gap: 2px;
+}
+
+.eltis-visual-scene-head strong {
+  font-size: 15px;
+  color: var(--foreground);
+}
+
+.eltis-visual-scene-head small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.eltis-visual-scene-diagram {
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  color: var(--accent);
+}
+
+.eltis-scene-svg {
+  width: 100%;
+  height: 64px;
+  display: block;
+}
+
+.eltis-visual-scene-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.eltis-visual-scene-node {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 3px;
+}
+
+.eltis-visual-scene-node-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.eltis-visual-scene-node-head strong {
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+.eltis-visual-scene-node small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.eltis-visual-scene-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+}
+
+.eltis-remediation-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  display: grid;
+  gap: 8px;
+}
+
+.eltis-remediation-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 13.5px;
+}
+
+.eltis-remediation-body {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
+.eltis-remediation-example {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.eltis-remediation-answer {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
 }

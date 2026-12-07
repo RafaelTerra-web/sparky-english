@@ -687,7 +687,7 @@ export function buildLocalEltisTutorResponse(
     return {
       answer:
         "Um simulado cronometrado ajuda a sentir o ritmo da prova e a praticar sem dicas extras. O simulado rápido tem 24 questões e você pode começar agora!",
-      memoryRule: "Instruções e matemática tocam 2x; diálogos e aulas tocam apenas 1x",
+      memoryRule: "Apenas a parte de matemática toca 2x; instruções, diálogos e palestras tocam 1x",
       highlights: [
         { phrase: "simulado cronometrado", tone: "focus" },
         { phrase: "ritmo da prova", tone: "rule" },

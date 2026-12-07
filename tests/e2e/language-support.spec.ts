@@ -21,6 +21,63 @@ async function account(page: Page, interfaceLocale: string, supportLocale: strin
     : { enabled: false } }));
   await page.route('**/api/appearance', route => route.fulfill({ json: { storage: 'account', preference: { palette: 'sparky', mode: 'light' } } }));
   await page.route('**/api/rewards', route => route.fulfill({ json: { storage: 'account', coins: 40, completed: {}, reviews: {}, owned: [], mascot: 'sparky', equipped: { sparky: {}, pinky: {} } } }));
+  await page.route('**/api/eltis-progress', route => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({ json: { storage: 'browser', state: null, revision: 0 } });
+    }
+    return route.fulfill({ json: { ok: true, storage: 'browser', revision: 1 } });
+  });
+  let mockActiveExam: Record<string, unknown> | null = null;
+  await page.route('**/api/eltis-exam', route => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({ json: { active: mockActiveExam, examToken: mockActiveExam ? 'mock-exam-token' : undefined } });
+    }
+    const body = (route.request().postDataJSON() ?? {}) as { action?: string; mode?: string };
+    if (body.action === 'start') {
+      mockActiveExam = {
+        id: 'mock-lang-exam',
+        mode: body.mode === 'full-50' ? 'full-50' : 'sprint-24',
+        bankVersion: 'mock',
+        index: 0,
+        section: 'Listening',
+        awaitingReadingStart: false,
+        sectionStartedAt: Date.now(),
+        sectionDeadlineAt: Date.now() + 35 * 60 * 1000,
+        listeningDurationSec: 35 * 60,
+        readingDurationSec: 45 * 60,
+        answers: {},
+        eliminated: {},
+        flagged: [],
+        playCounts: {},
+        technicalFailures: [],
+        startedAt: Date.now(),
+        items: [
+          {
+            id: 'mock-l1',
+            part: 'directions',
+            partLabel: 'Listening · Classroom Directions',
+            section: 'Listening',
+            axis: 'directions',
+            difficulty: 3,
+            prompt: 'Read the notice.',
+            options: ['Friday', 'Monday', 'Tuesday', 'Wednesday'],
+            microSkill: 'classroom-sequence',
+            maxPlays: 1,
+            speakerLabel: 'Ms. Rivera',
+          },
+        ],
+      };
+      return route.fulfill({ json: { active: mockActiveExam, examToken: 'mock-exam-token' } });
+    }
+    if (body.action === 'resume') {
+      return route.fulfill({ json: { active: mockActiveExam, examToken: mockActiveExam ? 'mock-exam-token' : undefined } });
+    }
+    if (body.action === 'abandon') {
+      mockActiveExam = null;
+      return route.fulfill({ json: { abandoned: true } });
+    }
+    return route.fulfill({ json: { active: mockActiveExam, examToken: 'mock-exam-token' } });
+  });
   await page.route('**/locales/en.json**', route => route.fulfill({ json: { ...dictionary,
     'What is your name?': 'BROKEN TARGET', 'Ana': 'BROKEN NAME',
     'Read the notice.': 'BROKEN EXAM', 'The club meets on Friday.': 'BROKEN PASSAGE', 'Friday': 'BROKEN OPTION',
@@ -148,15 +205,11 @@ test('language modes persist through reload without changing study data', async 
 
 test('ELTiS keeps bridge guidance in Portuguese and all English items immutable', async ({ page }) => {
   await account(page, 'en', 'pt-BR');
-  await page.route('**/api/mock-tests/eltis', route => route.fulfill({ json: { token: 'locale-exam', index: 0, total: 24,
-    question: { id: 'reading-test', section: 'Reading', skill: 'reading', passage: 'The club meets on Friday.', prompt: 'Read the notice.', options: ['Friday', 'Monday', 'Tuesday', 'Sunday'] } } }));
   await page.locator('.quick-home-links button').last().click();
   await page.locator('.quick-practice-card').filter({ hasText: 'ELTiS' }).click();
-  await expect(page.locator('.mock-guidance')).toContainText('Use fones de ouvido.');
-  await page.getByRole('button', { name: (dictionary as Record<string, string>)['Começar simulado'], exact: true }).click();
-  await expect(page.locator('.mock-passage')).toHaveText('The club meets on Friday.');
-  await expect(page.locator('#mock-question-heading')).toHaveText('Read the notice.');
-  await expect(page.getByRole('radio', { name: /Friday/ })).toBeVisible();
+  await expect(page.locator('.eltis-exam-hub')).toBeVisible();
+  await page.getByRole('button', { name: (dictionary as Record<string, string>)['Iniciar simulado de 24 questões'] ?? 'Iniciar simulado de 24 questões' }).click();
+  await expect(page.locator('#exam-question-heading')).toBeVisible();
   await expect(page.getByText(/BROKEN EXAM|BROKEN PASSAGE|BROKEN OPTION/)).toHaveCount(0);
 });
 

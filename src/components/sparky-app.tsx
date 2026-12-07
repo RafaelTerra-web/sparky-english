@@ -1,4 +1,9 @@
 "use client";
+import {
+  clearOfflineEltisQueue,
+  enqueueOfflineEltisAnswer,
+  readOfflineEltisQueue,
+} from "@/lib/eltis-offline-queue";
 import { savePersonalRecord, type PracticeResult } from "@/lib/quick-practice";
 import { getInterfaceLocale, getSupportLocale, t, supportT, localizeAttribute } from "@/lib/interface-language";
 import { useInterfaceLanguage } from "@/lib/interface-language";
@@ -46,16 +51,29 @@ import dynamic from "next/dynamic";
 import { SectionLoading } from "./section-loading";
 import { readWorkspace, blankWorkspace } from "@/lib/learning-local";
 import LessonPlayer from "./lesson-player";
-import { AppModeLauncher } from "./app-mode-launcher";
-import { EltisModeShell } from "./eltis-mode/eltis-mode-shell";
+const AppModeLauncher = dynamic(
+  () => import("./app-mode-launcher").then((m) => m.AppModeLauncher),
+  { loading: () => <SectionLoading label="Carregando…" /> },
+);
+const EltisModeShell = dynamic(
+  () => import("./eltis-mode/eltis-mode-shell").then((m) => m.EltisModeShell),
+  { loading: () => <SectionLoading label="Preparando o Modo ELTiS…" /> },
+);
 import {
+  applyCompletedExamToState,
   blankEltisCoachState,
+  hasMeaningfulEltisProgress,
+  markPlanBlockCompleted,
+  markTopicCompleted,
+  mergeEltisCoachStates,
   readEltisCoachState,
   readStartupPref,
   recordDrillAnswer,
   saveEltisCoachState,
   saveStartupPref,
+  updatePlanDuration,
 } from "@/lib/eltis-coach-state";
+import { eltisCoachBank } from "@/lib/eltis-coach-bank";
 import type {
   EltisActiveExam,
   EltisCoachItem,
@@ -82,16 +100,20 @@ import {
   MascotStudio,
   type RewardAction,
 } from "./mascot-studio";
-import type { PublicRewardState } from "@/lib/rewards-shared";
+import type { MascotId, PublicRewardState } from "@/lib/rewards-shared";
 import type { LearnerProfile } from "@/lib/onboarding-shared";
 const Onboarding = dynamic(() => import('./onboarding'), { loading: () => <SectionLoading /> });
-const EltisSimulator = dynamic(() => import('./eltis-simulator').then(m => m.EltisSimulator), { loading: () => <SectionLoading label="Preparando o simulado…" /> });
+const EltisExamCenter = dynamic(
+  () => import("./eltis-mode/eltis-exam-center").then((m) => m.EltisExamCenter),
+  { loading: () => <SectionLoading label="Preparando o simulado…" /> },
+);
 const CallExperience = dynamic(() => import("./call").then(m => m.CallExperience), { loading: () => <SectionLoading label="Preparando a conversa…" /> });
 
 const callEnabled = process.env.NEXT_PUBLIC_SPARKY_CALL_ENABLED === "true";
 
 const EnglishClassroom = dynamic(() => import("./english-classroom"), { loading: () => <SectionLoading /> });
-type View = "practice" | "call" | "classroom" | "today" | "course" | "review" | "exams" | "profile" | "music" | "shop";
+const VerbPractice = dynamic(() => import("./verb-practice").then((m) => m.VerbPractice), { loading: () => <SectionLoading label="Carregando verbos…" />, ssr: false });
+type View = "practice" | "call" | "classroom" | "verbs" | "today" | "course" | "review" | "exams" | "profile" | "music" | "shop";
 type Progress = {
   completed: Record<string, string>;
   reviews: Record<string, string>;
@@ -156,18 +178,20 @@ function readProgress(userId: string): Progress {
   }
 }
 
+const PRESERVED_PUBLIC_KEYS = new Set([
+  "sparky-opening-seen-v4",
+  "sparky-color-theme",
+  "sparky-appearance-v1",
+  "sparky-interface-language",
+]);
+
 function clearPrivateStorage() {
   for (const storage of [sessionStorage, localStorage]) {
-    for (const key of Object.keys(storage))
-      if (
-        key.startsWith("sparky-") &&
-        key !== "sparky-opening-seen-v4" &&
-        !key.startsWith("sparky-learning:") &&
-        !key.startsWith("sparky-progress:") &&
-        !key.startsWith("sparky-record:") &&
-        !(storage === localStorage && key.startsWith("sparky-eltis-coach:"))
-      )
+    for (const key of Object.keys(storage)) {
+      if (key.startsWith("sparky-") && !(storage === localStorage && PRESERVED_PUBLIC_KEYS.has(key))) {
         storage.removeItem(key);
+      }
+    }
   }
 }
 
@@ -180,6 +204,10 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
   const [urlModePreview, setUrlModePreview] = useState(false);
   const [appMode, setAppMode] = useState<"launcher" | "traditional" | "eltis">("traditional");
   const [eltisCoachState, setEltisCoachState] = useState<EltisCoachState>(() => blankEltisCoachState());
+  const [eltisStorage, setEltisStorage] = useState<"account" | "browser">("browser");
+  const eltisRevisionRef = useRef<number | null>(null);
+  const eltisSyncTimerRef = useRef<number | null>(null);
+  const eltisSyncSeqRef = useRef(0);
   const [lessonPinkyRequest, setLessonPinkyRequest] = useState<{
     seq: number;
     prompt: string;
@@ -223,8 +251,49 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
   const [rewardAvailable, setRewardAvailable] = useState(true);
   const [workspace, setWorkspace] = useState(blankWorkspace);
   const [notificationDestination, setNotificationDestination] = useState<NotificationDestination | null>(null);
-  const notifications = useNotificationCenter(user?.id, !loading && !needsOnboarding, interfaceLanguage === 'en' ? 'en' : 'pt', setNotificationDestination);
+  const [eltisNotificationReq, setEltisNotificationReq] = useState<"mistakes" | "exam" | "dashboard" | null>(null);
+  const notifications = useNotificationCenter(user?.id, !loading && !needsOnboarding, interfaceLanguage === 'en' ? 'en' : 'pt', (dest) => {
+    if (dest.view === "eltis-mistakes") {
+      setEltisNotificationReq("mistakes");
+      setAppMode("eltis");
+      return;
+    }
+    if (dest.view === "eltis-exam-resume") {
+      setEltisNotificationReq("exam");
+      setAppMode("eltis");
+      return;
+    }
+    if (dest.view === "eltis-daily-plan") {
+      setEltisNotificationReq("dashboard");
+      setAppMode("eltis");
+      return;
+    }
+    setNotificationDestination(dest);
+  });
   const historyReady = useRef(false);
+  useEffect(() => {
+    if (!user || !eltisFocusEligible) return;
+    const flushOffline = () => {
+      const queued = readOfflineEltisQueue(user.id);
+      if (queued.length === 0) return;
+      const byId = new Map(eltisCoachBank.map((i) => [i.id, i]));
+      setEltisCoachState((current) => {
+        let next = current;
+        for (const entry of queued) {
+          const item = byId.get(entry.itemId);
+          if (item) {
+            next = recordDrillAnswer(next, item, entry.selected, entry.elapsedSec, new Date(entry.answeredAt));
+          }
+        }
+        saveEltisCoachState(user.id, next);
+        return next;
+      });
+      clearOfflineEltisQueue(user.id);
+    };
+    window.addEventListener("online", flushOffline);
+    if (navigator.onLine) flushOffline();
+    return () => window.removeEventListener("online", flushOffline);
+  }, [eltisFocusEligible, user]);
   useEffect(() => {
     if (loading || !user || needsOnboarding) { historyReady.current = false; return; }
     const restore = (entry: AppHistoryEntry) => {
@@ -302,16 +371,65 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           setUser(session.user);
           const eligible = Boolean(session.eltisFocusEligible);
           setEltisFocusEligible(eligible);
-          setEltisCoachState(readEltisCoachState(session.user.id));
+          const localEltis = readEltisCoachState(session.user.id);
+          setEltisCoachState(localEltis);
+          if (eligible) {
+            void fetch("/api/eltis-progress", { cache: "no-store", signal: controller.signal })
+              .then(async (res) => {
+                if (!res.ok) return null;
+                return (await res.json()) as {
+                  state?: EltisCoachState;
+                  revision?: number | null;
+                  storage?: "account" | "browser";
+                  isNew?: boolean;
+                };
+              })
+              .then(async (remote) => {
+                if (!remote || disposed || !remote.state) return;
+                setEltisStorage(remote.storage === "account" ? "account" : "browser");
+                eltisRevisionRef.current = typeof remote.revision === "number" ? remote.revision : null;
+                if (remote.storage === "account") {
+                  const localHasData = hasMeaningfulEltisProgress(localEltis);
+                  const merged = localHasData
+                    ? mergeEltisCoachStates(remote.state, localEltis)
+                    : remote.state;
+                  setEltisCoachState(merged);
+                  saveEltisCoachState(session.user.id, merged);
+                  if (localHasData && (remote.isNew || JSON.stringify(merged) !== JSON.stringify(remote.state))) {
+                    const syncRes = await fetch("/api/eltis-progress", {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ state: merged, revision: eltisRevisionRef.current }),
+                      signal: controller.signal,
+                    });
+                    if (syncRes.ok) {
+                      const saved = (await syncRes.json()) as {
+                        state?: EltisCoachState;
+                        revision?: number | null;
+                      };
+                      if (!disposed && saved.state) {
+                        eltisRevisionRef.current = typeof saved.revision === "number" ? saved.revision : null;
+                        setEltisCoachState(saved.state);
+                        saveEltisCoachState(session.user.id, saved.state);
+                      }
+                    }
+                  }
+                }
+              })
+              .catch(() => {
+                /* LocalStorage remains active if durable sync is unavailable offline */
+              });
+          }
           const params = new URLSearchParams(window.location.search);
           const modeParam = params.get("mode");
-          if (modeParam === "choose" || modeParam === "eltis" || modeParam === "traditional") {
+          if (eligible && (modeParam === "choose" || modeParam === "eltis" || modeParam === "traditional")) {
             setUrlModePreview(true);
             setAppMode(modeParam === "choose" ? "launcher" : modeParam);
           } else if (eligible) {
             const pref = readStartupPref(session.user.id);
             setAppMode(pref.hasChosenInitialMode ? pref.preferredMode : "launcher");
           } else {
+            setUrlModePreview(false);
             setAppMode("traditional");
           }
           try { if (localStorage.getItem(`sparky-music:active:${session.user.id}`)) setView('music'); } catch { /* Restore is optional. */ }
@@ -319,22 +437,7 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           try {
             const response = await fetch("/api/rewards", { cache: "no-store", signal: controller.signal });
             if (!response.ok) throw new Error("rewards");
-            let rewards = (await response.json()) as PublicRewardState;
-            const checkInResponse = await fetch("/api/rewards", {
-              method: "POST",
-              signal: controller.signal,
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ action: "check-in" }),
-            });
-            if (checkInResponse.ok) {
-              const checked = await checkInResponse.json() as PublicRewardState & { streakAdvanced?: boolean; streakMilestone?: boolean; earned?: number };
-              rewards = checked;
-              if (checked.streakAdvanced && checked.streak)
-                setStreakCelebration({ count: checked.streak.count, milestone: Boolean(checked.streakMilestone), earned: checked.earned ?? 0 });
-            } else if (checkInResponse.status === 409) {
-              const latestResponse = await fetch("/api/rewards", { cache: "no-store", signal: controller.signal });
-              if (latestResponse.ok) rewards = await latestResponse.json() as PublicRewardState;
-            }
+            const rewards = (await response.json()) as PublicRewardState;
             setReward(rewards);
             rememberOpeningMascot(rewards.mascot);
             setProgress({
@@ -466,6 +569,9 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
       setEltisFocusEligible(false);
       setUrlModePreview(false);
       setAppMode("traditional");
+      setEltisStorage("browser");
+      eltisRevisionRef.current = null;
+      if (eltisSyncTimerRef.current) window.clearTimeout(eltisSyncTimerRef.current);
       setEltisCoachState(blankEltisCoachState());
       setLearnerProfile(null);
       setNeedsOnboarding(false);
@@ -606,34 +712,134 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
   const dailyDone = reward.dailyReviews?.day === studyDay(today) ? reward.dailyReviews.count : 0;
   const reviewPlan = planReviews(studied, progress.reviews, progress.level, dailyDone, today, workspace.attempts);
   const dueLessons = reviewPlan.due;
+  const extraDueLessons = reviewPlan.extraDue;
+  const allDueLessons = [...dueLessons, ...extraDueLessons];
+  const latestAttemptByStep = new Map(workspace.attempts.map((a) => [`${a.lessonId}:${a.stepId}`, a]));
+  const recentErrorLessonIds: string[] = [];
+  for (const a of [...latestAttemptByStep.values()].reverse()) {
+    if (!a.correct && !recentErrorLessonIds.includes(a.lessonId)) recentErrorLessonIds.push(a.lessonId);
+  }
+  const recentErrorLessons = recentErrorLessonIds
+    .map((id) => studied.find((l) => l.id === id))
+    .filter((l): l is Lesson => Boolean(l))
+    .slice(0, 8);
   const earlyLessons: Lesson[] = [];
   const due = dueLessons.length;
   const dueLabel = `${due} para hoje`;
-  const resume = Object.values(workspace.checkpoints).filter(p => today.getTime() - Date.parse(p.updatedAt) < 7 * 3600000 && (!p.review || dueLessons.some(l=>l.id===p.lessonId)) && lessons.some(l => l.id === p.lessonId)).sort((a,b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+  const resume = Object.values(workspace.checkpoints).filter(p => today.getTime() - Date.parse(p.updatedAt) < 7 * 3600000 && (!p.review || allDueLessons.some(l=>l.id===p.lessonId) || recentErrorLessons.some(l=>l.id===p.lessonId)) && lessons.some(l => l.id === p.lessonId)).sort((a,b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
   const newLessonsToday = workspace.studyDay === studyDay(today) ? workspace.newLessonsToday : 0;
   const interleaved = newLessonsToday > dailyDone && workspace.recommendation !== "new";
   const recommended = resume ? lessons.find(l => l.id === resume.lessonId)! : (interleaved ? dueLessons[0] : undefined) || next;
   const recommendedReview = resume ? resume.review : dueLessons.some(l=>l.id===recommended.id);
   const dailyGoalMs = Math.min(workspace.minutes * 60000, notifications.dailyActiveMs ?? (workspace.studyDay === studyDay(today) ? workspace.dailyActiveMs : 0));
   const dailyGoalMinutes = Math.floor(dailyGoalMs / 60000);
-  const menuView: View = ["review", "call", "classroom", "music", "exams"].includes(view) ? "practice" : view === "shop" ? "profile" : view;
+  const menuView: View = ["review", "call", "classroom", "verbs", "music", "exams"].includes(view) ? "practice" : view === "shop" ? "profile" : view;
   const open = (lesson: Lesson, review = false, mode: "guided"|"practice" = "guided") => {
     setStudyMode(mode);
     setNotice("");
-    if (review && (dailyDone >= 3 || !dueLessons.some(item => item.id === lesson.id))) { setNotice("Você já concluiu as três revisões de hoje. Continue com uma lição nova."); return; }
+    if (review && !allDueLessons.some(item => item.id === lesson.id) && !recentErrorLessons.some(item => item.id === lesson.id)) {
+      setNotice("Esta lição ainda não entrou na fila de revisão.");
+      return;
+    }
     setCompletionMoment(null);
     playInterfaceSound("start");
     const current = readAppHistory();
     if (historyReady.current) writeAppHistory({ view, depth: (current?.depth ?? 0) + 1, lessonId: lesson.id, review, mode });
     setActive({ lesson: personalizeLesson(lesson, learnerProfile?.name), review });
   };
-  const updateEltisState = (updater: (current: EltisCoachState) => EltisCoachState) => {
+  function syncEltisToServer(nextState: EltisCoachState, userId: string, immediate = false) {
+    if (!eltisFocusEligible) return;
+    if (eltisSyncTimerRef.current) {
+      window.clearTimeout(eltisSyncTimerRef.current);
+      eltisSyncTimerRef.current = null;
+    }
+    const runSync = async () => {
+      const seq = ++eltisSyncSeqRef.current;
+      try {
+        const res = await fetch("/api/eltis-progress", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ state: nextState, revision: eltisRevisionRef.current }),
+        });
+        if (!res.ok) return;
+        const saved = (await res.json()) as {
+          state?: EltisCoachState;
+          revision?: number | null;
+          storage?: "account" | "browser";
+          merged?: boolean;
+        };
+        if (saved.storage) setEltisStorage(saved.storage);
+        if (typeof saved.revision === "number") eltisRevisionRef.current = saved.revision;
+        if (saved.merged && saved.state && eltisSyncSeqRef.current === seq) {
+          setEltisCoachState(saved.state);
+          saveEltisCoachState(userId, saved.state);
+        }
+      } catch {
+        /* Offline or transient network issue; localStorage preserves state */
+      }
+    };
+    if (immediate) {
+      void runSync();
+    } else {
+      eltisSyncTimerRef.current = window.setTimeout(() => void runSync(), 450);
+    }
+  }
+
+  const updateEltisState = (
+    updater: (current: EltisCoachState) => EltisCoachState,
+    options?: { immediate?: boolean },
+  ) => {
     setEltisCoachState((current) => {
       const next = updater(current);
-      if (user) saveEltisCoachState(user.id, next);
+      if (user) {
+        saveEltisCoachState(user.id, next);
+        syncEltisToServer(next, user.id, Boolean(options?.immediate));
+      }
       return next;
     });
   };
+  async function creditEltisMilestone(
+    milestone: "drill-block" | "mistake-cleared" | "exam-complete" | "verb-sprint",
+  ) {
+    try {
+      const res = await fetch("/api/rewards", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "eltis-milestone", milestone }),
+      });
+      if (!res.ok) return;
+      const updated = (await res.json()) as PublicRewardState & {
+        streakAdvanced?: boolean;
+        streakMilestone?: boolean;
+        earned?: number;
+      };
+      setReward(updated);
+      if (updated.streakAdvanced && updated.streak) {
+        setStreakCelebration({
+          count: updated.streak.count,
+          milestone: Boolean(updated.streakMilestone),
+          earned: updated.earned ?? 0,
+        });
+      }
+    } catch {
+      /* Offline or transient network error */
+    }
+  }
+  async function selectMascotForUser(mascot: MascotId) {
+    try {
+      const res = await fetch("/api/rewards", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "select-mascot", mascot }),
+      });
+      if (!res.ok) return;
+      const updated = (await res.json()) as PublicRewardState;
+      setReward(updated);
+      rememberOpeningMascot(updated.mascot);
+    } catch {
+      /* ignore */
+    }
+  }
   const chooseAppMode = (mode: "launcher" | "traditional" | "eltis") => {
     setNotice("");
     setActive(null);
@@ -688,8 +894,9 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           level={progress.level}
           completedLessons={progress.completed}
           state={eltisCoachState}
+          storage={eltisStorage}
           onUpdateBaseline={(baseline: EltisOfficialBaseline) =>
-            updateEltisState((current) => ({ ...current, baseline }))
+            updateEltisState((current) => ({ ...current, baseline }), { immediate: true })
           }
           onUpdateDailyGoal={(dailyGoalQuestions: number) =>
             updateEltisState((current) => ({ ...current, dailyGoalQuestions }))
@@ -700,26 +907,30 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
               professorPrefs: { ...current.professorPrefs, ...patch },
             }))
           }
-          onAnswerDrill={(item: EltisCoachItem, answer: string, elapsedSec: number) =>
-            updateEltisState((current) => recordDrillAnswer(current, item, answer, elapsedSec))
-          }
+          onAnswerDrill={(item: EltisCoachItem, answer: string, elapsedSec: number) => {
+            if (typeof navigator !== "undefined" && !navigator.onLine && user) {
+              enqueueOfflineEltisAnswer(user.id, item, answer, elapsedSec);
+            }
+            updateEltisState((current) => recordDrillAnswer(current, item, answer, elapsedSec));
+          }}
           onSaveActiveExam={(activeExam: EltisActiveExam | null) =>
             updateEltisState((current) => ({ ...current, activeExam }))
           }
           onCompleteExam={(record: EltisExamRecord) =>
-            updateEltisState((current) => ({
-              ...current,
-              activeExam: null,
-              examHistory: [...current.examHistory, record].slice(-20),
-            }))
+            updateEltisState((current) => applyCompletedExamToState(current, record, eltisCoachBank), {
+              immediate: true,
+            })
           }
           onOpenSparkyLesson={(lesson) => open(lesson, false, "practice")}
           onCompleteOnboarding={(dailyGoalQuestions: number) =>
-            updateEltisState((current) => ({
-              ...current,
-              dailyGoalQuestions,
-              onboardingCompleted: true,
-            }))
+            updateEltisState(
+              (current) => ({
+                ...current,
+                dailyGoalQuestions,
+                onboardingCompleted: true,
+              }),
+              { immediate: true },
+            )
           }
           onReopenOnboarding={() =>
             updateEltisState((current) => ({
@@ -736,8 +947,28 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
                 : { ...current, watchedVideos: [...current.watchedVideos, episodeId] },
             )
           }
+          onMarkTopicCompleted={(topicId: string) =>
+            updateEltisState((current) => markTopicCompleted(current, topicId))
+          }
+          onUpdatePlanDuration={(duration) =>
+            updateEltisState((current) => updatePlanDuration(current, duration))
+          }
+          onCompletePlanBlock={(blockId: string) =>
+            updateEltisState((current) => markPlanBlockCompleted(current, blockId))
+          }
           externalAskProfessor={lessonPinkyRequest}
           onConsumeExternalAsk={() => setLessonPinkyRequest(null)}
+          notifications={notifications}
+          notificationLocale={interfaceLanguage === "en" ? "en" : "pt"}
+          notificationRequest={eltisNotificationReq}
+          onConsumeNotificationRequest={() => setEltisNotificationReq(null)}
+          onSelectMascot={(m) => void selectMascotForUser(m)}
+          onOpenWardrobe={() => {
+            setView("shop");
+            chooseAppMode("traditional");
+          }}
+          onRefreshApp={refreshAppData}
+          onCreditEltisMilestone={(m) => void creditEltisMilestone(m)}
           onLogout={logout}
           signingOut={signingOut}
         />
@@ -798,6 +1029,15 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           if (destination.view === 'lesson') {
             const lesson = lessons.find(item => item.id === destination.lessonId);
             if (lesson) open(lesson); else navigate('today');
+          } else if (destination.view === 'eltis-mistakes') {
+            setEltisNotificationReq('mistakes');
+            setAppMode('eltis');
+          } else if (destination.view === 'eltis-exam-resume') {
+            setEltisNotificationReq('exam');
+            setAppMode('eltis');
+          } else if (destination.view === 'eltis-daily-plan') {
+            setEltisNotificationReq('dashboard');
+            setAppMode('eltis');
           } else navigate(destination.view);
         }}/>}
       {completionMoment && <LessonCompletionCelebration moment={completionMoment} userId={user.id} textOnly={learnerProfile?.namePronunciationStatus === "text-only"} onClose={() => setCompletionMoment(null)} onNext={() => { setCompletionMoment(null); const following = nextInTrail(progress.level, progress.completed); if (following) open(following); else navigate("course"); }} />}
@@ -901,6 +1141,7 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
             <button className="quick-practice-card" onClick={() => navigate("review")}><RotateCcw size={26} /><strong>{t("Revisão diária")}</strong><span>{t("3 questões · 1–2 min")} · {due} {t("para hoje")}</span></button>
             {callEnabled && <button className="quick-practice-card" onClick={() => navigate("call")}><Languages size={26} /><strong>{t("Conversação")}</strong><span>{t("Uma situação real · 10 min")}</span></button>}
             <button className="quick-practice-card" onClick={() => navigate("classroom")}><GraduationCap size={26} /><strong>{t("Aulas em inglês")}</strong><span>{t("Ouça e pratique uma ideia.")}</span></button>
+            <button className="quick-practice-card" onClick={() => navigate("verbs")}><Check size={26} /><strong>{t("Verbos na prática")}</strong><span>{t("Base, passado e particípio digitando")}</span></button>
             <button className="quick-practice-card" onClick={() => navigate("music")}><MusicIcon size={26} /><strong>{t("Músicas")}</strong><span>{t("Escute, descubra e cante.")}</span></button>
             <button className="quick-practice-card" onClick={() => navigate("exams")}><GraduationCap size={26} /><strong>{t("Simulados")}</strong><span>{t("Prepare-se para o ELTiS.")}</span></button>
             <button className="quick-practice-card" onClick={() => { setCourseMode("practice"); navigate("course"); }}><CourseIcon size={26} /><strong>{t("Por assunto")}</strong><span>{t("Busque uma habilidade na trilha.")}</span></button>
@@ -973,6 +1214,41 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
                     <p>{t("Continue com uma lição nova. As próximas revisões aparecerão aqui.")}</p>
                   </section>
                 )}
+                {extraDueLessons.length > 0 && (
+                  <section className="review-section" aria-labelledby="extra-due-heading">
+                    <div className="review-section-heading">
+                      <div>
+                        <p className="eyebrow">{t("Sem limite")}</p>
+                        <h2 id="extra-due-heading">{t("Revisões extras disponíveis")}</h2>
+                      </div>
+                      <span>{t(extraDueLessons.length)} {t(extraDueLessons.length === 1 ? "lição" : "lições")}</span>
+                    </div>
+                    <p style={{ marginBottom: "10px" }}>
+                      {t("As 3 revisões recomendadas garantem as moedas de hoje, mas você pode continuar limpando a fila vencida à vontade.")}
+                    </p>
+                    <div className="review-list">
+                      {extraDueLessons.map((lesson) => (
+                        <ReviewCard key={lesson.id} lesson={lesson} reviewAt={progress.reviews[lesson.id]} due onOpen={() => open(lesson, true)} />
+                      ))}
+                    </div>
+                  </section>
+                )}
+                {recentErrorLessons.length > 0 && (
+                  <section className="review-section" aria-labelledby="recent-errors-heading">
+                    <div className="review-section-heading">
+                      <div>
+                        <p className="eyebrow">{t("Reforço direcionado")}</p>
+                        <h2 id="recent-errors-heading">{t("Caderno de erros recentes")}</h2>
+                      </div>
+                      <span>{t(recentErrorLessons.length)} {t(recentErrorLessons.length === 1 ? "lição" : "lições")}</span>
+                    </div>
+                    <div className="review-list">
+                      {recentErrorLessons.map((lesson) => (
+                        <ReviewCard key={lesson.id} lesson={lesson} reviewAt={progress.reviews[lesson.id]} onOpen={() => open(lesson, true)} />
+                      ))}
+                    </div>
+                  </section>
+                )}
                 {earlyLessons.length > 0 && (
                   <section className="review-section" aria-labelledby="early-review-heading">
                     <div className="review-section-heading">
@@ -994,8 +1270,31 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
           </>
         )}
         {view === "classroom" && <EnglishClassroom level={progress.level} />}
+        {view === "verbs" && <VerbPractice key={user.id} userId={user.id} mascot={reward.mascot} onBack={() => goBack("practice")} />}
         {view === "music" && <MusicLibrary userId={user.id} level={progress.level} mascot={reward.mascot} />}
-        {view === "exams" && <><EltisSimulator userId={user.id} mascot={reward.mascot} level={progress.level} completed={progress.completed} onOpen={lesson=>open(lesson,false,"practice")} /></>}
+        {view === "exams" && (
+          <EltisExamCenter
+            userId={user.id}
+            mascot={reward.mascot}
+            level={progress.level}
+            completed={progress.completed}
+            state={eltisCoachState}
+            onSaveActiveExam={(activeExam: EltisActiveExam | null) =>
+              updateEltisState((current) => ({ ...current, activeExam }))
+            }
+            onCompleteExam={(record: EltisExamRecord) =>
+              updateEltisState((current) => applyCompletedExamToState(current, record, eltisCoachBank))
+            }
+            onTrainAxis={() => {
+              if (eltisFocusEligible) {
+                chooseAppMode("eltis");
+              } else {
+                navigate("practice");
+              }
+            }}
+            onOpenSparkyLesson={(lesson) => open(lesson, false, "practice")}
+          />
+        )}
         {view === "shop" && <>
           <div className="page-heading"><div><p className="eyebrow">{t("Suas conquistas")}</p><h1>{t("Loja")}</h1></div></div>
           {rewardAvailable ? <MascotStudio reward={reward} busy={rewardBusy} userId={user.id} onAction={handleWardrobe} onStudy={() => navigate(due ? "review" : "today")} /> : <p role="status">{t("Conecte-se novamente para carregar seu saldo e sua loja.")}</p>}
@@ -1017,12 +1316,12 @@ export default function SparkyApp({ onReady }: { onReady?: () => void }) {
                     <GraduationCap size={22} />
                     <div>
                       <h2 id="settings-eltis-mode-title">{t("Modo de estudo (ELTiS vs Padrão)")}</h2>
-                      <p>{t("Alterne entre o Sparky tradicional e o Intensivo ELTiS 2.0 Nível 5 com Professor IA.")}</p>
+                      <p>{t(`Alterne entre o Sparky tradicional e o Intensivo ELTiS 2.0 Nível ${eltisCoachState.baseline.targetLevel} com Professor IA.`)}</p>
                     </div>
                   </header>
                   <div className="settings-button-group">
                     <button type="button" className="primary-button" onClick={() => chooseAppMode("eltis")}>
-                      {t("Mudar para o Intensivo ELTiS 2.0 (Nível 5)")}
+                      {t(`Mudar para o Intensivo ELTiS 2.0 (Nível ${eltisCoachState.baseline.targetLevel})`)}
                       <ArrowRight size={17} />
                     </button>
                     <button type="button" className="text-button" onClick={() => chooseAppMode("launcher")}>

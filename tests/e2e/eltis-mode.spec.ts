@@ -23,9 +23,9 @@ async function setupBaseMocks(
         authenticated: true,
         eltisFocusEligible: options.eligible,
         user: {
-          id: options.eligible ? "ana-eltis-user" : "regular-user",
-          email: options.email ?? (options.eligible ? "ana.beatriz@example.com" : "other@example.com"),
-          name: options.name ?? (options.eligible ? "Ana Beatriz" : "Rafael"),
+          id: options.eligible ? "eltis-student-1" : "regular-user",
+          email: options.email ?? (options.eligible ? "student@example.com" : "other@example.com"),
+          name: options.name ?? (options.eligible ? "Estudante Demo" : "Usuario Padrao"),
         },
       },
     }),
@@ -48,6 +48,80 @@ async function setupBaseMocks(
   await page.route("**/api/appearance", (route) =>
     route.fulfill({ json: { storage: "account", preference: appearance } }),
   );
+  await page.route("**/api/eltis-progress", (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ json: { storage: "browser", state: null, revision: 0 } });
+    }
+    return route.fulfill({ json: { ok: true, storage: "browser", revision: 1 } });
+  });
+  let mockActiveExam: Record<string, unknown> | null = null;
+  await page.route("**/api/eltis-exam", async (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        json: { active: mockActiveExam, examToken: mockActiveExam ? "mock-exam-token" : undefined },
+      });
+    }
+    const body = (route.request().postDataJSON() ?? {}) as { action?: string; mode?: string };
+    if (body.action === "start") {
+      mockActiveExam = {
+        id: "mock-exam-1",
+        mode: body.mode === "full-50" ? "full-50" : "sprint-24",
+        bankVersion: "mock",
+        index: 0,
+        section: "Listening",
+        awaitingReadingStart: false,
+        sectionStartedAt: Date.now(),
+        sectionDeadlineAt: Date.now() + 35 * 60 * 1000,
+        listeningDurationSec: 35 * 60,
+        readingDurationSec: 45 * 60,
+        answers: {},
+        eliminated: {},
+        flagged: [],
+        playCounts: {},
+        technicalFailures: [],
+        startedAt: Date.now(),
+        items: [
+          {
+            id: "mock-l1",
+            part: "directions",
+            partLabel: "Listening · Classroom Directions",
+            section: "Listening",
+            axis: "directions",
+            difficulty: 3,
+            prompt: "What should the students do first?",
+            options: ["Open their science notebooks", "Hand in the homework", "Form groups of four", "Wait for the bell"],
+            microSkill: "classroom-sequence",
+            maxPlays: 1,
+            speakerLabel: "Ms. Rivera",
+          },
+          {
+            id: "mock-r1",
+            part: "reading_comprehension",
+            partLabel: "Reading · Academic Passages",
+            section: "Reading",
+            axis: "passages",
+            difficulty: 3,
+            passageTitle: "Lab Safety",
+            passage: "Always wear goggles when mixing liquids.",
+            prompt: "When must students wear goggles?",
+            options: ["When mixing liquids", "During lunch", "After school", "Only on Fridays"],
+            microSkill: "detail-lookup",
+          },
+        ],
+      };
+      return route.fulfill({ json: { active: mockActiveExam, examToken: "mock-exam-token" } });
+    }
+    if (body.action === "resume") {
+      return route.fulfill({
+        json: { active: mockActiveExam, examToken: mockActiveExam ? "mock-exam-token" : undefined },
+      });
+    }
+    if (body.action === "abandon") {
+      mockActiveExam = null;
+      return route.fulfill({ json: { abandoned: true } });
+    }
+    return route.fulfill({ json: { active: mockActiveExam, examToken: "mock-exam-token" } });
+  });
 }
 
 async function paletteColor(page: Page, variable: "--accent" | "--surface" | "--surface-soft") {
@@ -82,7 +156,7 @@ test("non-eligible users enter traditional Sparky directly without seeing the mo
   await expect(page.locator(".settings-eltis-mode")).toHaveCount(0);
 });
 
-test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, uses human Professor redirects, and switches via settings", async ({ page }, info) => {
+test("student sees compact startup carousel on mobile, completes 3-step onboarding, uses human Professor redirects, and switches via settings", async ({ page }, info) => {
   test.setTimeout(info.project.name === "iphone" ? 180_000 : 90_000);
   await setupBaseMocks(page, { eligible: true });
 
@@ -132,8 +206,8 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await expect(launcher).toBeVisible();
   await expect(launcher.locator('[data-mode-card="traditional"]')).toBeVisible();
   await expect(launcher.locator('[data-mode-card="eltis"]')).toBeVisible();
-  await expect(launcher).toContainText("652");
-  await expect(launcher).toContainText("704+");
+  await expect(launcher).toContainText("606");
+  await expect(launcher).toContainText("670+");
   await expect(launcher).not.toContainText("Mostrado apenas uma vez — alterável depois em Configurações");
 
   // Verify mobile carousel tabs + zero horizontal overflow across mobile and desktop
@@ -161,7 +235,7 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await page.getByRole("button", { name: /Entrar no Intensivo ELTiS/ }).click();
   const onboarding = page.locator(".eltis-onboarding");
   await expect(onboarding).toBeVisible();
-  await expect(onboarding).toContainText("652");
+  await expect(onboarding).toContainText("606");
   await page.screenshot({ path: info.outputPath("eltis-onboarding.png"), fullPage: false });
   await onboarding.getByRole("button", { name: "Continuar" }).click();
   await onboarding.getByRole("radio", { name: /10 questões/ }).click();
@@ -170,18 +244,17 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
 
   await expect(page.locator(".eltis-mode-frame")).toBeVisible();
   const heroScore = page.locator(".eltis-hero-score");
-  await expect(heroScore).toContainText("652");
+  await expect(heroScore).toContainText("606");
   await expect(page.locator(".eltis-header-score-pill, .eltis-sidebar-mission")).toHaveCount(0);
   await expect(page.getByRole("progressbar", { name: "Progresso diário de questões ELTiS" })).toHaveJSProperty("value", 0);
   await expect(page.locator(".eltis-hero-actions button")).toHaveCount(1);
-  await expect(page.locator(".eltis-axis-list")).toContainText("621");
-  await expect(page.locator(".eltis-axis-list")).toContainText("626");
+  await expect(page.locator(".eltis-axis-list")).toContainText("606");
   await expect(page.locator(".eltis-today-plan")).toBeVisible();
 
   const detailSheet = page.getByRole("dialog").and(page.locator(".eltis-sheet"));
   await heroScore.click();
   await expect(detailSheet).toBeVisible();
-  await expect(detailSheet).toContainText("652");
+  await expect(detailSheet).toContainText("606");
   await page.keyboard.press("Escape");
   await expect(detailSheet).toBeHidden();
   await expect(heroScore).toBeFocused();
@@ -259,11 +332,11 @@ test("Ana sees compact startup carousel on mobile, completes 3-step onboarding, 
   await expect(page.locator(".eltis-feedback-panel")).toBeVisible();
   await expect(page.locator(".eltis-feedback-meta-row")).toBeVisible();
   expect(await page.locator(".eltis-feedback-panel .eltis-hl").count()).toBeGreaterThanOrEqual(1);
-  await expect(page.getByRole("button", { name: /Explicar com a Professora Pinky/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Perguntar à Pinky/ }).first()).toBeVisible();
   await page.screenshot({ path: info.outputPath("eltis-drill-feedback.png"), fullPage: false });
 
   // 5b. Inspect Strategy Hub playbooks
-  await page.getByRole("button", { name: "Nível 5", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: /^Nível [45]$/ }).filter({ visible: true }).click();
   await expect(page.locator(".eltis-playbook-contrast").first()).toBeVisible();
   await page.screenshot({ path: info.outputPath("eltis-strategy-hub.png"), fullPage: false });
 
@@ -306,7 +379,7 @@ test("Sparky mascot selection displays Professor Sparky in the chat interface", 
   await expect(profSidebar).toHaveAttribute("data-professor-mascot", "sparky");
   await expect(profSidebar.locator(".eltis-prof-header")).toContainText("Professor Sparky");
   await expect(profSidebar.locator(".eltis-prof-sender-name").first()).toContainText("Professor Sparky");
-  await expect(profSidebar.locator(".eltis-prof-answer").first()).toContainText("Oi, Ana Beatriz! O que vamos estudar hoje?");
+  await expect(profSidebar.locator(".eltis-prof-answer").first()).toContainText("Oi, Estudante Demo! O que vamos estudar hoje?");
 });
 
 const TARGET_PHONES = [
@@ -719,7 +792,7 @@ test("Pinky keeps the base portrait opaque during mouth movement, blinking and s
   await expect(base).toHaveCSS("opacity", "1");
 });
 
-test("Ana watches Pinky's ELTiS video lessons across both tracks with bright thumbnails, motion scenes, and dual drill jumps", async ({ page }, info) => {
+test("student watches Pinky's ELTiS video lessons across both tracks with bright thumbnails, motion scenes, and dual drill jumps", async ({ page }, info) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await setupBaseMocks(page, { eligible: true });
