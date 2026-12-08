@@ -1,7 +1,17 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronRight, MessageCircle, PlayCircle } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronRight,
+  ClipboardCheck,
+  Coffee,
+  MessageCircle,
+  PlayCircle,
+  TrendingUp,
+} from "lucide-react";
 import { getSupportLocale, localizeAttribute, supportT, t } from "@/lib/interface-language";
 import type { MascotId } from "@/lib/rewards-shared";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
@@ -20,9 +30,11 @@ import {
   FEATURED_STUDY_PLAN_DURATIONS,
   formatStudyDurationPt,
   type StudyPlanBlock,
+  type StudyPlanBlockId,
   type StudyPlanDuration,
 } from "@/lib/eltis-study-plan";
 import type { EltisCoachState, EltisDiagnosticAxis } from "@/lib/eltis-coach-types";
+import { ScrollReveal } from "@/components/scroll-reveal";
 import { EltisSheet } from "./eltis-sheet";
 
 const SKILL_VIEWS = [
@@ -32,12 +44,21 @@ const SKILL_VIEWS = [
 
 type SkillView = (typeof SKILL_VIEWS)[number]["id"];
 
+const BLOCK_SHORT_LABELS: Record<StudyPlanBlockId, string> = {
+  foundation_lesson: "Base",
+  spaced_review: "Revisão",
+  grammar: "Gramática",
+  reading_inference: "Leitura",
+  listening: "Áudio",
+  error_review: "Erros",
+};
+
 function scorePercent(score: number): number {
   return Math.max(0, Math.min(100, ((score - 500) / 300) * 100));
 }
 
 function scoreLabel(score: number, targetScore: number, targetLevel: 4 | 5) {
-  return t(score >= targetScore ? `Nível ${targetLevel} ✓` : `Faltam +${targetScore - score} p/ N${targetLevel}`);
+  return t(score >= targetScore ? `Nível ${targetLevel} ✓` : `Faltam +${targetScore - score} pts`);
 }
 
 export function EltisDashboard({
@@ -77,12 +98,14 @@ export function EltisDashboard({
   const [skillView, setSkillView] = useState<SkillView>("priority");
   const [localPlanDuration, setLocalPlanDuration] = useState<StudyPlanDuration>(state.planDuration ?? 150);
   const planDuration: StudyPlanDuration = onUpdatePlanDuration ? (state.planDuration ?? 150) : localPlanDuration;
+
   const completedPlanBlocks = useMemo(
     () => new Set(state.completedPlanBlocks ?? []),
     [state.completedPlanBlocks],
   );
   const skillsId = useId();
   const persona = getProfessorPersona(mascot);
+
   const dailyPlan = useMemo(
     () => buildDailyStudyPlan(state, eltisCoachBank, planDuration),
     [state, planDuration],
@@ -94,6 +117,7 @@ export function EltisDashboard({
   const dueReviews = useMemo(() => countDueReviews(state), [state]);
   const mistakes = state.mistakeQueue.length;
   const goalMet = state.dailyAnswered >= state.dailyGoalQuestions;
+
   const visibleAxes = skillView === "priority" ? projected.priorityAxes.slice(0, 3) : projected.priorityAxes;
   const sheetAxis = sheet !== "score" ? sheet : null;
   const axisInfo = sheetAxis ? projected.axes[sheetAxis] : null;
@@ -105,72 +129,67 @@ export function EltisDashboard({
         : [],
     [sheetAxis, state],
   );
+
   const currentBand = bandForScore(projected.projectedOverall);
   const baselineBand = bandForScore(state.baseline.overall);
-  const upcomingAxes = projected.priorityAxes.slice(0, 2);
   const gapToTarget = Math.max(0, state.baseline.targetScore - projected.projectedOverall);
-  const scoreBasisLabel =
-    projected.totalObservations === 0 && !state.baseline.hasOfficialReport
-      ? "base inicial"
-      : "estimativa interna";
+  const deltaFromBaseline = projected.projectedOverall - state.baseline.overall;
 
-  const donutRadius = 58;
-  const donutCircumference = 2 * Math.PI * donutRadius;
-  const donutGap = 3;
-  const donutSegments = dailyPlan.blocks.reduce<
-    Array<{
-      id: string;
-      titlePt: string;
-      minutes: number;
-      colorToken: string;
-      dashLength: number;
-      offset: number;
-    }>
-  >((acc, block) => {
-    const prevEnd = acc.length > 0 ? acc[acc.length - 1].offset + acc[acc.length - 1].dashLength + donutGap : 0;
-    const rawLen = (block.minutes / dailyPlan.durationMinutes) * donutCircumference;
-    const dashLength = Math.max(2, rawLen - donutGap);
-    acc.push({
-      id: block.id,
-      titlePt: block.titlePt,
-      minutes: block.minutes,
-      colorToken: block.colorToken,
-      dashLength,
-      offset: prevEnd,
-    });
-    return acc;
-  }, []);
-  const donutAriaLabel = localizeAttribute(
-    `Distribuição do plano de ${dailyPlan.durationLabelPt} (${dailyPlan.durationMinutes} min): ${dailyPlan.blocks
-      .map((b) => `${b.titlePt} ${b.minutes} min`)
+  const scoreOriginLabel = state.baseline.hasOfficialReport
+    ? projected.totalObservations > 0
+      ? "Estimativa interna (após boletim)"
+      : "Nota oficial registrada"
+    : projected.totalObservations === 0
+      ? "Base inicial (sem simulado)"
+      : "Estimativa interna";
+
+  const completedBlocksCount = dailyPlan.blocks.filter((block) => {
+    const isLesson = block.actionKind === "lesson";
+    return (
+      completedPlanBlocks.has(block.id) ||
+      (isLesson &&
+        Boolean(block.recommendedTopicId && state.completedTopics?.includes(block.recommendedTopicId)) &&
+        Boolean(!block.recommendedVideoEpisodeId || state.watchedVideos.includes(block.recommendedVideoEpisodeId)))
+    );
+  }).length;
+
+  const sessionCyclesCount = dailyPlan.suggestedBreaksCount > 0 ? dailyPlan.suggestedBreaksCount + 1 : 1;
+
+  const planBarAriaLabel = localizeAttribute(
+    `Distribuição do plano de ${dailyPlan.durationLabelPt}: ${dailyPlan.blocks
+      .map((b) => `${BLOCK_SHORT_LABELS[b.id]} ${b.minutes} min`)
       .join(", ")}.`,
   );
 
   let nextAction = {
+    eyebrow: "O que estudar agora",
     title: "Faça o treino de hoje",
-    reason: `8 questões focadas em ${ELTIS_AXIS_META[projected.recommendedNextAxis].labelPt}`,
+    reason: `8 questões focadas em ${ELTIS_AXIS_META[projected.recommendedNextAxis].labelPt}.`,
     label: "Começar treino (8 questões)",
     run: onStartOptimal,
   };
 
   if (mistakes > 0) {
     nextAction = {
+      eyebrow: "Prioridade · Corrigir erros",
       title: mistakes === 1 ? "Revise 1 erro recente" : `Revise ${mistakes} erros recentes`,
-      reason: "Pratique os pontos em que você teve dificuldade.",
+      reason: "Resolver seus erros recentes é o caminho mais rápido para ganhar pontos.",
       label: "Revisar agora",
       run: onStartMistakes,
     };
   } else if (goalMet) {
     nextAction = {
-      title: "Meta de hoje concluída",
-      reason: "Confira sua evolução em um simulado.",
+      eyebrow: "Meta mínima concluída",
+      title: "Pronto para um simulado",
+      reason: "Você já cumpriu o mínimo de hoje. Valide sua evolução em modo prova.",
       label: "Fazer simulado",
       run: onGoToExam,
     };
   } else if (dueReviews > 0) {
     nextAction = {
+      eyebrow: "O que estudar agora",
       title: dueReviews === 1 ? "Revise 1 questão do dia" : `Revise ${dueReviews} questões do dia`,
-      reason: "Reforce o que você já aprendeu.",
+      reason: "Reforce o que você já aprendeu antes de avançar para blocos novos.",
       label: "Começar revisão",
       run: onStartOptimal,
     };
@@ -186,328 +205,466 @@ export function EltisDashboard({
     onStartDrill(axis);
   }
 
+  const unseenDisplay =
+    realPerf.unseenStatus === "ready" && realPerf.unseenAccuracyPct !== null
+      ? {
+          value: `${realPerf.unseenAccuracyPct}%`,
+          detail: `${realPerf.unseenCount} ${t("inéditas feitas")}`,
+          muted: false,
+        }
+      : realPerf.unseenStatus === "evaluating"
+        ? {
+            value: t("Em avaliação"),
+            detail: `${realPerf.unseenCount}/${realPerf.minUnseenSample} ${t("questões")}`,
+            muted: true,
+          }
+        : {
+            value: t("Sem dados"),
+            detail: t("Faça seu 1º treino"),
+            muted: true,
+          };
+
+  const retentionDisplay =
+    realPerf.retentionStatus === "ready" && realPerf.retentionRatePct !== null
+      ? {
+          value: `${realPerf.retentionRatePct}%`,
+          detail: `${realPerf.reviewedCount} ${t("revisadas")}`,
+          muted: false,
+        }
+      : realPerf.retentionStatus === "evaluating"
+        ? {
+            value: t("Em avaliação"),
+            detail: `${realPerf.reviewedCount}/${realPerf.minRetentionSample} ${t("revisões")}`,
+            muted: true,
+          }
+        : {
+            value: t("Sem dados"),
+            detail: t("Após revisões"),
+            muted: true,
+          };
+
   return (
     <div className="eltis-dashboard eltis-home">
-      <section className="eltis-hero-card eltis-home-hero" aria-labelledby="eltis-hero-title">
-        <div className="eltis-home-goal">
-          <p>
-            <span className="eltis-home-greeting">{t("Olá,")} {state.baseline.studentName || userName}</span>
-            <span className="eltis-home-daily-pill">{t("Hoje")} {state.dailyAnswered}/{state.dailyGoalQuestions}</span>
-          </p>
-          <progress
-            max={state.dailyGoalQuestions}
-            value={Math.min(state.dailyAnswered, state.dailyGoalQuestions)}
-            aria-label={localizeAttribute("Progresso diário de questões ELTiS")}
-          />
-        </div>
-        <div className="eltis-home-hero-copy">
-          <h1 id="eltis-hero-title">{t(nextAction.title)}</h1>
-          <p className="eltis-home-reason">{t(nextAction.reason)}</p>
-        </div>
-        <div className="eltis-hero-actions">
-          <button type="button" className="cream-button" onClick={nextAction.run}>
-            {t(nextAction.label)} <ArrowRight size={17} aria-hidden="true" />
-          </button>
-        </div>
-        <button type="button" className="eltis-hero-score" aria-haspopup="dialog" onClick={(event) => openSheet("score", event.currentTarget)}>
-          <span className="eltis-hero-score-inline">
-            <strong className="eltis-hero-score-pill">{projected.projectedOverall}</strong>
-            <span>{t(scoreBasisLabel)} · {t("meta")} {state.baseline.targetScore}</span>
-          </span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
-      </section>
-
-      <section className="eltis-home-section eltis-today-plan eltis-plan-card" aria-labelledby="eltis-daily-plan-title">
-        <div className="eltis-plan-card-header">
-          <div className="eltis-plan-card-title-group">
-            <span className="eltis-plan-eyebrow">{t("Plano diário")}</span>
-            <h2 id="eltis-daily-plan-title">
-              {t(`Plano intensivo · ${dailyPlan.durationLabelPt}`)}
-            </h2>
-          </div>
-          {dailyPlan.daysUntilExam !== null ? (
-            <span className="eltis-plan-countdown">
-              {dailyPlan.daysUntilExam}d {t("p/ prova")}
-            </span>
-          ) : (
-            <span className="eltis-plan-duration-badge">{dailyPlan.durationMinutes} min</span>
-          )}
-        </div>
-
-        <div className="eltis-duration-segmented" role="group" aria-label={localizeAttribute("Duração do plano diário")}>
-          {FEATURED_STUDY_PLAN_DURATIONS.map((dur) => (
-            <button
-              key={dur}
-              type="button"
-              aria-pressed={planDuration === dur}
-              onClick={() => {
-                setLocalPlanDuration(dur);
-                onUpdatePlanDuration?.(dur);
-              }}
-            >
-              {dur === 30 ? "30m" : formatStudyDurationPt(dur)}
-            </button>
-          ))}
-        </div>
-
-        <div className="eltis-plan-overview">
-          <div className="eltis-plan-donut-wrap">
-            <svg
-              className="eltis-plan-donut"
-              viewBox="0 0 160 160"
-              role="img"
-              aria-label={donutAriaLabel}
-            >
-              <title>{donutAriaLabel}</title>
-              <circle
-                cx="80"
-                cy="80"
-                r={donutRadius}
-                fill="none"
-                stroke="var(--line)"
-                strokeWidth="18"
-                opacity="0.25"
+      <div className="eltis-home-grid">
+        {/* PRIMARY COLUMN: Next recommended activity + Daily plan timeline */}
+        <div className="eltis-home-primary">
+          <section className="eltis-hero-card eltis-home-hero" aria-labelledby="eltis-hero-title">
+            <div className="eltis-home-goal">
+              <p className="eltis-home-goal-row">
+                <span className="eltis-home-greeting">
+                  {t("Olá,")} {state.baseline.studentName || userName}
+                </span>
+                <span className="eltis-home-daily-pill" title={localizeAttribute("Meta mínima diária de questões para manter consistência")}>
+                  {t("Meta mínima")} {state.dailyAnswered}/{state.dailyGoalQuestions}
+                </span>
+              </p>
+              <progress
+                max={state.dailyGoalQuestions}
+                value={Math.min(state.dailyAnswered, state.dailyGoalQuestions)}
+                aria-label={localizeAttribute("Progresso diário de questões ELTiS")}
               />
-              {donutSegments.map((seg) => (
-                <circle
-                  key={seg.id}
-                  cx="80"
-                  cy="80"
-                  r={donutRadius}
-                  fill="none"
-                  stroke={seg.colorToken}
-                  strokeWidth="18"
-                  strokeDasharray={`${seg.dashLength} ${donutCircumference}`}
-                  strokeDashoffset={-seg.offset}
-                  transform="rotate(-90 80 80)"
-                >
-                  <title>{`${seg.titlePt}: ${seg.minutes} min`}</title>
-                </circle>
-              ))}
-              <text x="80" y="77" textAnchor="middle" className="eltis-plan-donut-value">
-                {dailyPlan.durationLabelPt}
-              </text>
-              <text x="80" y="95" textAnchor="middle" className="eltis-plan-donut-sub">
-                {`~${dailyPlan.totalRecommendedQuestions} q`}
-              </text>
-            </svg>
-          </div>
+            </div>
 
-          <div className="eltis-kpi-grid" aria-label={localizeAttribute("Indicadores reais de desempenho")}>
-            <div className="eltis-kpi-tile">
-              <strong>{realPerf.unseenAccuracyPct !== null ? `${realPerf.unseenAccuracyPct}%` : "—"}</strong>
-              <span>{t("Inéditas")}</span>
+            <div className="eltis-home-hero-copy">
+              <span className="eltis-home-hero-kicker">{t(nextAction.eyebrow)}</span>
+              <h1 id="eltis-hero-title">{t(nextAction.title)}</h1>
+              <p className="eltis-home-reason">{t(nextAction.reason)}</p>
             </div>
-            <div className="eltis-kpi-tile">
-              <strong>{realPerf.retentionRatePct !== null ? `${realPerf.retentionRatePct}%` : "—"}</strong>
-              <span>{t("Retenção")}</span>
-            </div>
-            <div className={realPerf.dueReviewsCount > 0 ? "eltis-kpi-tile is-accent" : "eltis-kpi-tile"}>
-              <strong>{realPerf.dueReviewsCount}</strong>
-              <span>{t("Revisões")}</span>
-            </div>
-            <div className={realPerf.mistakesCount > 0 ? "eltis-kpi-tile is-alert" : "eltis-kpi-tile"}>
-              <strong>{realPerf.mistakesCount}</strong>
-              <span>{t("Erros ativos")}</span>
-            </div>
-          </div>
-        </div>
 
-        <p className="eltis-plan-summary" lang={getSupportLocale()}>
-          {supportT(dailyPlan.focusSummaryPt)}
-        </p>
+            <div className="eltis-hero-actions">
+              <button type="button" className="cream-button" onClick={nextAction.run}>
+                {t(nextAction.label)} <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
 
-        <ol className="eltis-home-list eltis-plan-blocks" role="list">
-          {dailyPlan.blocks.map((block) => {
-            const isFoundationLesson = block.actionKind === "lesson";
-            const blockDone =
-              completedPlanBlocks.has(block.id) ||
-              (isFoundationLesson &&
-                Boolean(block.recommendedTopicId && state.completedTopics?.includes(block.recommendedTopicId)) &&
-                Boolean(!block.recommendedVideoEpisodeId || state.watchedVideos.includes(block.recommendedVideoEpisodeId)));
-            return (
-              <li key={block.id} data-plan-block={block.id}>
+          <section className="eltis-home-section eltis-today-plan eltis-plan-card" aria-labelledby="eltis-daily-plan-title">
+            <div className="eltis-plan-card-header">
+              <div className="eltis-plan-card-title-group">
+                <h2 id="eltis-daily-plan-title">{t("Plano do dia")}</h2>
+                <p className="eltis-plan-summary" lang={getSupportLocale()}>
+                  {supportT(dailyPlan.focusSummaryPt)}
+                </p>
+              </div>
+              <div className="eltis-plan-header-badges">
+                {dailyPlan.daysUntilExam !== null && (
+                  <span className="eltis-plan-countdown">
+                    {dailyPlan.daysUntilExam}d {t("p/ prova")}
+                  </span>
+                )}
+                <span className="eltis-plan-progress-tag">
+                  {completedBlocksCount}/{dailyPlan.blocks.length} {t("feitos")}
+                </span>
+              </div>
+            </div>
+
+            <div className="eltis-duration-segmented" role="group" aria-label={localizeAttribute("Tempo disponível hoje")}>
+              {FEATURED_STUDY_PLAN_DURATIONS.map((dur) => (
                 <button
+                  key={dur}
                   type="button"
-                  className={blockDone ? "eltis-home-row is-done" : "eltis-home-row"}
+                  aria-pressed={planDuration === dur}
                   onClick={() => {
-                    if (isFoundationLesson) {
-                      if (onOpenFoundationLesson) {
-                        onOpenFoundationLesson({
-                          topicId: block.recommendedTopicId,
-                          videoEpisodeId: block.recommendedVideoEpisodeId,
-                        });
-                      } else {
-                        onGoToLessons?.();
-                      }
-                    } else if (onLaunchPlanBlock) {
-                      onLaunchPlanBlock(block);
-                    } else if (block.actionKind === "mistakes") {
-                      onStartMistakes();
-                    } else if (block.actionKind === "axis" && block.actionAxis) {
-                      onStartDrill(block.actionAxis);
-                    } else {
-                      onStartOptimal();
-                    }
+                    setLocalPlanDuration(dur);
+                    onUpdatePlanDuration?.(dur);
                   }}
                 >
-                  <span
-                    className="eltis-plan-swatch"
-                    style={{ backgroundColor: block.colorToken }}
-                    aria-hidden="true"
-                  />
-                  <span className="eltis-home-row-copy">
-                    <span className="eltis-plan-block-top">
-                      <strong>{t(block.titlePt)}</strong>
-                      <span className="eltis-plan-block-min">{block.minutes} min</span>
-                    </span>
-                    <span className="eltis-plan-block-meta">
-                      {isFoundationLesson ? (
-                        <span className="eltis-plan-block-meta-inline">
-                          <PlayCircle size={12} aria-hidden="true" />
-                          <span>
-                            {supportT(block.cycleLabelPt)} ·{" "}
-                            {block.recommendedQuestions > 0
-                              ? t(`Videoaula + ${block.recommendedQuestions} exercícios`)
-                              : t("Videoaula + conceito")}
-                          </span>
-                        </span>
-                      ) : (
-                        <>
-                          {supportT(block.cycleLabelPt)} · ~{block.recommendedQuestions} {t("questões")}
-                        </>
-                      )}
-                    </span>
-                    <small>{supportT(block.descriptionPt)}</small>
-                  </span>
-                  {blockDone ? <Check size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
+                  {dur === 30 ? "30m" : formatStudyDurationPt(dur)}
                 </button>
-                {block.breakAfterPt && (
-                  <p className="eltis-plan-break-cue" lang={getSupportLocale()}>
-                    {supportT(block.breakAfterPt)}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+              ))}
+            </div>
 
-      <section className="eltis-home-section eltis-home-group" aria-labelledby="eltis-today-plan-title">
-        <div className="eltis-home-section-heading">
-          <h2 id="eltis-today-plan-title">{t("Próximos passos")}</h2>
-        </div>
-        <ol className="eltis-home-list eltis-home-card-list" role="list">
-          {upcomingAxes.map((axis, index) => {
-            const score = projected.axes[axis].projected;
-            const done = index === 0 ? state.dailyAnswered >= Math.ceil(state.dailyGoalQuestions * 0.5) : goalMet;
-            return (
-              <li key={axis}>
-                <button
-                  type="button"
-                  className={done ? "eltis-home-row is-done" : "eltis-home-row"}
-                  onClick={() => onStartDrill(axis)}
-                >
-                  <span className="eltis-home-row-copy">
-                    <strong>{t(`Treinar ${ELTIS_AXIS_META[axis].shortPt}`)}</strong>
-                    <small>
-                      {done
-                        ? t("Feito")
-                        : score < state.baseline.targetScore
-                          ? `${score} pts · ${t(`faltam +${state.baseline.targetScore - score}`).trim()}`
-                          : t(`Nível ${state.baseline.targetLevel} ✓`)}
-                    </small>
-                  </span>
-                  {done ? <Check size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
-                </button>
-              </li>
-            );
-          })}
-          {onGoToLessons && (
-            <li>
-              <button type="button" className="eltis-home-row" onClick={onGoToLessons}>
-                <span className="eltis-home-row-copy">
-                  <strong>{t("Aulas de inglês")}</strong>
-                  <small>Reading · Listening</small>
-                </span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            </li>
-          )}
-          <li>
-            <button type="button" className="eltis-home-row" onClick={onGoToExam}>
-              <span className="eltis-home-row-copy">
-                <strong>{t("Simulado rápido")}</strong>
-                <small>{t("Valide sua evolução")}</small>
+            <div className="eltis-plan-facts" aria-label={localizeAttribute("Resumo do plano escolhido")}>
+              <span>
+                <strong>~{dailyPlan.totalRecommendedQuestions}</strong> {t("questões")}
               </span>
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </li>
-        </ol>
-      </section>
+              <span aria-hidden="true">·</span>
+              <span>
+                <strong>{sessionCyclesCount}</strong> {t(sessionCyclesCount === 1 ? "sessão" : "sessões")}
+              </span>
+              {dailyPlan.suggestedBreaksCount > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    <strong>{dailyPlan.suggestedBreaksCount}</strong> {t("pausas")}
+                  </span>
+                </>
+              )}
+            </div>
 
-      <section className="eltis-home-section" aria-labelledby={`${skillsId}-title`}>
-        <div className="eltis-home-section-heading">
-          <h2 id={`${skillsId}-title`}>{t("Suas habilidades")}</h2>
-          <div className="eltis-home-tabs" role="tablist" aria-labelledby={`${skillsId}-title`}>
-            {SKILL_VIEWS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`${skillsId}-${id}`}
-                aria-selected={skillView === id}
-                aria-controls={`${skillsId}-panel`}
-                tabIndex={skillView === id ? 0 : -1}
-                onClick={() => setSkillView(id)}
-                onKeyDown={(event) => {
-                  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-                  event.preventDefault();
-                  const next = event.key === "Home" ? "priority" : event.key === "End" ? "all" : id === "all" ? "priority" : "all";
-                  setSkillView(next);
-                  document.getElementById(`${skillsId}-${next}`)?.focus();
-                }}
+            {/* Accessible Proportional Bar + Explicit Legend (replaces legendless circular chart) */}
+            <div className="eltis-plan-distribution">
+              <div
+                className="eltis-plan-bar"
+                role="img"
+                aria-label={planBarAriaLabel}
               >
-                <span>{t(label)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div role="tabpanel" id={`${skillsId}-panel`} aria-labelledby={`${skillsId}-${skillView}`}>
-          <ul className="eltis-axis-list eltis-home-list eltis-home-card-list" role="list">
-            {visibleAxes.map((axis) => {
-              const score = projected.axes[axis].projected;
-              return (
-                <li key={axis}>
-                  <button type="button" className="eltis-home-row eltis-home-axis" aria-haspopup="dialog" onClick={(event) => openSheet(axis, event.currentTarget)}>
-                    <span className="eltis-home-row-copy">
-                      <strong>{t(ELTIS_AXIS_META[axis].labelPt)}</strong>
-                      <small>{scoreLabel(score, state.baseline.targetScore, state.baseline.targetLevel)}</small>
-                      <span className="eltis-axis-bar-track" aria-hidden="true">
-                        <span className="eltis-axis-bar-fill" style={{ width: `${scorePercent(score)}%` }} />
-                      </span>
+                {dailyPlan.blocks.map((block) => (
+                  <span
+                    key={block.id}
+                    className="eltis-plan-bar-segment"
+                    style={{
+                      flexGrow: block.minutes,
+                      backgroundColor: block.colorToken,
+                    }}
+                    title={`${block.titlePt}: ${block.minutes} min`}
+                  />
+                ))}
+              </div>
+              <ul className="eltis-plan-legend" aria-label={localizeAttribute("Legenda dos blocos do plano")}>
+                {dailyPlan.blocks.map((block, index) => (
+                  <li key={block.id} className="eltis-plan-legend-item">
+                    <span
+                      className="eltis-plan-legend-dot"
+                      style={{ backgroundColor: block.colorToken }}
+                      aria-hidden="true"
+                    />
+                    <span className="eltis-plan-legend-name">
+                      {index + 1}. {t(BLOCK_SHORT_LABELS[block.id])}
                     </span>
-                    <strong className="eltis-home-axis-score">{score}</strong>
-                    <ChevronRight size={18} aria-hidden="true" />
+                    <span className="eltis-plan-legend-min">{block.minutes}m</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <ol className="eltis-home-list eltis-plan-blocks eltis-plan-timeline" role="list">
+              {dailyPlan.blocks.map((block, index) => {
+                const isFoundationLesson = block.actionKind === "lesson";
+                const blockDone =
+                  completedPlanBlocks.has(block.id) ||
+                  (isFoundationLesson &&
+                    Boolean(block.recommendedTopicId && state.completedTopics?.includes(block.recommendedTopicId)) &&
+                    Boolean(!block.recommendedVideoEpisodeId || state.watchedVideos.includes(block.recommendedVideoEpisodeId)));
+                return (
+                  <li key={block.id} data-plan-block={block.id} className="eltis-timeline-item">
+                    <button
+                      type="button"
+                      className={blockDone ? "eltis-home-row eltis-timeline-row is-done" : "eltis-home-row eltis-timeline-row"}
+                      onClick={() => {
+                        if (isFoundationLesson) {
+                          if (onOpenFoundationLesson) {
+                            onOpenFoundationLesson({
+                              topicId: block.recommendedTopicId,
+                              videoEpisodeId: block.recommendedVideoEpisodeId,
+                            });
+                          } else {
+                            onGoToLessons?.();
+                          }
+                        } else if (onLaunchPlanBlock) {
+                          onLaunchPlanBlock(block);
+                        } else if (block.actionKind === "mistakes") {
+                          onStartMistakes();
+                        } else if (block.actionKind === "axis" && block.actionAxis) {
+                          onStartDrill(block.actionAxis);
+                        } else {
+                          onStartOptimal();
+                        }
+                      }}
+                    >
+                      <span
+                        className={blockDone ? "eltis-timeline-node is-done" : "eltis-timeline-node"}
+                        style={{ ["--node-color" as string]: block.colorToken }}
+                        aria-hidden="true"
+                      >
+                        {blockDone ? <Check size={12} /> : index + 1}
+                      </span>
+                      <span className="eltis-home-row-copy">
+                        <span className="eltis-plan-block-top">
+                          <strong>{t(block.titlePt)}</strong>
+                          <span className="eltis-plan-block-min">{block.minutes} min</span>
+                        </span>
+                        <span className="eltis-plan-block-meta">
+                          {isFoundationLesson ? (
+                            <span className="eltis-plan-block-meta-inline">
+                              <PlayCircle size={12} aria-hidden="true" />
+                              <span>
+                                {supportT(block.cycleLabelPt)} ·{" "}
+                                {block.recommendedQuestions > 0
+                                  ? t(`Videoaula + ${block.recommendedQuestions} exercícios`)
+                                  : t("Videoaula + conceito")}
+                              </span>
+                            </span>
+                          ) : (
+                            <>
+                              {supportT(block.cycleLabelPt)} · ~{block.recommendedQuestions} {t("questões")}
+                            </>
+                          )}
+                        </span>
+                        <small>{supportT(block.descriptionPt)}</small>
+                      </span>
+                      <ChevronRight size={17} className="eltis-row-chevron" aria-hidden="true" />
+                    </button>
+                    {block.breakAfterPt && (
+                      <p className="eltis-plan-break-cue" lang={getSupportLocale()}>
+                        <Coffee size={13} aria-hidden="true" />
+                        <span>{supportT(block.breakAfterPt)}</span>
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        </div>
+
+        {/* SECONDARY COLUMN: ELTiS Evolution + Honest Pedagogical Metrics + Skills + Quick Actions */}
+        <div className="eltis-home-secondary">
+          <ScrollReveal>
+            <section className="eltis-home-section eltis-evolution-section" aria-labelledby="eltis-evolution-title">
+              <h2 id="eltis-evolution-title" className="sr-only">{t("Evolução no ELTiS")}</h2>
+              <button
+                type="button"
+                className="eltis-hero-score eltis-evolution-card"
+                aria-haspopup="dialog"
+                onClick={(event) => openSheet("score", event.currentTarget)}
+              >
+                <div className="eltis-evolution-top">
+                  <span className="eltis-evolution-badge">
+                    <TrendingUp size={13} aria-hidden="true" />
+                    {t(scoreOriginLabel)}
+                  </span>
+                  <span className="eltis-evolution-cta">
+                    {t("Detalhes")} <ChevronRight size={15} aria-hidden="true" />
+                  </span>
+                </div>
+
+                <div className="eltis-evolution-scores">
+                  <div className="eltis-evolution-current">
+                    <strong>{projected.projectedOverall}</strong>
+                    <span>{t(`Nível ${currentBand.level}`)}</span>
+                  </div>
+                  <div className="eltis-evolution-target">
+                    <span>
+                      {t("Meta")} <strong>{state.baseline.targetScore}</strong> (N{state.baseline.targetLevel})
+                    </span>
+                    <small>
+                      {gapToTarget > 0
+                        ? t(`Faltam +${gapToTarget} pts`)
+                        : t(`Meta do Nível ${state.baseline.targetLevel} atingida`)}
+                    </small>
+                  </div>
+                </div>
+
+                <div className="eltis-evolution-bar" aria-hidden="true">
+                  <div
+                    className="eltis-evolution-bar-fill"
+                    style={{ width: `${scorePercent(projected.projectedOverall)}%` }}
+                  />
+                  <span
+                    className="eltis-evolution-target-mark"
+                    style={{ left: `${scorePercent(state.baseline.targetScore)}%` }}
+                  />
+                </div>
+
+                <div className="eltis-evolution-foot">
+                  <span>
+                    {state.baseline.hasOfficialReport
+                      ? `${t("Boletim oficial")}: ${state.baseline.overall}`
+                      : `${t("Escala ELTiS")}: 500–800`}
+                  </span>
+                  {deltaFromBaseline !== 0 ? (
+                    <span className="eltis-evolution-delta">
+                      {deltaFromBaseline > 0 ? `+${deltaFromBaseline}` : deltaFromBaseline} pts
+                    </span>
+                  ) : state.examHistory.length > 0 ? (
+                    <span>
+                      {state.examHistory.length} {t(state.examHistory.length === 1 ? "simulado" : "simulados")}
+                    </span>
+                  ) : (
+                    <span>{t("Sem simulado ainda")}</span>
+                  )}
+                </div>
+              </button>
+            </section>
+          </ScrollReveal>
+
+          <ScrollReveal delayMs={40}>
+            <section className="eltis-home-section eltis-metrics-section" aria-labelledby="eltis-metrics-title">
+              <div className="eltis-home-section-heading">
+                <h2 id="eltis-metrics-title">{t("Indicadores de estudo")}</h2>
+                <span className="eltis-section-meta">
+                  {realPerf.availableUnseenItems} {t("inéditas no banco")}
+                </span>
+              </div>
+
+              <div className="eltis-kpi-grid" aria-label={localizeAttribute("Indicadores reais de desempenho")}>
+                <article className={unseenDisplay.muted ? "eltis-kpi-tile is-muted" : "eltis-kpi-tile"}>
+                  <span className="eltis-kpi-label">{t("Acertos em inéditas")}</span>
+                  <strong className={unseenDisplay.muted ? "is-status" : undefined}>{unseenDisplay.value}</strong>
+                  <small className="eltis-kpi-sub">{unseenDisplay.detail}</small>
+                </article>
+
+                <article className={retentionDisplay.muted ? "eltis-kpi-tile is-muted" : "eltis-kpi-tile"}>
+                  <span className="eltis-kpi-label">{t("Retenção")}</span>
+                  <strong className={retentionDisplay.muted ? "is-status" : undefined}>{retentionDisplay.value}</strong>
+                  <small className="eltis-kpi-sub">{retentionDisplay.detail}</small>
+                </article>
+
+                <article className={realPerf.dueReviewsCount > 0 ? "eltis-kpi-tile is-accent" : "eltis-kpi-tile"}>
+                  <span className="eltis-kpi-label">{t("Revisões pendentes")}</span>
+                  <strong>{realPerf.dueReviewsCount}</strong>
+                  <small className="eltis-kpi-sub">
+                    {realPerf.dueReviewsCount > 0 ? t("Prontas hoje") : t("Tudo em dia")}
+                  </small>
+                </article>
+
+                <article className={realPerf.mistakesCount > 0 ? "eltis-kpi-tile is-alert" : "eltis-kpi-tile"}>
+                  <span className="eltis-kpi-label">{t("Erros ativos")}</span>
+                  <strong>{realPerf.mistakesCount}</strong>
+                  <small className="eltis-kpi-sub">
+                    {realPerf.mistakesCount > 0 ? t("No caderno de erros") : t("Caderno limpo")}
+                  </small>
+                </article>
+              </div>
+            </section>
+          </ScrollReveal>
+
+          <ScrollReveal delayMs={60}>
+            <section className="eltis-home-section" aria-labelledby={`${skillsId}-title`}>
+              <div className="eltis-home-section-heading">
+                <h2 id={`${skillsId}-title`}>{t("Suas habilidades")}</h2>
+                <div className="eltis-home-tabs" role="tablist" aria-labelledby={`${skillsId}-title`}>
+                  {SKILL_VIEWS.map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      id={`${skillsId}-${id}`}
+                      aria-selected={skillView === id}
+                      aria-controls={`${skillsId}-panel`}
+                      tabIndex={skillView === id ? 0 : -1}
+                      onClick={() => setSkillView(id)}
+                      onKeyDown={(event) => {
+                        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                        event.preventDefault();
+                        const next = event.key === "Home" ? "priority" : event.key === "End" ? "all" : id === "all" ? "priority" : "all";
+                        setSkillView(next);
+                        document.getElementById(`${skillsId}-${next}`)?.focus();
+                      }}
+                    >
+                      <span>{t(label)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div role="tabpanel" id={`${skillsId}-panel`} aria-labelledby={`${skillsId}-${skillView}`}>
+                <ul className="eltis-axis-list eltis-home-list eltis-home-card-list" role="list">
+                  {visibleAxes.map((axis) => {
+                    const score = projected.axes[axis].projected;
+                    return (
+                      <li key={axis}>
+                        <button
+                          type="button"
+                          className="eltis-home-row eltis-home-axis"
+                          aria-haspopup="dialog"
+                          onClick={(event) => openSheet(axis, event.currentTarget)}
+                        >
+                          <span className="eltis-home-row-copy">
+                            <strong>{t(ELTIS_AXIS_META[axis].labelPt)}</strong>
+                            <small>{scoreLabel(score, state.baseline.targetScore, state.baseline.targetLevel)}</small>
+                            <span className="eltis-axis-bar-track" aria-hidden="true">
+                              <span className="eltis-axis-bar-fill" style={{ width: `${scorePercent(score)}%` }} />
+                            </span>
+                          </span>
+                          <strong className="eltis-home-axis-score">{score}</strong>
+                          <ChevronRight size={18} className="eltis-row-chevron" aria-hidden="true" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </section>
+          </ScrollReveal>
+
+          <ScrollReveal delayMs={80}>
+            <section className="eltis-home-section eltis-home-shortcuts" aria-labelledby="eltis-shortcuts-title">
+              <h2 id="eltis-shortcuts-title">{t("Acesso rápido")}</h2>
+              <ul className="eltis-home-list eltis-home-card-list" role="list">
+                {onGoToLessons && (
+                  <li>
+                    <button type="button" className="eltis-home-row" onClick={onGoToLessons}>
+                      <span className="eltis-shortcut-icon" aria-hidden="true">
+                        <BookOpen size={17} />
+                      </span>
+                      <span className="eltis-home-row-copy">
+                        <strong>{t("Aulas de inglês")}</strong>
+                        <small>{t("Reading, Listening e vídeos de apoio")}</small>
+                      </span>
+                      <ChevronRight size={18} className="eltis-row-chevron" aria-hidden="true" />
+                    </button>
+                  </li>
+                )}
+                <li>
+                  <button type="button" className="eltis-home-row" onClick={onGoToExam}>
+                    <span className="eltis-shortcut-icon" aria-hidden="true">
+                      <ClipboardCheck size={17} />
+                    </span>
+                    <span className="eltis-home-row-copy">
+                      <strong>{t("Simulado ELTiS")}</strong>
+                      <small>{t("Valide seu nível em formato de prova")}</small>
+                    </span>
+                    <ChevronRight size={18} className="eltis-row-chevron" aria-hidden="true" />
                   </button>
                 </li>
-              );
-            })}
-          </ul>
+                <li>
+                  <button type="button" className="eltis-home-row is-professor-inline" onClick={onOpenProfessor}>
+                    <span className="eltis-prof-card-icon" aria-hidden="true">
+                      <MessageCircle size={17} />
+                    </span>
+                    <span className="eltis-home-row-copy">
+                      <strong>{t(`Tirar dúvida com ${persona.name}`)}</strong>
+                      <small>{t("Explicações por texto ou voz")}</small>
+                    </span>
+                    <ChevronRight size={18} className="eltis-row-chevron" aria-hidden="true" />
+                  </button>
+                </li>
+              </ul>
+            </section>
+          </ScrollReveal>
         </div>
-      </section>
-
-      <button type="button" className="eltis-home-row is-professor" onClick={onOpenProfessor}>
-        <span className="eltis-prof-card-icon" aria-hidden="true">
-          <MessageCircle size={18} />
-        </span>
-        <span className="eltis-home-row-copy">
-          <strong>{t(`Tirar dúvida com ${persona.name}`)}</strong>
-          <small>{t("Texto ou voz, quando quiser")}</small>
-        </span>
-        <ChevronRight size={18} aria-hidden="true" />
-      </button>
+      </div>
 
       <EltisSheet
         open={sheet !== null}
@@ -524,7 +681,7 @@ export function EltisDashboard({
             <div className="eltis-scale-card">
               <div className="eltis-scale-labels">
                 <span>
-                  {t(state.baseline.hasOfficialReport ? "Último resultado:" : "Base inicial:")}{" "}
+                  {t(state.baseline.hasOfficialReport ? "Boletim oficial:" : "Base inicial:")}{" "}
                   <strong>{state.baseline.overall} (N{baselineBand.level})</strong>
                 </span>
                 <span>

@@ -15,6 +15,7 @@ import { t, supportT, getSupportLocale, localizeAttribute } from "@/lib/interfac
 import type { MascotId } from "@/lib/rewards-shared";
 import { getProfessorPersona } from "@/lib/eltis-professor-persona";
 import { ThemePreferenceControl } from "@/components/theme-preference";
+import { ScrollReveal } from "@/components/scroll-reveal";
 import { LearningLanguagePreferences } from "@/components/learning-language-preferences";
 import { NotificationSettings, type useNotificationCenter } from "@/components/notification-center";
 import PushNotifications from "@/components/push-notifications";
@@ -130,7 +131,7 @@ export function EltisSettingsView({
             <div>
               <span className="eltis-diff-badge">{t("APP PADRÃO")}</span>
               <h3>
-                {t("Sparky Tradicional")} ({lessons.length} {t("lições")})
+                {`${t("Sparky Tradicional")} (${lessons.length} ${t("lições")})`}
               </h3>
               <p lang={getSupportLocale()}>
                 {supportT("Curso completo A1–C2, prática de fala, músicas sincronizadas e mascotes.")}
@@ -163,7 +164,8 @@ export function EltisSettingsView({
       </section>
 
       {/* 2. VOICE PROFESSOR PREFS (NO BACKSTAGE JARGON) */}
-      <section className="eltis-card" aria-labelledby="eltis-prof-settings-heading">
+      <ScrollReveal>
+        <section className="eltis-card" aria-labelledby="eltis-prof-settings-heading">
         <div className="eltis-card-header">
           <div>
             <p className="eyebrow">{t(persona.name.toUpperCase())}</p>
@@ -228,14 +230,18 @@ export function EltisSettingsView({
           </label>
         </div>
       </section>
+      </ScrollReveal>
 
       {/* 3. APPEARANCE / PALETTE */}
-      <section className="eltis-card">
-        <ThemePreferenceControl userId={userId} />
-      </section>
+      <ScrollReveal>
+        <section className="eltis-card">
+          <ThemePreferenceControl userId={userId} />
+        </section>
+      </ScrollReveal>
 
       {/* 3b. SUPPORT LANGUAGE, MASCOT & CALM NOTIFICATIONS */}
-      <section className="eltis-card">
+      <ScrollReveal>
+        <section className="eltis-card">
         <LearningLanguagePreferences userId={userId} />
         {(onSelectMascot || onOpenWardrobe) && (
           <div className="eltis-daily-settings-row" style={{ marginTop: "14px" }}>
@@ -268,22 +274,26 @@ export function EltisSettingsView({
           </div>
         )}
       </section>
+      </ScrollReveal>
 
       {notifications && (
-        <section className="eltis-card">
-          <NotificationSettings center={notifications} />
-          <div style={{ marginTop: "12px" }}>
-            <PushNotifications
-              userId={userId}
-              mascot={mascot}
-              onEnabled={() => void notifications.refresh().catch(() => {})}
-            />
-          </div>
-        </section>
+        <ScrollReveal>
+          <section className="eltis-card">
+            <NotificationSettings center={notifications} />
+            <div style={{ marginTop: "12px" }}>
+              <PushNotifications
+                userId={userId}
+                mascot={mascot}
+                onEnabled={() => void notifications.refresh().catch(() => {})}
+              />
+            </div>
+          </section>
+        </ScrollReveal>
       )}
 
       {/* 4. DAILY GOAL & OFFICIAL BASELINE */}
-      <section className="eltis-card" aria-labelledby="eltis-baseline-settings-title">
+      <ScrollReveal>
+        <section className="eltis-card" aria-labelledby="eltis-baseline-settings-title">
         <div className="eltis-card-header">
           <div>
             <p className="eyebrow">{t("META & BOLETIM OFICIAL")}</p>
@@ -293,7 +303,7 @@ export function EltisSettingsView({
         </div>
 
         <div className="eltis-daily-settings-row">
-          <span>{t("Meta diária de questões:")}</span>
+          <span>{t("Meta mínima diária de questões:")}</span>
           <div className="eltis-goal-pills">
             {[10, 15, 25].map((goal) => (
               <button
@@ -398,6 +408,7 @@ export function EltisSettingsView({
           </button>
         </div>
       </section>
+      </ScrollReveal>
     </div>
   );
 }

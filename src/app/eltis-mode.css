@@ -6500,64 +6500,351 @@ html[data-theme="dark"] {
 }
 
 
-/* Modern ELTiS Home Dashboard Redesign */
-.eltis-dashboard.eltis-home {
-  display: grid;
-  gap: 20px;
-  padding-bottom: 18px;
+/* ==========================================================================
+   Sparky ELTiS — Structural UX/UI & Mobile-First Responsive System
+   Overrides legacy high-chrome shell rules with clean surface hierarchy,
+   guaranteed touch targets (>=44px), safe bottom clearance, and desktop grid.
+   ========================================================================== */
+
+/* 1. Shell, Header & Bottom Navigation Safe Areas */
+.app-frame.eltis-mode-frame {
+  min-height: 100dvh;
 }
 
+.eltis-main-stage {
+  min-height: 100dvh;
+}
+
+.eltis-main-stage > .eltis-workspace {
+  padding: var(--space-5) clamp(var(--space-5), 3.6vw, var(--space-10)) var(--space-10);
+}
+
+/* Desktop & Tablet Header (>= 701px): clean right-aligned bar, uniform >=44px targets */
+@media (min-width: 701px) {
+  html[data-palette] .eltis-workspace > .workspace-header.eltis-header,
+  .eltis-workspace > .workspace-header.eltis-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: var(--eltis-workspace-max);
+    margin: 0 auto var(--space-4);
+    padding: 0;
+    min-height: var(--touch-target);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .eltis-mode-frame.is-dashboard .eltis-header-prof {
+    margin-inline-start: 0;
+  }
+
+  .eltis-header .eltis-header-prof {
+    min-height: var(--touch-target);
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-muted);
+    background: var(--surface-1);
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .eltis-header .eltis-header-prof:hover {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+
+  .eltis-header .theme-quick-toggle,
+  .eltis-header .profile-gear {
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    height: var(--touch-target);
+    flex: 0 0 var(--touch-target);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-1);
+  }
+
+  .eltis-header .account-chip {
+    margin-left: 0;
+  }
+
+  .eltis-header .eltis-header-score-pill {
+    margin-right: auto;
+    margin-left: 0;
+    min-height: 36px;
+  }
+}
+
+/* Mobile Shell & Header (<= 700px): compact, flush, zero visual noise, >=44px targets */
+@media (max-width: 700px) {
+  .eltis-main-stage > .eltis-workspace {
+    padding:
+      max(var(--space-3), env(safe-area-inset-top))
+      max(var(--space-4), env(safe-area-inset-right))
+      var(--safe-bottom-clearance)
+      max(var(--space-4), env(safe-area-inset-left));
+  }
+
+  html[data-palette] .eltis-workspace > .workspace-header.eltis-header,
+  .eltis-workspace > .workspace-header.eltis-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    min-height: var(--eltis-header-height-mobile);
+    margin: 0 0 var(--space-3);
+    padding: 0 0 var(--space-2);
+    border: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .eltis-workspace > .eltis-header .mobile-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .eltis-workspace > .eltis-header .mobile-brand .brand {
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+
+  .eltis-workspace > .eltis-header .brand-english {
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Move theme quick-toggle into Settings on mobile to keep top header calm & focused */
+  .eltis-header .theme-quick-toggle {
+    display: none;
+  }
+
+  .eltis-header .eltis-header-score-pill {
+    margin-left: 0;
+    padding: 4px 9px;
+    min-height: 30px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-2);
+    font-size: 12px;
+  }
+
+  .eltis-header > button.eltis-header-prof,
+  .eltis-header > button.profile-gear,
+  .eltis-header > button[class*="bell"] {
+    width: var(--touch-target) !important;
+    min-width: var(--touch-target) !important;
+    height: var(--touch-target) !important;
+    flex: 0 0 var(--touch-target);
+    padding: 0 !important;
+    margin-left: 0;
+    border-radius: var(--radius-sm) !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--foreground);
+    display: grid !important;
+    place-items: center;
+  }
+
+  .eltis-header > button[class*="bell"] > svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .eltis-header > button.eltis-header-prof:hover,
+  .eltis-header > button.profile-gear:hover,
+  .eltis-header > button[class*="bell"]:hover,
+  .eltis-header > button.eltis-header-prof:active,
+  .eltis-header > button.profile-gear:active {
+    background: var(--surface-2) !important;
+    border-color: var(--border-subtle) !important;
+  }
+
+  .eltis-mode-frame.is-dashboard .eltis-header-prof {
+    margin-inline-start: 0;
+  }
+
+  .eltis-mobile-nav {
+    z-index: var(--z-mobile-nav);
+    border-top: 1px solid var(--border-subtle);
+    box-shadow: 0 -8px 24px color-mix(in srgb, var(--shadow-color) 65%, transparent);
+  }
+
+  /* Soft bottom gradient cue above mobile-nav so scrollable content fades gently */
+  .eltis-mobile-nav::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 18px;
+    pointer-events: none;
+    background: linear-gradient(to top, color-mix(in srgb, var(--background) 85%, transparent), transparent);
+  }
+
+  .eltis-mobile-nav button {
+    min-height: 52px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    font-weight: 550;
+  }
+
+  /* Consistent, tighter headings across all ELTiS secondary tabs on mobile */
+  .eltis-workspace .page-heading {
+    margin: var(--space-1) 0 var(--space-4);
+    gap: var(--space-2);
+  }
+
+  .eltis-workspace .page-heading h1 {
+    font-family: var(--font-geist-sans), sans-serif;
+    font-size: clamp(23px, 6.4vw, 29px);
+    font-weight: 750;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    margin-top: var(--space-1);
+    text-wrap: balance;
+  }
+
+  .eltis-workspace .page-description {
+    margin: calc(var(--space-2) * -1) 0 var(--space-4);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+}
+
+@media (max-width: 360px) {
+  .eltis-main-stage > .eltis-workspace {
+    padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right));
+  }
+
+  .eltis-workspace > .eltis-header .mobile-brand .brand {
+    font-size: 17px;
+  }
+
+  .eltis-header .eltis-header-score-pill span {
+    display: none;
+  }
+}
+
+/* 2. ELTiS Home Dashboard — Adaptive Mobile-First + Desktop 2-Column Layout */
+.eltis-dashboard.eltis-home {
+  width: 100%;
+  max-width: var(--eltis-workspace-max);
+  margin-inline: auto;
+  display: block;
+  padding-bottom: 0;
+}
+
+.eltis-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.eltis-home-primary,
+.eltis-home-secondary {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .eltis-home-grid {
+    grid-template-columns: minmax(0, 1.36fr) minmax(320px, 0.94fr);
+    gap: var(--space-6);
+  }
+
+  .eltis-home-primary,
+  .eltis-home-secondary {
+    gap: var(--space-5);
+  }
+}
+
+/* 3. Next Recommended Activity Hero Card ("O que estudar agora?") */
 .eltis-home .eltis-home-hero {
   position: relative;
   display: grid;
-  gap: 14px;
-  padding: 18px 18px 12px;
-  border-radius: 22px;
-  border: 1px solid color-mix(in srgb, var(--hero-text) 14%, var(--line));
-  background:
-    radial-gradient(circle at 92% 6%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 46%),
-    var(--hero);
-  box-shadow: 0 12px 32px var(--shadow-color);
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--hero-text) 10%, transparent);
+  background: var(--hero);
+  color: var(--hero-text);
+  box-shadow: var(--elev-1);
   overflow: hidden;
 }
 
 .eltis-home .eltis-home-goal {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+}
+
+.eltis-home .eltis-home-goal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .eltis-home .eltis-home-greeting {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 550;
   color: var(--hero-muted);
 }
 
 .eltis-home .eltis-home-daily-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--hero-text) 11%, transparent);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--hero-text) 10%, transparent);
   color: var(--hero-text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
 .eltis-home .eltis-home-goal progress {
-  height: 6px;
-  border-radius: 999px;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 5px;
+  border: 0;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: color-mix(in srgb, var(--hero-text) 14%, transparent);
 }
 
+.eltis-home .eltis-home-goal progress::-webkit-progress-bar {
+  background: color-mix(in srgb, var(--hero-text) 14%, transparent);
+  border-radius: var(--radius-pill);
+}
+
 .eltis-home .eltis-home-goal progress::-webkit-progress-value {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
 }
 
 .eltis-home .eltis-home-goal progress::-moz-progress-bar {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
 }
 
@@ -6566,74 +6853,72 @@ html[data-theme="dark"] {
   gap: 4px;
 }
 
+.eltis-home-hero-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
 .eltis-home-hero h1 {
-  font-size: clamp(22px, 5.8vw, 27px);
-  line-height: 1.16;
-  letter-spacing: -0.02em;
-  font-weight: 800;
+  font-size: clamp(21px, 5.4vw, 26px);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  font-weight: 780;
+  color: var(--hero-text);
+  text-wrap: balance;
 }
 
 .eltis-home-reason {
   margin: 0;
   font-size: 13.5px;
-  line-height: 1.45;
+  line-height: 1.48;
   color: var(--hero-muted);
+}
+
+.eltis-home .eltis-hero-actions {
+  margin-top: 2px;
 }
 
 .eltis-home .eltis-hero-actions .cream-button {
   width: 100%;
   min-height: 48px;
-  border-radius: 14px;
+  padding: 12px 18px;
+  border-radius: var(--radius-md);
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.01em;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: none;
 }
 
-.eltis-home-hero .eltis-hero-score {
-  min-height: 44px;
-  margin: 2px -4px -2px;
-  padding: 8px 4px 4px;
-  border-top: 1px solid color-mix(in srgb, var(--hero-text) 12%, transparent);
+@media (min-width: 768px) {
+  .eltis-home .eltis-home-hero {
+    padding: var(--space-6);
+  }
+
+  .eltis-home .eltis-hero-actions .cream-button {
+    width: auto;
+    min-width: 240px;
+  }
 }
 
-.eltis-hero-score-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.eltis-hero-score-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--hero-text) 14%, transparent);
-  color: var(--hero-text);
-  font-size: 13px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Unified Daily Plan Card */
+/* 4. Daily Study Plan + Accessible Proportional Bar + Connected Timeline */
 .eltis-home .eltis-plan-card {
   display: grid;
-  gap: 14px;
-  padding: 18px;
-  border-radius: 22px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: 0 10px 28px var(--shadow-color);
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  box-shadow: var(--elev-0);
 }
 
 .eltis-plan-card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .eltis-plan-card-title-group {
@@ -6642,52 +6927,51 @@ html[data-theme="dark"] {
   min-width: 0;
 }
 
-.eltis-plan-eyebrow {
-  font-size: 10.5px;
-  font-weight: 750;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
 .eltis-plan-card h2 {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.22;
+  font-size: var(--text-lg);
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--foreground);
 }
 
-.eltis-plan-countdown,
-.eltis-plan-duration-badge {
+.eltis-plan-summary {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.eltis-plan-header-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.eltis-plan-countdown {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  color: var(--muted);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--foreground);
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.eltis-plan-countdown {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
-  color: var(--foreground);
-}
-
-/* Sleek 5-segment Duration Control */
+/* 5-option Segmented Duration Selector (>=44px tap target) */
 .eltis-duration-segmented {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--surface-soft);
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
 }
 
 .eltis-duration-segmented button {
@@ -6697,176 +6981,210 @@ html[data-theme="dark"] {
   justify-content: center;
   width: 100%;
   min-width: 0;
-  min-height: 38px;
-  padding: 6px 4px;
+  min-height: var(--touch-target);
+  padding: 6px 2px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(var(--radius-md) - 4px);
   background: transparent;
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 680;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .eltis-duration-segmented button:hover:not([aria-pressed="true"]) {
   color: var(--foreground);
-  background: color-mix(in srgb, var(--surface-strong) 55%, transparent);
+  background: color-mix(in srgb, var(--surface-3) 60%, transparent);
 }
 
 .eltis-duration-segmented button[aria-pressed="true"] {
   background: var(--primary);
   color: var(--on-primary);
-  box-shadow: 0 3px 10px var(--shadow-color);
+  box-shadow: var(--elev-1);
 }
 
-.eltis-duration-segmented button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Compact Side-by-Side Donut + 2x2 Bento KPI Grid */
-.eltis-plan-overview {
-  display: grid;
-  grid-template-columns: 118px minmax(0, 1fr);
-  gap: 14px;
+/* Plan Facts Strip (distinguishes plan questions from daily minimum goal) */
+.eltis-plan-facts {
+  display: flex;
   align-items: center;
-}
-
-.eltis-plan-overview .eltis-plan-donut-wrap {
-  padding: 0;
-}
-
-.eltis-plan-overview .eltis-plan-donut {
-  width: 118px;
-  height: 118px;
-}
-
-.eltis-plan-overview .eltis-plan-donut-value {
-  font-size: 22px;
-  font-weight: 800;
-}
-
-.eltis-plan-overview .eltis-plan-donut-sub {
-  font-size: 11.5px;
-  font-weight: 650;
-}
-
-.eltis-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  min-width: 0;
-}
-
-.eltis-kpi-tile {
-  display: grid;
-  gap: 2px;
-  padding: 9px 11px;
-  border-radius: 13px;
-  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
-  background: var(--surface-soft);
-  min-width: 0;
-}
-
-.eltis-kpi-tile strong {
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-  color: var(--foreground);
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-size: 12.5px;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.eltis-kpi-tile span {
+.eltis-plan-facts strong {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.eltis-plan-progress-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--foreground);
   font-size: 11.5px;
-  font-weight: 600;
-  color: var(--muted);
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Accessible Proportional Bar + Explicit Legend */
+.eltis-plan-distribution {
+  display: grid;
+  gap: 10px;
+}
+
+.eltis-plan-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 10px;
+  width: 100%;
+  border-radius: var(--radius-pill);
   overflow: hidden;
-  text-overflow: ellipsis;
+  background: var(--surface-2);
 }
 
-.eltis-kpi-tile.is-accent {
-  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface-soft));
+.eltis-plan-bar-segment {
+  display: block;
+  min-width: 6px;
+  border-radius: 3px;
+  transition: flex-grow var(--dur-base) var(--ease-standard);
 }
 
-.eltis-kpi-tile.is-accent strong {
-  color: var(--accent);
-}
-
-.eltis-kpi-tile.is-alert {
-  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
-  background: color-mix(in srgb, var(--danger) 10%, var(--surface-soft));
-}
-
-.eltis-kpi-tile.is-alert strong {
-  color: var(--danger);
-}
-
-.eltis-plan-summary {
+.eltis-plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   margin: 0;
-  font-size: 12.5px;
-  line-height: 1.48;
+  padding: 0;
+  list-style: none;
+}
+
+.eltis-plan-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.eltis-plan-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.eltis-plan-legend-name {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.eltis-plan-legend-min {
   color: var(--muted);
 }
 
-/* Plan Cycle Blocks */
-.eltis-plan-card .eltis-plan-blocks {
-  gap: 8px;
+/* Connected Vertical Timeline (low chrome, clear progression, no heavy nested boxes) */
+.eltis-plan-card .eltis-plan-timeline {
+  display: grid;
+  gap: 0;
+  margin-top: 2px;
+  border-top: 1px solid var(--border-subtle);
 }
 
-.eltis-plan-card .eltis-plan-blocks .eltis-home-row {
-  padding: 11px 12px;
-  min-height: 58px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
-  background: var(--surface-soft);
-  gap: 11px;
+.eltis-timeline-item {
+  position: relative;
+  display: grid;
+  gap: 0;
 }
 
-.eltis-plan-card .eltis-plan-blocks .eltis-home-row:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  background: color-mix(in srgb, var(--surface-soft) 84%, var(--accent-soft));
+.eltis-timeline-item + .eltis-timeline-item {
+  border-top: 1px solid var(--border-subtle);
 }
 
-.eltis-plan-card .eltis-plan-swatch {
-  width: 4px;
-  height: 32px;
-  border-radius: 999px;
-  box-shadow: none;
+.eltis-plan-card .eltis-plan-timeline .eltis-timeline-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 13px 4px;
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.eltis-plan-card .eltis-plan-timeline .eltis-timeline-row:hover {
+  background: var(--surface-2);
+  border-color: transparent;
+}
+
+.eltis-timeline-node {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 50%;
+  font-size: 11.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--node-color, var(--accent)) 18%, var(--surface-2));
+  border: 1.5px solid color-mix(in srgb, var(--node-color, var(--accent)) 68%, transparent);
+}
+
+.eltis-timeline-node.is-done {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
 }
 
 .eltis-plan-block-top {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
+  flex-wrap: nowrap;
 }
 
 .eltis-plan-block-top strong {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 680;
   color: var(--foreground);
+  line-height: 1.3;
 }
 
 .eltis-plan-block-min {
   flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 680;
   font-variant-numeric: tabular-nums;
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
 .eltis-plan-card .eltis-plan-block-meta {
   display: block;
-  font-size: 11.5px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
   line-height: 1.38;
 }
 
@@ -6882,120 +7200,425 @@ html[data-theme="dark"] {
   color: var(--accent);
 }
 
-.eltis-plan-card .eltis-plan-break-cue {
-  width: 100%;
-  margin: 2px 0;
-  padding: 7px 12px;
-  border-radius: 12px;
-  font-size: 11.5px;
-  line-height: 1.38;
-}
-
 .eltis-plan-card .eltis-home-row-copy small {
-  font-size: 12px;
-  line-height: 1.38;
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: var(--muted);
 }
 
-/* Grouped Secondary Sections (Próximos passos, Suas habilidades, Professora) */
+.eltis-row-chevron {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.eltis-plan-card .eltis-plan-break-cue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0 0 var(--space-2);
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.eltis-plan-card .eltis-plan-break-cue svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+/* 5. ELTiS Evolution Card (distinguishes official baseline vs internal estimate) */
+.eltis-evolution-card {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--foreground);
+  text-align: left;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.eltis-evolution-card:hover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface-1) 88%, var(--surface-2));
+}
+
+.eltis-evolution-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.eltis-evolution-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 680;
+  color: var(--accent);
+}
+
+.eltis-evolution-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.eltis-evolution-scores {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.eltis-evolution-current {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.eltis-evolution-current strong {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.eltis-evolution-current span {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.eltis-evolution-target {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.eltis-evolution-target strong {
+  color: var(--foreground);
+}
+
+.eltis-evolution-target small {
+  font-size: 11.5px;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.eltis-evolution-bar {
+  position: relative;
+  height: 7px;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: visible;
+}
+
+.eltis-evolution-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+.eltis-evolution-target-mark {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--foreground);
+  opacity: 0.72;
+}
+
+.eltis-evolution-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.eltis-evolution-delta {
+  font-weight: 700;
+  color: var(--success);
+}
+
+/* 6. Honest Pedagogical Indicators (ZERO truncation at 320px–1920px!) */
 .eltis-home-section:not(.eltis-plan-card) {
   display: grid;
   gap: 10px;
 }
 
 .eltis-home-section:not(.eltis-plan-card) h2 {
-  font-size: 16.5px;
-  font-weight: 750;
-  letter-spacing: -0.01em;
-  padding-inline: 2px;
+  font-size: 15.5px;
+  font-weight: 740;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
 }
 
+.eltis-section-meta {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.eltis-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.eltis-kpi-tile {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  min-width: 0;
+}
+
+.eltis-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+  /* Explicitly allow clean wrapping — NEVER truncate essential indicator labels */
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+}
+
+.eltis-kpi-tile strong {
+  font-size: 20px;
+  font-weight: 780;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.eltis-kpi-tile strong.is-status {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  padding-top: 2px;
+}
+
+.eltis-kpi-sub {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: normal;
+}
+
+.eltis-kpi-tile.is-muted {
+  background: color-mix(in srgb, var(--surface-1) 60%, var(--surface-2));
+}
+
+.eltis-kpi-tile.is-accent {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-subtle));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
+}
+
+.eltis-kpi-tile.is-accent strong {
+  color: var(--accent);
+}
+
+.eltis-kpi-tile.is-alert {
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--border-subtle));
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface-1));
+}
+
+.eltis-kpi-tile.is-alert strong {
+  color: var(--danger);
+}
+
+/* 7. Grouped Lists (Skills & Quick Actions) — Calm, Low-Chrome Surfaces */
 .eltis-home-card-list {
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
   overflow: hidden;
-  box-shadow: 0 6px 20px var(--shadow-color);
+  box-shadow: var(--elev-0);
 }
 
 .eltis-home-card-list > li + li {
-  border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .eltis-home-card-list .eltis-home-row {
-  padding: 13px 16px;
-  min-height: 58px;
+  padding: 13px var(--space-4);
+  min-height: 54px;
+  gap: var(--space-3);
 }
 
 .eltis-home-card-list .eltis-home-row:hover {
-  background: color-mix(in srgb, var(--surface-soft) 65%, transparent);
+  background: var(--surface-2);
 }
 
 .eltis-home .eltis-home-tabs {
-  padding: 3px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface-soft);
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
   gap: 2px;
 }
 
 .eltis-home .eltis-home-tabs button {
-  min-height: 34px;
+  min-height: 36px;
   padding: 0;
 }
 
 .eltis-home .eltis-home-tabs button span {
-  padding: 6px 12px;
+  padding: 5px 11px;
   font-size: 12px;
+  font-weight: 600;
 }
 
 .eltis-home .eltis-home-tabs button[aria-selected="true"] span {
-  background: var(--surface);
+  background: var(--surface-1);
   color: var(--foreground);
-  box-shadow: 0 2px 6px var(--shadow-color);
+  box-shadow: var(--elev-1);
 }
 
 .eltis-home .eltis-home-axis .eltis-axis-bar-track {
-  height: 5px;
-  margin-top: 5px;
-  border-radius: 999px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
+  background: var(--surface-2);
 }
 
 .eltis-home .eltis-home-axis .eltis-axis-bar-fill {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
 }
 
-.eltis-home .eltis-home-row.is-professor {
-  padding: 14px 16px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: 0 6px 20px var(--shadow-color);
-}
-
-.eltis-home .eltis-home-row.is-professor:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  background: color-mix(in srgb, var(--surface) 90%, var(--accent-soft));
-}
-
+.eltis-shortcut-icon,
 .eltis-prof-card-icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 
-@media (max-width: 350px) {
-  .eltis-plan-overview {
-    grid-template-columns: 1fr;
-    justify-items: center;
+.eltis-shortcut-icon {
+  background: var(--surface-2);
+  color: var(--foreground);
+}
+
+.eltis-prof-card-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 8. Secondary Views Structural Polish (Settings, Strategy, Lessons, Drills, Exam) */
+.eltis-dashboard,
+.eltis-drill-hub,
+.eltis-exam-hub,
+.eltis-strategy-hub,
+.eltis-settings-view,
+.eltis-study {
+  max-width: var(--eltis-workspace-max);
+  margin-inline: auto;
+}
+
+.eltis-card {
+  border-color: var(--border-subtle);
+  box-shadow: var(--elev-0);
+}
+
+.eltis-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: nowrap;
+}
+
+.eltis-card-header > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.eltis-card-header > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+@media (max-width: 520px) {
+  .eltis-card-header:has(> button) {
+    flex-wrap: wrap;
   }
 
-  .eltis-kpi-grid {
+  .eltis-card-header > button {
     width: 100%;
+    justify-content: center;
+  }
+
+  .eltis-evolution-scores {
+    align-items: flex-start;
+  }
+
+  .eltis-evolution-target {
+    justify-items: start;
+  }
+}
+
+@media (max-width: 350px) {
+  .eltis-home .eltis-home-hero,
+  .eltis-home .eltis-plan-card {
+    padding: var(--space-4);
+  }
+
+  .eltis-duration-segmented button {
+    font-size: 11.5px;
+  }
+
+  .eltis-kpi-tile {
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eltis-plan-bar-segment,
+  .eltis-duration-segmented button,
+  .eltis-evolution-card,
+  .eltis-plan-card .eltis-plan-timeline .eltis-timeline-row {
+    transition: none;
   }
 }

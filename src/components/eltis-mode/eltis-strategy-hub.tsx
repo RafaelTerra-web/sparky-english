@@ -13,6 +13,7 @@ import {
 import { ELTIS_AXIS_META } from "@/lib/eltis-coach-state";
 import type { EltisCoachItem, EltisCoachState, EltisDiagnosticAxis } from "@/lib/eltis-coach-types";
 import { PedagogicalText } from "@/components/eltis-mode/pedagogical-text";
+import { ScrollReveal } from "@/components/scroll-reveal";
 
 const itemById = new Map(eltisCoachBank.map((item) => [item.id, item]));
 
@@ -90,7 +91,8 @@ export function EltisStrategyHub({
       </section>
 
       {/* LEVEL 5 PLAYBOOKS */}
-      <section className="eltis-card" aria-labelledby="eltis-playbooks-title">
+      <ScrollReveal>
+        <section className="eltis-card" aria-labelledby="eltis-playbooks-title">
         <div className="eltis-card-header">
           <div>
             <p className="eyebrow">{t(`PLAYBOOKS RUMO AO NÍVEL ${targetLevel}`)}</p>
@@ -148,9 +150,11 @@ export function EltisStrategyHub({
           ))}
         </div>
       </section>
+      </ScrollReveal>
 
       {/* CURATED SPARKY B1-C2 LESSONS */}
-      <section className="eltis-card" aria-labelledby="eltis-curated-title">
+      <ScrollReveal>
+        <section className="eltis-card" aria-labelledby="eltis-curated-title">
         <div className="eltis-card-header">
           <div>
             <p className="eyebrow">{t("AULAS DO SPARKY SELECIONADAS PARA VOCÊ")}</p>
@@ -230,6 +234,7 @@ export function EltisStrategyHub({
           })}
         </div>
       </section>
+      </ScrollReveal>
     </div>
   );
 }
