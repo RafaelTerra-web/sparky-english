@@ -321,3 +321,31 @@ test("Pinky activeStudyContext formats system context and powers lesson/video-aw
   const easyQReply = buildLocalEltisTutorResponse("Me faz uma pergunta fácil sobre esse tema", ctx);
   assert.match(easyQReply.answer, /Simple Past na Prática/);
 });
+
+test("computeRealPerformanceSummary reports honest confidence states for small samples and unseen pool count", () => {
+  let state = blankEltisCoachState("2026-12-01");
+  const initialPerf = computeRealPerformanceSummary(state, eltisCoachBank, new Date("2026-12-01T12:00:00Z"));
+  assert.equal(initialPerf.unseenStatus, "empty");
+  assert.equal(initialPerf.retentionStatus, "empty");
+  assert.equal(initialPerf.availableUnseenItems, eltisCoachBank.length);
+  assert.equal(initialPerf.studyDaysCount, 0);
+
+  // 2 unseen items -> evaluating (never misleading 100% ready)
+  for (const item of eltisCoachBank.slice(0, 2)) {
+    state = recordDrillAnswer(state, item, item.answer, 30, new Date("2026-12-01T12:05:00Z"));
+  }
+  const smallPerf = computeRealPerformanceSummary(state, eltisCoachBank, new Date("2026-12-01T12:10:00Z"));
+  assert.equal(smallPerf.unseenStatus, "evaluating");
+  assert.equal(smallPerf.unseenCount, 2);
+  assert.equal(smallPerf.availableUnseenItems, eltisCoachBank.length - 2);
+  assert.equal(smallPerf.studyDaysCount, 1);
+
+  // 5 unseen items -> ready
+  for (const item of eltisCoachBank.slice(2, 5)) {
+    state = recordDrillAnswer(state, item, item.answer, 30, new Date("2026-12-02T12:05:00Z"));
+  }
+  const readyPerf = computeRealPerformanceSummary(state, eltisCoachBank, new Date("2026-12-02T12:10:00Z"));
+  assert.equal(readyPerf.unseenStatus, "ready");
+  assert.equal(readyPerf.unseenCount, 5);
+  assert.equal(readyPerf.studyDaysCount, 2);
+});

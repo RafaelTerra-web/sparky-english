@@ -252,11 +252,23 @@ export type ErrorCategoryKey =
   | "time_pressure"
   | "technical_audio";
 
+export const MIN_UNSEEN_EVAL_SAMPLE = 5;
+export const MIN_RETENTION_EVAL_SAMPLE = 3;
+
+export type MetricConfidenceStatus = "empty" | "evaluating" | "ready";
+
 export type RealPerformanceSummary = {
   unseenAccuracyPct: number | null;
   unseenCount: number;
+  unseenStatus: MetricConfidenceStatus;
+  minUnseenSample: number;
   retentionRatePct: number | null;
   reviewedCount: number;
+  retentionStatus: MetricConfidenceStatus;
+  minRetentionSample: number;
+  availableUnseenItems: number;
+  studyDaysCount: number;
+  recentExamDelta: number | null;
   avgTimeRatio: number | null;
   dueReviewsCount: number;
   mistakesCount: number;
@@ -457,14 +469,14 @@ export function buildDailyStudyPlan(
       ? [
           {
             id: "foundation_lesson" as const,
-            titlePt: "Aula de Inglês (Videoaula + Conceito)",
+            titlePt: "Aula de inglês (vídeo + prática)",
             minutes: minutesMap.foundation_lesson,
             descriptionPt: foundationLesson.unlocksTitlePt
-              ? `Pré-requisito recomendado: comece por "${foundationLesson.titlePt}" (videoaula + aula guiada) para destravar "${foundationLesson.unlocksTitlePt}".`
+              ? `Comece por "${foundationLesson.titlePt}" para destravar "${foundationLesson.unlocksTitlePt}".`
               : !foundationLesson.videoWatched
-                ? `Assista à videoaula "${foundationLesson.titlePt}" e faça os exercícios fáceis antes de subir ao ritmo ELTiS.`
-                : `Conclua a aula guiada "${foundationLesson.titlePt}" com exemplos em áudio e questões fáceis de fixação.`,
-            cycleLabelPt: "Ciclo 1 · Base & Videoaula",
+                ? `Assista à aula "${foundationLesson.titlePt}" e resolva os exercícios guiados.`
+                : `Conclua a aula "${foundationLesson.titlePt}" com exemplos em áudio e prática inicial.`,
+            cycleLabelPt: "Ciclo 1 · Base",
             recommendedQuestions: estimateQuestions("foundation_lesson", minutesMap.foundation_lesson),
             colorToken: BLOCK_COLOR_TOKENS.foundation_lesson,
             actionKind: "lesson" as const,
@@ -479,9 +491,9 @@ export function buildDailyStudyPlan(
       minutes: minutesMap.spaced_review,
       descriptionPt:
         dueReviews > 0
-          ? `${dueReviews} questão(ões) prontas para recuperação ativa antes que a memória esfrie.`
-          : "Aquecimento de recuperação ativa para consolidar regras e padrões já estudados.",
-      cycleLabelPt: "Ciclo 1 · Aquecimento",
+          ? `${dueReviews} ${dueReviews === 1 ? "questão pendente" : "questões pendentes"} para reforçar a memória.`
+          : "Aquecimento rápido para fixar regras e padrões já vistos.",
+      cycleLabelPt: "Ciclo 1 · Revisão",
       recommendedQuestions: estimateQuestions("spaced_review", minutesMap.spaced_review),
       colorToken: BLOCK_COLOR_TOKENS.spaced_review,
       actionKind: "optimal",
@@ -491,13 +503,12 @@ export function buildDailyStudyPlan(
       titlePt: "Gramática contextualizada",
       minutes: minutesMap.grammar,
       descriptionPt:
-        "Regras que mais alteram o sentido no ELTiS + armadilhas clássicas de interferência PT-BR.",
-      cycleLabelPt: "Ciclo 1 · Base gramatical",
+        "Estruturas mais cobradas no ELTiS e erros comuns de quem fala português.",
+      cycleLabelPt: "Ciclo 1 · Gramática",
       recommendedQuestions: estimateQuestions("grammar", minutesMap.grammar),
       ...(includeBreaks
         ? {
-            breakAfterPt:
-              "Pausa sugerida de 5 min após este bloco (hidratação e descanso visual antes do Ciclo 2)",
+            breakAfterPt: "Pausa de 5 min · hidratação e descanso visual",
           }
         : {}),
       colorToken: BLOCK_COLOR_TOKENS.grammar,
@@ -509,13 +520,12 @@ export function buildDailyStudyPlan(
       titlePt: "Reading e inferência",
       minutes: minutesMap.reading_inference,
       descriptionPt:
-        "Textos acadêmicos, cruzamento com tabelas de dados e leitura nas entrelinhas sem extrapolar.",
-      cycleLabelPt: "Ciclo 2 · Leitura profunda",
+        "Textos acadêmicos, leitura de tabelas e compreensão nas entrelinhas.",
+      cycleLabelPt: "Ciclo 2 · Leitura",
       recommendedQuestions: estimateQuestions("reading_inference", minutesMap.reading_inference),
       ...(includeBreaks
         ? {
-            breakAfterPt:
-              "Pausa sugerida de 5 min após este bloco (descanso auditivo para entrar focado no Listening)",
+            breakAfterPt: "Pausa de 5 min · descanse antes do Listening",
           }
         : {}),
       colorToken: BLOCK_COLOR_TOKENS.reading_inference,
@@ -527,8 +537,8 @@ export function buildDailyStudyPlan(
       titlePt: "Listening acadêmico",
       minutes: minutesMap.listening,
       descriptionPt:
-        "Instruções escolares, matemática falada, diálogos com duas vozes e palestras curtas.",
-      cycleLabelPt: "Ciclo 3 · Áudio acadêmico",
+        "Instruções escolares, matemática falada, diálogos e palestras curtas.",
+      cycleLabelPt: "Ciclo 3 · Áudio",
       recommendedQuestions: estimateQuestions("listening", minutesMap.listening),
       colorToken: BLOCK_COLOR_TOKENS.listening,
       actionAxis: "listening",
@@ -536,13 +546,13 @@ export function buildDailyStudyPlan(
     },
     {
       id: "error_review",
-      titlePt: "Revisão de erros & Transferência",
+      titlePt: "Revisão de erros e prática final",
       minutes: minutesMap.error_review,
       descriptionPt:
         mistakes > 0
-          ? `Fechamento ativo: revise ${mistakes} erro(s) recentes e resolva uma questão equivalente inédita.`
-          : "Fechamento ativo com questões de transferência inéditas para confirmar compreensão real.",
-      cycleLabelPt: "Ciclo 3 · Fechamento & Transferência",
+          ? `Revise ${mistakes} ${mistakes === 1 ? "erro recente" : "erros recentes"} e teste uma questão equivalente inédita.`
+          : "Questões inéditas para confirmar se o conteúdo ficou firme.",
+      cycleLabelPt: "Ciclo 3 · Fechamento",
       recommendedQuestions: estimateQuestions("error_review", minutesMap.error_review),
       colorToken: BLOCK_COLOR_TOKENS.error_review,
       actionKind: mistakes > 0 ? "mistakes" : "optimal",
@@ -555,14 +565,14 @@ export function buildDailyStudyPlan(
 
   const focusSummaryPt =
     daysUntilExam !== null && daysUntilExam <= 1
-      ? `Véspera de prova (${daysUntilExam} dia): sessão leve de ${durationLabelPt} para revisar erros sem cansaço.`
+      ? "Véspera de prova: sessão leve para revisar erros sem cansar."
       : daysUntilExam !== null && daysUntilExam <= 14
-        ? `Reta final (${daysUntilExam} dia(s)): plano de ${durationLabelPt} com foco em simulados cronometrados, velocidade e caderno de erros.`
+        ? `Reta final (${daysUntilExam} ${daysUntilExam === 1 ? "dia" : "dias"}): foco em simulados, ritmo e revisão de erros.`
         : daysUntilExam !== null
-          ? `Faltam ${daysUntilExam} dias: siga o ritmo de 1 simulado completo por semana e ${durationLabelPt} diários nos eixos prioritários.`
-          : durationMinutes >= 120
-            ? `Jornada intensiva de ${durationLabelPt} em 3 ciclos ergonômicos com micro-pausas para máxima retenção sem fadiga.`
-            : "Rotina equilibrada priorizando compreensão real e transferência para questões inéditas.";
+          ? `Faltam ${daysUntilExam} dias para a prova: combine o treino diário com 1 simulado por semana.`
+          : suggestedBreaksCount > 0
+            ? `3 sessões de estudo com ${suggestedBreaksCount} pausas programadas.`
+            : "Sessão direta focada nas suas maiores prioridades de hoje.";
 
   return {
     durationMinutes,
@@ -663,11 +673,67 @@ export function computeRealPerformanceSummary(
       count,
     }));
 
+  const unseenStatus: MetricConfidenceStatus =
+    unseenTotal === 0
+      ? "empty"
+      : unseenTotal < MIN_UNSEEN_EVAL_SAMPLE
+        ? "evaluating"
+        : "ready";
+
+  const retentionStatus: MetricConfidenceStatus =
+    reviewedTotal === 0
+      ? "empty"
+      : reviewedTotal < MIN_RETENTION_EVAL_SAMPLE
+        ? "evaluating"
+        : "ready";
+
+  const studyDayKeys = new Set<string>();
+  for (const m of Object.values(state.drillMastery)) {
+    if (m.attempts > 0 && typeof m.updatedAt === "string" && m.updatedAt.length >= 10) {
+      studyDayKeys.add(m.updatedAt.slice(0, 10));
+    }
+  }
+  for (const exam of state.examHistory) {
+    if (typeof exam.completedAt === "string" && exam.completedAt.length >= 10) {
+      studyDayKeys.add(exam.completedAt.slice(0, 10));
+    }
+  }
+  if (state.dailyAnswered > 0 && state.dailyDay) {
+    studyDayKeys.add(state.dailyDay);
+  }
+
+  const seenItemIds = new Set<string>(Object.keys(state.drillMastery));
+  for (const exam of state.examHistory) {
+    for (const ans of exam.answers) {
+      seenItemIds.add(ans.itemId);
+    }
+  }
+  const availableUnseenItems = items.reduce(
+    (acc, item) => (seenItemIds.has(item.id) ? acc : acc + 1),
+    0,
+  );
+
+  let recentExamDelta: number | null = null;
+  if (state.examHistory.length >= 2) {
+    const latest = state.examHistory[state.examHistory.length - 1];
+    const previous = state.examHistory[state.examHistory.length - 2];
+    recentExamDelta = latest.estimatedScore - previous.estimatedScore;
+  } else if (state.examHistory.length === 1 && state.baseline.hasOfficialReport) {
+    recentExamDelta = state.examHistory[0].estimatedScore - state.baseline.overall;
+  }
+
   return {
     unseenAccuracyPct: unseenTotal > 0 ? Math.round((unseenCorrect / unseenTotal) * 100) : null,
     unseenCount: unseenTotal,
+    unseenStatus,
+    minUnseenSample: MIN_UNSEEN_EVAL_SAMPLE,
     retentionRatePct: reviewedTotal > 0 ? Math.round((reviewedCorrect / reviewedTotal) * 100) : null,
     reviewedCount: reviewedTotal,
+    retentionStatus,
+    minRetentionSample: MIN_RETENTION_EVAL_SAMPLE,
+    availableUnseenItems,
+    studyDaysCount: studyDayKeys.size,
+    recentExamDelta,
     avgTimeRatio: timeRatioCount > 0 ? Number((timeRatioSum / timeRatioCount).toFixed(2)) : null,
     dueReviewsCount: countDueReviews(state, now),
     mistakesCount: state.mistakeQueue.length,
