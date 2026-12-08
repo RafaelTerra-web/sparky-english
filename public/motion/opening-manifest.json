@@ -40,18 +40,18 @@
     },
     "pinky": {
       "sourceArtwork": "/visuals/pinky-v2.png",
-      "interactionId": "v1_ChdsbjRYYTY2M0VmYmR5dE1QamNpODhBcxIXbG40WGE2NjNFZmJkeXRNUGpjaTg4QXM",
+      "interactionId": "v1_ChZHLUVYYV9rYmpxbkswdy1iZ19USkJ3EhZHLUVYYV9rYmpxbkswdy1iZ19USkJ3",
       "animated": {
         "file": "/motion/opening-pinky.webp",
         "format": "animated WebP",
         "alpha": true,
         "width": 288,
         "height": 288,
-        "fps": 20,
-        "frames": 60,
-        "durationSec": 3.0,
-        "bytes": 478712,
-        "sha256": "0afe82738f46ce000a753238243d94c46dd7e844384512f87f143a2a792645b2"
+        "fps": 24,
+        "frames": 72,
+        "durationSec": 2.96,
+        "bytes": 602982,
+        "sha256": "5017987258ede16b0323bed8275fb27e030ad334f812f6474dc664279f177d61"
       },
       "still": {
         "file": "/motion/opening-pinky-still.webp",
@@ -59,8 +59,8 @@
         "alpha": true,
         "width": 288,
         "height": 288,
-        "bytes": 10420,
-        "sha256": "4e33336e522ceccbcb905ce18bcd43225ddc2c69474df2bdd93fb667b07c3dd9"
+        "bytes": 10948,
+        "sha256": "af80dd596694d20af51c80b2b9193a39ed6161688d9ee17663e8e5f095b7ad03"
       }
     }
   }

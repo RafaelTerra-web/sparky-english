@@ -11,13 +11,13 @@ function MascotOpeningPicture({
   return (
     <picture className={`sparky-loading-face sparky-loading-face--${mascot}`}>
       <source
-        srcSet={`/motion/opening-${mascot}.webp`}
+        srcSet={`/motion/opening-${mascot}.webp?v=2`}
         type="image/webp"
         media="(prefers-reduced-motion: no-preference)"
       />
       <Image
         className="sparky-loading-sprite"
-        src={`/motion/opening-${mascot}-still.webp`}
+        src={`/motion/opening-${mascot}-still.webp?v=2`}
         width={288}
         height={288}
         alt=""
