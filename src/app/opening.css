@@ -51,6 +51,8 @@ html[data-opening-seen="true"] .opening-scene { display: none; }
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
     0 14px 44px var(--shadow-color);
+  will-change: transform;
+  transform: translateZ(0);
   animation: sparky-loading-float 3.4s ease-in-out infinite;
 }
 
@@ -79,7 +81,8 @@ html[data-opening-seen="true"] .opening-scene { display: none; }
   display: block;
   width: 122px;
   height: 122px;
-  filter: drop-shadow(0 6px 10px var(--shadow-color));
+  contain: layout paint;
+  transform: translateZ(0);
   animation: sparky-mark-arrive 350ms cubic-bezier(.18, .85, .25, 1) both;
 }
 

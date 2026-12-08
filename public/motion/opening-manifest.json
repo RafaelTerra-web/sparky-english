@@ -1,15 +1,14 @@
 {
-  "version": 2,
+  "version": 3,
   "createdAt": "2026-12-08",
   "pipeline": {
     "provider": "Google Gemini API (Interactions v1beta)",
     "keyframeModel": "gemini-3-pro-image",
     "model": "gemini-omni-1.2-flash",
-    "mode": "seamless-loop-first-and-last-frame-head-emblem",
+    "mode": "seamless-loop-head-emblem-optical-flow-delta-webp",
     "sourceResolution": "1080p",
-    "durationSec": 3.0,
     "chromaKey": "#00FF00",
-    "matting": "border-flood-fill + soft-alpha + nearest-interior-color-decontamination + premultiplied-lanczos",
+    "matting": "border-flood-fill + soft-alpha + nearest-interior-color-decontamination + premultiplied-lanczos + delta-minimize-size",
     "script": "scripts/remaster-opening-mascots.py"
   },
   "mascots": {
@@ -20,22 +19,21 @@
         "file": "/motion/opening-sparky.webp",
         "format": "animated WebP",
         "alpha": true,
-        "width": 288,
-        "height": 288,
-        "fps": 20,
-        "frames": 60,
-        "durationSec": 3.0,
-        "bytes": 651344,
-        "sha256": "cd8c28354433f992059c2a95a92341252a4b27a0fff1dc6e11e88fb5797a299c"
+        "width": 240,
+        "height": 240,
+        "frames": 54,
+        "durationSec": 2.97,
+        "bytes": 476938,
+        "sha256": "7ce26e00a6813a72c6d5c323ba29d64c936abf40ba6050406e4970259c74182f"
       },
       "still": {
         "file": "/motion/opening-sparky-still.webp",
         "format": "WebP",
         "alpha": true,
-        "width": 288,
-        "height": 288,
-        "bytes": 13930,
-        "sha256": "f976e6f8236ccf0453494ae9f71e3727d24b17c48f7dcf3609da088caff1d619"
+        "width": 240,
+        "height": 240,
+        "bytes": 12014,
+        "sha256": "88e8dbd9626478386439fc386c754e5aa41babaa0856cb3975073642c0e0ceb1"
       }
     },
     "pinky": {
@@ -45,22 +43,21 @@
         "file": "/motion/opening-pinky.webp",
         "format": "animated WebP",
         "alpha": true,
-        "width": 288,
-        "height": 288,
-        "fps": 24,
-        "frames": 72,
-        "durationSec": 2.96,
-        "bytes": 602982,
-        "sha256": "5017987258ede16b0323bed8275fb27e030ad334f812f6474dc664279f177d61"
+        "width": 240,
+        "height": 240,
+        "frames": 52,
+        "durationSec": 2.85,
+        "bytes": 368618,
+        "sha256": "76566369948f3b6da4233179e3212eebe200ff3f25380cd0e94372788703fb6a"
       },
       "still": {
         "file": "/motion/opening-pinky-still.webp",
         "format": "WebP",
         "alpha": true,
-        "width": 288,
-        "height": 288,
-        "bytes": 10948,
-        "sha256": "af80dd596694d20af51c80b2b9193a39ed6161688d9ee17663e8e5f095b7ad03"
+        "width": 240,
+        "height": 240,
+        "bytes": 9486,
+        "sha256": "b44cb3320f6392dd735fb7615e60d3e0b7a48c2a48cd490c83c68eb14e670651"
       }
     }
   }
