@@ -986,9 +986,51 @@ test("eltis-exam-engine enforces pool separation, anti-spoiler payload, audioId 
     cur = navRes.session;
   }
 
+  // Reading without targetIndex advances automatically by +1 when selected is provided (R1 -> R2)
+  const prevIdx = cur.index;
+  const curReadItem = bankById.get(cur.itemIds[prevIdx]);
+  assert.ok(curReadItem);
+  const autoAdvanceRes = applyExamAnswer(
+    cur,
+    { itemId: curReadItem.id, selected: curReadItem.answer, elapsedSec: 12 },
+    bankById,
+    1_700_000_210_000,
+  );
+  assert.equal(autoAdvanceRes.ok, true);
+  if (autoAdvanceRes.ok) {
+    assert.equal(autoAdvanceRes.session.index, prevIdx + 1, "Reading answer without targetIndex must advance");
+    cur = autoAdvanceRes.session;
+  }
+
+  // Last Reading item saves final answer and clamps index cleanly
+  const lastIdx = cur.itemIds.length - 1;
+  const jumpLastRes = applyExamAnswer(
+    cur,
+    { itemId: cur.itemIds[cur.index], targetIndex: lastIdx },
+    bankById,
+    1_700_000_220_000,
+  );
+  assert.equal(jumpLastRes.ok, true);
+  if (jumpLastRes.ok) cur = jumpLastRes.session;
+  const lastItem = bankById.get(cur.itemIds[lastIdx]);
+  assert.ok(lastItem);
+  const lastSaveRes = applyExamAnswer(
+    cur,
+    { itemId: lastItem.id, selected: lastItem.answer, elapsedSec: 10 },
+    bankById,
+    1_700_000_230_000,
+  );
+  assert.equal(lastSaveRes.ok, true);
+  if (lastSaveRes.ok) {
+    assert.equal(lastSaveRes.session.index, lastIdx);
+    assert.equal(lastSaveRes.session.answers[lastItem.id], lastItem.answer);
+    cur = lastSaveRes.session;
+  }
+
   const graded = gradeServerExam(cur, eltisCoachBank, 1_700_000_500_000);
   assert.equal(graded.report.total, 24);
   assert.equal(graded.reviewItems.length, 24);
+  assert.equal(graded.report.answers[lastIdx]?.selected, lastItem.answer);
   assert.ok(graded.report.estimatedScore >= 500 && graded.report.estimatedScore <= 800);
 });
 

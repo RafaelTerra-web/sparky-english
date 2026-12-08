@@ -4,6 +4,7 @@ import "@/app/eltis-mode.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Award,
   BookOpenCheck,
@@ -169,6 +170,7 @@ export function EltisExamCenter({
   const [reviewFilter, setReviewFilter] = useState<"all" | "wrong" | "listening" | "reading">("all");
   const [reviewPlayingId, setReviewPlayingId] = useState<string | null>(null);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
   const [selected, setSelected] = useState<string>("");
   const [audioStatus, setAudioStatus] = useState<EltisAudioStatus>("idle");
   const [audioError, setAudioError] = useState("");
@@ -219,6 +221,7 @@ export function EltisExamCenter({
           if (res.status === 409) {
             persistToken(null);
             currentItemIdRef.current = null;
+            setConfirmFinish(false);
             setActiveSession(null);
             onSaveActiveExam(null);
           }
@@ -227,6 +230,7 @@ export function EltisExamCenter({
         if (data.abandoned) {
           persistToken(null);
           currentItemIdRef.current = null;
+          setConfirmFinish(false);
           setActiveSession(null);
           onSaveActiveExam(null);
           return data;
@@ -234,6 +238,7 @@ export function EltisExamCenter({
         if (data.finished && data.report) {
           persistToken(null);
           currentItemIdRef.current = null;
+          setConfirmFinish(false);
           setActiveSession(null);
           if (Array.isArray(data.reviewItems) && data.reviewItems.length > 0) {
             const nextMap = new Map(fallbackItemById);
@@ -252,6 +257,7 @@ export function EltisExamCenter({
           const curId = curItem?.id ?? null;
           if (curId !== currentItemIdRef.current) {
             currentItemIdRef.current = curId;
+            setConfirmFinish(false);
             setSelected(curItem ? data.active.answers[curItem.id] ?? "" : "");
             itemEnteredAtRef.current = Date.now();
           }
@@ -356,23 +362,41 @@ export function EltisExamCenter({
             selected,
             elapsedSec: itemSec,
           });
-        } else if (activeSession.index + 1 < activeSession.total) {
-          void callExamApi({
-            action: "navigate",
-            examToken,
-            itemId: activeItem.id,
-            selected,
-            elapsedSec: itemSec,
-            targetIndex: activeSession.index + 1,
-          });
-        } else {
+        } else if (activeSession.index + 1 < activeSession.items.length) {
           void callExamApi({
             action: "answer",
             examToken,
             itemId: activeItem.id,
             selected,
             elapsedSec: itemSec,
+            eliminated: activeSession.eliminated[activeItem.id] ?? [],
+            targetIndex: activeSession.index + 1,
           });
+        } else {
+          const remainingUnanswered = activeSession.items
+            .filter((it) => it.section === "Reading" && it.id !== activeItem.id)
+            .filter((it) => !activeSession.answers[it.id]).length;
+          if (remainingUnanswered > 0) {
+            void callExamApi({
+              action: "answer",
+              examToken,
+              itemId: activeItem.id,
+              selected,
+              elapsedSec: itemSec,
+              eliminated: activeSession.eliminated[activeItem.id] ?? [],
+              targetIndex: activeSession.index,
+            });
+            setConfirmFinish(true);
+          } else {
+            void callExamApi({
+              action: "finish",
+              examToken,
+              itemId: activeItem.id,
+              selected,
+              elapsedSec: itemSec,
+              eliminated: activeSession.eliminated[activeItem.id] ?? [],
+            });
+          }
         }
         return;
       }
@@ -432,6 +456,7 @@ export function EltisExamCenter({
       stopAllAudio();
       setViewReport(null);
       setConfirmAbandon(false);
+      setConfirmFinish(false);
       setAudioError("");
       setAudioTechnicalFailure(false);
       await callExamApi({ action: "start", mode });
@@ -1006,6 +1031,16 @@ export function EltisExamCenter({
     const readingIndices = activeSession.items
       .map((it, idx) => ({ it, idx }))
       .filter(({ it }) => it.section === "Reading");
+    const answeredReadingCount = readingIndices.filter(({ it }) => Boolean(activeSession.answers[it.id])).length;
+    const flaggedReadingCount = readingIndices.filter(({ it }) => (activeSession.flagged ?? []).includes(it.id)).length;
+    const unansweredReadingAfterCurrent = readingIndices.filter(({ it }) =>
+      it.id !== item.id ? !activeSession.answers[it.id] : !(selected || activeSession.answers[it.id]),
+    ).length;
+    const canGoPrevReading = isReading && activeSession.index > listeningCount;
+    const readingPosition = Math.max(1, activeSession.index - listeningCount + 1);
+    const partBadgeText = item.partLabel.startsWith(activeSession.section)
+      ? item.partLabel
+      : `${activeSession.section} · ${item.partLabel}`;
     const isLastQuestion = activeSession.index + 1 >= activeSession.items.length;
 
     const canResumeAudio = audioStatus === "paused" && Boolean(audioCtrl.current);
@@ -1099,11 +1134,57 @@ export function EltisExamCenter({
       });
     }
 
+    function finishExamNow(includeCurrentSelection = true) {
+      stopAllAudio();
+      setConfirmFinish(false);
+      const itemSec = Math.max(1, Math.round((Date.now() - itemEnteredAtRef.current) / 1000));
+      void callExamApi({
+        action: "finish",
+        examToken,
+        ...(includeCurrentSelection && item && selected
+          ? {
+              itemId: item.id,
+              selected,
+              elapsedSec: itemSec,
+              eliminated: itemEliminated,
+            }
+          : {}),
+      });
+    }
+
     function confirmAndNext() {
       if (!selected || examBusy) return;
       stopAllAudio();
       const itemSec = Math.max(1, Math.round((Date.now() - itemEnteredAtRef.current) / 1000));
       setAudioError("");
+      setConfirmAbandon(false);
+      if (isReading) {
+        if (!isLastQuestion) {
+          void callExamApi({
+            action: "answer",
+            examToken,
+            itemId: item!.id,
+            selected,
+            elapsedSec: itemSec,
+            eliminated: itemEliminated,
+            targetIndex: activeSession!.index + 1,
+          });
+        } else if (unansweredReadingAfterCurrent > 0) {
+          void callExamApi({
+            action: "answer",
+            examToken,
+            itemId: item!.id,
+            selected,
+            elapsedSec: itemSec,
+            eliminated: itemEliminated,
+            targetIndex: activeSession!.index,
+          });
+          setConfirmFinish(true);
+        } else {
+          finishExamNow(true);
+        }
+        return;
+      }
       void callExamApi({
         action: "answer",
         examToken,
@@ -1118,9 +1199,7 @@ export function EltisExamCenter({
       <section className="eltis-exam-runner" aria-labelledby="exam-question-heading">
         <header className="eltis-exam-topbar">
           <div>
-            <span className="eltis-part-badge">
-              {activeSession.section} · {item.partLabel}
-            </span>
+            <span className="eltis-part-badge">{partBadgeText}</span>
             <small>
               {isReading
                 ? t("Modo Prova Real · navegação livre no Reading")
@@ -1129,7 +1208,9 @@ export function EltisExamCenter({
           </div>
           <div className="eltis-exam-status">
             <span className="eltis-counter">
-              {t("Questão")} {activeSession.index + 1} {t("de")} {activeSession.items.length}
+              {isReading
+                ? `${t("Reading")} ${readingPosition}/${readingIndices.length} · ${t("Questão")} ${activeSession.index + 1} ${t("de")} ${activeSession.items.length}`
+                : `${t("Questão")} ${activeSession.index + 1} ${t("de")} ${activeSession.items.length}`}
             </span>
           </div>
         </header>
@@ -1141,37 +1222,59 @@ export function EltisExamCenter({
         />
 
         {isReading && readingIndices.length > 0 && (
-          <nav className="eltis-reading-nav" aria-label={localizeAttribute("Navegação rápida da seção Reading")}>
-            {readingIndices.map(({ it, idx }) => {
-              const isCurrent = idx === activeSession.index;
-              const isAnswered = Boolean(activeSession.answers[it.id]);
-              const isItemFlagged = (activeSession.flagged ?? []).includes(it.id);
-              const displayNum = idx - listeningCount + 1;
-              return (
-                <button
-                  key={it.id}
-                  type="button"
-                  disabled={examBusy}
-                  className={[
-                    "eltis-reading-nav-pill",
-                    isCurrent ? "is-current" : "",
-                    isAnswered ? "is-answered" : "",
-                    isItemFlagged ? "is-flagged" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  onClick={() => jumpToReadingIndex(idx)}
-                  aria-current={isCurrent ? "step" : undefined}
-                  title={localizeAttribute(
-                    `Reading ${displayNum}${isAnswered ? " · respondida" : ""}${isItemFlagged ? " · marcada para revisão" : ""}`,
-                  )}
-                >
-                  <span>R{displayNum}</span>
-                  {isItemFlagged && <Flag size={11} aria-hidden="true" />}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="eltis-reading-nav-wrap">
+            <div className="eltis-reading-nav-header">
+              <div className="eltis-reading-nav-summary">
+                <strong>{t("Mapa do Reading")}</strong>
+                <span>
+                  {answeredReadingCount}/{readingIndices.length} {t("respondidas")}
+                  {flaggedReadingCount > 0 ? ` · ${flaggedReadingCount} ${t("para revisão")}` : ""}
+                </span>
+              </div>
+              <div className="eltis-reading-legend" aria-hidden="true">
+                <span>
+                  <i className="is-current" /> {t("Atual")}
+                </span>
+                <span>
+                  <i className="is-answered" /> {t("Respondida")}
+                </span>
+                <span>
+                  <i className="is-flagged" /> {t("Revisão")}
+                </span>
+              </div>
+            </div>
+            <nav className="eltis-reading-nav" aria-label={localizeAttribute("Navegação rápida da seção Reading")}>
+              {readingIndices.map(({ it, idx }) => {
+                const isCurrent = idx === activeSession.index;
+                const isAnswered = Boolean(activeSession.answers[it.id]);
+                const isItemFlagged = (activeSession.flagged ?? []).includes(it.id);
+                const displayNum = idx - listeningCount + 1;
+                return (
+                  <button
+                    key={it.id}
+                    type="button"
+                    disabled={examBusy}
+                    className={[
+                      "eltis-reading-nav-pill",
+                      isCurrent ? "is-current" : "",
+                      isAnswered ? "is-answered" : "",
+                      isItemFlagged ? "is-flagged" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    onClick={() => jumpToReadingIndex(idx)}
+                    aria-current={isCurrent ? "step" : undefined}
+                    title={localizeAttribute(
+                      `Reading ${displayNum}${isAnswered ? " · respondida" : ""}${isItemFlagged ? " · marcada para revisão" : ""}`,
+                    )}
+                  >
+                    <span>R{displayNum}</span>
+                    {isItemFlagged && <Flag size={11} aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
         )}
 
         {examError && (
@@ -1396,28 +1499,69 @@ export function EltisExamCenter({
               )}
 
               <div className="eltis-report-actions">
-                {isReading && !isLastQuestion && (
+                {isReading && (
                   <button
                     type="button"
                     className="secondary-button"
-                    disabled={examBusy}
-                    onClick={() => void callExamApi({ action: "finish", examToken })}
+                    disabled={!canGoPrevReading || examBusy}
+                    onClick={() => jumpToReadingIndex(activeSession.index - 1)}
                   >
-                    <FileCheck2 size={16} aria-hidden="true" /> {t("Finalizar simulado")}
+                    <ArrowLeft size={16} aria-hidden="true" /> {t("Anterior")}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="primary-button"
-                  disabled={!selected || examBusy}
-                  onClick={() => {
-                    setConfirmAbandon(false);
-                    confirmAndNext();
-                  }}
-                >
-                  {isLastQuestion ? t("Finalizar e ver boletim") : t("Confirmar e continuar")}
-                  <ArrowRight size={17} aria-hidden="true" />
-                </button>
+                {isReading && confirmFinish ? (
+                  <div className="eltis-confirm-finish" role="status">
+                    <span>
+                      {unansweredReadingAfterCurrent > 0
+                        ? t(`Faltam ${unansweredReadingAfterCurrent} questões sem resposta. Entregar mesmo assim?`)
+                        : t("Pronto para finalizar e ver o boletim?")}
+                    </span>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={examBusy}
+                      onClick={() => finishExamNow(true)}
+                    >
+                      <FileCheck2 size={16} aria-hidden="true" /> {t("Sim, finalizar prova")}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={examBusy}
+                      onClick={() => setConfirmFinish(false)}
+                    >
+                      {t("Continuar respondendo")}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {isReading && !isLastQuestion && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={examBusy}
+                        onClick={() => {
+                          setConfirmAbandon(false);
+                          setConfirmFinish(true);
+                        }}
+                      >
+                        <FileCheck2 size={16} aria-hidden="true" /> {t("Finalizar simulado")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={!selected || examBusy}
+                      onClick={() => {
+                        setConfirmAbandon(false);
+                        confirmAndNext();
+                      }}
+                    >
+                      {isLastQuestion ? t("Finalizar e ver boletim") : t("Confirmar e continuar")}
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  </>
+                )}
               </div>
             </footer>
           </div>

@@ -223,8 +223,27 @@ export async function POST(request: Request) {
     }
 
     if (action === "finish") {
-      const { report, reviewItems } = gradeServerExam(session, eltisCoachBank, now);
-      await finishExamSession(user.id, session.id, "completed", session);
+      let finalSession = session;
+      if ((typeof body.selected === "string" && body.selected) || Array.isArray(body.eliminated)) {
+        const ansRes = applyExamAnswer(
+          session,
+          {
+            itemId: typeof body.itemId === "string" ? body.itemId : undefined,
+            selected: typeof body.selected === "string" ? body.selected : undefined,
+            elapsedSec: typeof body.elapsedSec === "number" ? body.elapsedSec : undefined,
+            eliminated: Array.isArray(body.eliminated) ? (body.eliminated as string[]) : undefined,
+            targetIndex: session.index,
+          },
+          bankById,
+          now,
+        );
+        if (!ansRes.ok) {
+          return NextResponse.json({ error: ansRes.error }, { status: 400, headers });
+        }
+        finalSession = ansRes.session;
+      }
+      const { report, reviewItems } = gradeServerExam(finalSession, eltisCoachBank, now);
+      await finishExamSession(user.id, finalSession.id, "completed", finalSession);
       const prog = await loadEltisProgress(user.id).catch(() => null);
       let syncedState = null;
       if (prog && prog.storage === "account") {

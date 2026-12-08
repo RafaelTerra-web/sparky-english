@@ -212,8 +212,9 @@ export function applyExamAnswer(
     flagged?: boolean;
   },
   bankById: Map<string, EltisCoachItem>,
-  _now = Date.now(),
+  _now?: number,
 ): { ok: true; session: ServerEltisExamSession; finished?: boolean } | { ok: false; error: string } {
+  void _now;
   if (session.awaitingReadingStart) {
     return { ok: false, error: "Inicie a seção de Reading antes de continuar." };
   }
@@ -301,7 +302,9 @@ export function applyExamAnswer(
   const requestedIndex =
     typeof payload.targetIndex === "number" && Number.isInteger(payload.targetIndex)
       ? Math.max(minReadingIdx, Math.min(maxReadingIdx, payload.targetIndex))
-      : session.index;
+      : typeof payload.selected === "string" && payload.selected && session.index < maxReadingIdx
+        ? session.index + 1
+        : session.index;
 
   return {
     ok: true,
