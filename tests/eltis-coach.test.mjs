@@ -261,6 +261,16 @@ test("ELTiS study topics (12 full lessons) connect guided (diff 1-2) and ELTiS (
   assert.ok(readingTopic.eltisQuestionIds.length >= 6, "reading-basics needs >=6 ELTiS passages");
 });
 
+test("currently vocabulary item targets time explicitly and explains the false cognates", () => {
+  const item = eltisCoachBank.find(({ id }) => id === "ec-e-vb01");
+  assert.ok(item);
+  assert.match(item.prompt, /means 'at present'/);
+  assert.equal(item.answer, "currently");
+  assert.equal(item.evidenceCue, "at present");
+  assert.match(item.distractorNotesPt.actually, /na verdade/);
+  assert.equal(item.wordGlossPt.eventually, "por fim, depois de algum tempo");
+});
+
 test("exam blueprints produce exact 50q and 24q stratified, non-repetitive ELTiS forms (never including diff < 3)", () => {
   const full50 = selectExamBlueprint(eltisCoachBank, "full-50", { seed: "seed-a" });
   assert.equal(full50.length, 50);
@@ -797,6 +807,35 @@ test("ELTiS video lessons catalog (8 english_foundations + 6 exam_strategy), Gem
 
   const videoReply = buildLocalEltisTutorResponse("Quero assistir uma videoaula sobre o ELTiS");
   assert.equal(videoReply.director?.openTab, "lessons");
+});
+
+test("academic Reading practice includes four original inference items and locatable clues", () => {
+  const topic = ELTIS_STUDY_TOPICS.find(({ id }) => id === "evidence");
+  const queues = [
+    selectDrillQueueByLevelMode(blankEltisCoachState(), eltisCoachBank, {
+      questionIds: topic.guidedQuestionIds, levelMode: "easy",
+    }),
+    selectDrillQueueByLevelMode(blankEltisCoachState(), eltisCoachBank, {
+      questionIds: topic.eltisQuestionIds, levelMode: "exam",
+    }),
+  ];
+  const newItems = queues.flat().filter(({ id }) => id.startsWith("ec-reading-evidence-"));
+  assert.deepEqual(newItems.map(({ difficulty }) => difficulty), [2, 2, 3, 5]);
+  for (const item of newItems) {
+    assert.equal(item.pool, "training");
+    assert.equal(item.practiceOnly, true);
+    assert.deepEqual(item.axes, ["reading", "inferential"]);
+    assert.ok(extractEvidenceHighlight(item.passage, item.evidenceCue), item.id);
+    assert.equal(new Set(item.options).size, 4);
+    assert.ok(item.options.includes(item.answer), item.id);
+    assert.ok(item.options.filter((opt) => opt !== item.answer).every((opt) => item.distractorNotesPt[opt]), item.id);
+  }
+  for (const mode of ["full-50", "sprint-24"]) {
+    assert.equal(
+      selectExamBlueprint(eltisCoachBank, mode, { seed: "no-topic-drills" })
+        .some(({ id }) => id.startsWith("ec-reading-evidence-")), false,
+    );
+  }
 });
 
 test("applyCompletedExamToState feeds mistakeQueue, drillMastery, dailyAnswered, and excludes technicalFailures", () => {

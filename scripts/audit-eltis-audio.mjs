@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { getAudioReportIssues } from "./eltis-audio-qa.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -69,7 +70,7 @@ for (const match of legacySrc.matchAll(/listen\("el-l\d+",\s*"([a-z0-9-]+)"/g)) 
 
 // 2b. Check 100% of ELTIS_STUDY_TOPICS example audioIds
 for (const topic of ELTIS_STUDY_TOPICS) {
-  for (const pt of topic.points) {
+  for (const pt of topic.points ?? []) {
     if (!pt.audioId || !assets[pt.audioId]) {
       errors.push(`Study topic ${topic.id} example missing manifest asset ${pt.audioId || "NONE"}`);
     }
@@ -88,7 +89,7 @@ let verifiedCount = 0;
 let dialogueCount = 0;
 let totalDurationSec = 0;
 
-const strictQa = process.argv.includes("--strict-qa");
+const strictQa = process.argv.some((arg) => arg === "--strict-qa" || arg === "--strict");
 const qaPendingRegen = [];
 
 for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
@@ -123,14 +124,9 @@ for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
   if (entry.validationStatus !== "verified") {
     errors.push(`Asset ${id} validationStatus is "${entry.validationStatus}" (expected "verified")`);
   }
-  const omissionsRaw = String(entry.qa?.omissionsOrArtifacts ?? "none").trim();
-  const hasArtifacts = omissionsRaw !== "" && omissionsRaw.toLowerCase() !== "none";
-  const expectedSpeakers = script.speakers.length;
-  const actualSpeakers = Number(entry.qa?.speakerCount ?? expectedSpeakers);
-  if (hasArtifacts || actualSpeakers !== expectedSpeakers) {
-    const reason = `QA flag on ${id}: omissions="${omissionsRaw}", speakers=${actualSpeakers}/${expectedSpeakers}`;
-    qaPendingRegen.push(reason);
-    if (strictQa) errors.push(reason);
+  const qaIssues = getAudioReportIssues(entry.transcriptVerification, script.speakers.length, { requirePassed: true });
+  if (qaIssues.length > 0) {
+    qaPendingRegen.push(`Asset ${id} requires audio review: ${qaIssues.join("; ")}`);
   }
   if (script.mode === "dialogue") {
     dialogueCount++;
@@ -147,7 +143,9 @@ for (const [id, script] of Object.entries(ELTIS_LISTENING_SCRIPTS)) {
       errors.push(`Asset ${id} failed ffprobe decode check (dur=${dur})`);
     }
   }
-  verifiedCount++;
+  if (entry.validationStatus === "verified" && qaIssues.length === 0) {
+    verifiedCount++;
+  }
   totalDurationSec += entry.durationSec || 0;
 }
 
@@ -158,13 +156,13 @@ const summary = {
   dialogueAssets: dialogueCount,
   totalDurationMinutes: Number((totalDurationSec / 60).toFixed(2)),
   modelPolicy: ELTIS_TTS_STUDIO_MODEL,
+  reviewCount: qaPendingRegen.length,
   qaPendingRegenCount: qaPendingRegen.length,
   qaPendingRegen,
-  errorCount: errors.length,
+  errorCount: errors.length + (strictQa ? qaPendingRegen.length : 0),
 };
 
 console.log(JSON.stringify(summary, null, 2));
-if (errors.length > 0) {
-  for (const err of errors) console.error("ERROR:", err);
-  process.exit(1);
-}
+for (const flag of qaPendingRegen) console.error(strictQa ? "ERROR:" : "REVIEW:", flag);
+for (const err of errors) console.error("ERROR:", err);
+if (summary.errorCount > 0) process.exitCode = 1;

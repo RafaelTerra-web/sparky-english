@@ -100,6 +100,8 @@ export type EltisCoachItem = {
   dataTable?: EltisDataTable;
   visualScene?: EltisVisualScene;
   pool?: "training" | "diagnostic" | "exam" | "transfer";
+  /** Keep this item in lessons and drills, outside timed mock forms. */
+  practiceOnly?: boolean;
   transferPairId?: string;
   topicId?: string;
   distractorNotesPt?: Record<string, string>;

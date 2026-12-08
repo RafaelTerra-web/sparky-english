@@ -1,6 +1,9 @@
 import test from "node:test";
+import { getAudioReportIssues } from "../scripts/eltis-audio-qa.mjs";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { eltisCoachBank } from "../src/lib/eltis-coach-bank.ts";
 import { ELTIS_LISTENING_SCRIPTS } from "../src/lib/eltis-listening-scripts.ts";
@@ -191,7 +194,7 @@ test("100% of Listening items have verified Gemini 3.8 Flash TTS audio and disti
   }
 
   for (const topic of ELTIS_STUDY_TOPICS) {
-    for (const pt of topic.points) {
+    for (const pt of topic.points ?? []) {
       assert.ok(pt.audioId, `Topic ${topic.id} point missing audioId`);
       const asset = manifest.assets?.[pt.audioId];
       assert.ok(asset, `Missing manifest asset for topic example ${pt.audioId}`);
@@ -260,5 +263,135 @@ test("getEltisStimulusRate plays all studio audios at clean natural 1x cadence",
     "ec-l03-bio-report",
   ]) {
     assert.equal(getEltisStimulusRate(id), 1, `${id} should play at 1x without browser time-stretching`);
+  }
+});
+
+test("audio QA rejects incomplete or failed reports, cutoffs, and incorrect speaker counts", () => {
+  const clean = { ok: true, speakerCount: 2, omissionsOrArtifacts: " None " };
+  const check = (report) => getAudioReportIssues(report, 2, { requirePassed: true });
+  assert.deepEqual(check(clean), []);
+  assert.match(check(null).join(), /missing transcript verification/);
+  assert.match(check({ ...clean, ok: false }).join(), /did not pass/);
+  assert.match(check({ ...clean, ok: undefined }).join(), /did not pass/);
+  assert.match(check({ ...clean, wordOverlap: 1, omissionsOrArtifacts: "Audio ends abruptly mid-sentence" }).join(), /abruptly/);
+  assert.match(check({ ...clean, omissionsOrArtifacts: "" }).join(), /missing omissions/);
+  assert.match(check({ ...clean, omissionsOrArtifacts: undefined }).join(), /missing omissions/);
+  assert.match(check({ ...clean, speakerCount: 3 }).join(), /speaker count 3\/2/);
+  assert.match(check({ ...clean, speakerCount: "2" }).join(), /speaker count missing or invalid/);
+});
+
+test("rejected CLI synthesis preserves published audio; accepted synthesis gets a new URL", (t) => {
+  if (["ffmpeg", "ffprobe"].some((cmd) => spawnSync(cmd, ["-version"]).status !== 0)) {
+    t.skip("FFmpeg and ffprobe are needed for the audio generation integration test");
+    return;
+  }
+
+  const id = "exchange-orientation";
+  const tmp = mkdtempSync(join(tmpdir(), "eltis-audio-test-"));
+  t.after(() => rmSync(tmp, { force: true, recursive: true }));
+  const audioDir = join(tmp, "public/audio/exams/v3");
+  const manifestPath = join(tmp, "src/lib/eltis-audio-manifest.json");
+  mkdirSync(audioDir, { recursive: true });
+  mkdirSync(join(tmp, "src/lib"), { recursive: true });
+  const sourceManifest = JSON.parse(readFileSync(join(ROOT, "src/lib/eltis-audio-manifest.json"), "utf8"));
+  const sourceEntry = sourceManifest.assets[id];
+  const originalEntry = {
+    ...sourceEntry,
+    transcriptVerification: {
+      ...sourceEntry.transcriptVerification,
+      ok: true,
+      omissionsOrArtifacts: "Audio ends abruptly mid-sentence",
+    },
+  };
+  const originalBytes = readFileSync(join(ROOT, originalEntry.file));
+  const originalManifest = JSON.stringify({ ...sourceManifest, assets: { [id]: originalEntry } });
+  writeFileSync(join(tmp, originalEntry.file), originalBytes);
+  writeFileSync(manifestPath, originalManifest);
+
+  // Exercise the real CLI and MP3 encoder with deterministic local responses.
+  // No request leaves the test process; the waveform stands in for synthesized speech.
+  const mockPath = join(tmp, "mock-gemini.mjs");
+  writeFileSync(mockPath, `
+    const pcm = Buffer.alloc(24000 * 4 * 2);
+    for (let i = 0; i < pcm.length / 2; i++) {
+      pcm.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / 24000) * 4000), i * 2);
+    }
+    globalThis.fetch = async (url) => {
+      if (String(url).includes("flash-tts:generateContent")) {
+        return Response.json({ candidates: [{ content: { parts: [{
+          inlineData: { mimeType: "audio/L16;rate=24000", data: pcm.toString("base64") },
+        }] } }] });
+      }
+      if (!String(url).includes("flash:generateContent")) throw new Error("Unexpected request");
+      return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+        transcript: ${JSON.stringify(ELTIS_LISTENING_SCRIPTS[id].transcript)},
+        speakerCount: Number(process.env.TEST_ELTIS_SPEAKERS), voiceNaturalness: "natural", voicesEqualQuality: true,
+        spokenLabelsOrInstructions: false,
+        omissionsOrArtifacts: process.env.TEST_ELTIS_QA_REPORT,
+      }) }] } }] });
+    };
+  `);
+
+  const run = (report, options = [], speakers = 1) => spawnSync(process.execPath, [
+    "--import", mockPath, join(ROOT, "scripts/generate-eltis-listening-audio.mjs"), `--only=${id}`, ...options,
+  ], {
+    cwd: tmp,
+    encoding: "utf8",
+    env: { ...process.env, GEMINI_API_KEY: "fixture-not-a-key", TEST_ELTIS_QA_REPORT: report, TEST_ELTIS_SPEAKERS: String(speakers) },
+    timeout: 30_000,
+  });
+
+  const refused = run("Audio ends abruptly mid-sentence");
+  assert.equal(refused.status, 1, refused.stderr);
+  assert.match(refused.stdout, /overlap=1/);
+  assert.equal(refused.stderr.match(/\[QA rejected\]/g)?.length, 2, refused.stderr);
+  assert.equal(readFileSync(manifestPath, "utf8"), originalManifest);
+  assert.deepEqual(readFileSync(join(tmp, originalEntry.file)), originalBytes);
+  assert.equal(readdirSync(audioDir).length, 1);
+
+  const wrongSpeakers = run("None", [], 2);
+  assert.equal(wrongSpeakers.status, 1, wrongSpeakers.stderr);
+  assert.match(wrongSpeakers.stderr, /speaker count 2\/1/);
+  assert.equal(readFileSync(manifestPath, "utf8"), originalManifest);
+  assert.deepEqual(readFileSync(join(tmp, originalEntry.file)), originalBytes);
+
+  const passed = run("None", ["--force"]);
+  assert.equal(passed.status, 0, passed.stderr);
+  const revised = JSON.parse(readFileSync(manifestPath, "utf8")).assets[id];
+  assert.equal(revised.validationStatus, "verified");
+  assert.notEqual(revised.url, originalEntry.url);
+  assert.ok(existsSync(join(tmp, revised.file)));
+  assert.deepEqual(readFileSync(join(tmp, originalEntry.file)), originalBytes);
+  const skipped = run("None");
+  assert.equal(skipped.status, 0, skipped.stderr);
+  assert.match(skipped.stdout, /\[skip\]/);
+});
+
+test("audit --strict-qa reads transcriptVerification rather than a stale qa field", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "eltis-audit-test-"));
+  t.after(() => rmSync(tmp, { force: true, recursive: true }));
+  mkdirSync(join(tmp, "src/lib"), { recursive: true });
+  copyFileSync(join(ROOT, "src/lib/eltis-bank.ts"), join(tmp, "src/lib/eltis-bank.ts"));
+  symlinkSync(join(ROOT, "public"), join(tmp, "public"), "junction");
+
+  const manifest = JSON.parse(readFileSync(join(ROOT, "src/lib/eltis-audio-manifest.json"), "utf8"));
+  const ids = ["bell-work", "lab-safety", "ec-l03-bio-report"];
+  const reports = ids.map((id) => manifest.assets[id].transcriptVerification);
+  for (const [index, id] of ids.entries()) manifest.assets[id].qa = reports[index];
+  delete manifest.assets[ids[0]].transcriptVerification;
+  manifest.assets[ids[1]].transcriptVerification = { ...reports[1], ok: false };
+  manifest.assets[ids[2]].transcriptVerification = { ...reports[2], speakerCount: 99 };
+  writeFileSync(join(tmp, "src/lib/eltis-audio-manifest.json"), JSON.stringify(manifest));
+
+  const args = [join(ROOT, "scripts/audit-eltis-audio.mjs")];
+  const options = { cwd: tmp, encoding: "utf8", timeout: 30_000 };
+  const standard = spawnSync(process.execPath, args, options);
+  const strict = spawnSync(process.execPath, [...args, "--strict-qa"], options);
+  assert.equal(standard.status, 0, standard.stderr);
+  assert.equal(strict.status, 1, strict.stderr);
+  const summary = JSON.parse(strict.stdout);
+  assert.equal(summary.errorCount, summary.qaPendingRegenCount);
+  for (const [index, issue] of ["missing transcript verification report", "verification did not pass", "speaker count 99/"].entries()) {
+    assert.ok(summary.qaPendingRegen.some((warning) => warning.includes(ids[index]) && warning.includes(issue)));
   }
 });

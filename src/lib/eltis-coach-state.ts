@@ -1401,7 +1401,7 @@ export function selectExamBlueprint(
 ): EltisCoachItem[] {
   // Timed official ELTiS simulations ONLY use exam-pool items (difficulty >= 3 and pool === "exam"),
   // never leaking training, diagnostic, or transfer items into sealed exams.
-  const examEligible = items.filter((item) => item.difficulty >= 3 && item.pool === "exam");
+  const examEligible = items.filter((item) => item.difficulty >= 3 && item.pool === "exam" && !item.practiceOnly);
   const listening = examEligible.filter((item) => item.section === "Listening");
   const reading = examEligible.filter((item) => item.section === "Reading");
   const seed = options?.seed ?? `eltis-${mode}-default`;
