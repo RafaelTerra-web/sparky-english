@@ -117,7 +117,10 @@ html[data-palette] .mobile-nav button.active::before { background: var(--accent)
   .workspace-header { justify-content: flex-start; }
   .workspace-header .account-chip { margin-left: auto; }
   .profile-gear > svg { display: block !important; }
-  .workspace { padding-inline: max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right)); }
+  .workspace {
+    padding-inline: max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right));
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
   .page-heading { margin-top: 28px; margin-bottom: 22px; }
   .page-heading h1 { font-size: clamp(28px,8vw,34px); line-height: 1.2; }
   .page-description { margin-bottom: 20px; font-size: 14px; }

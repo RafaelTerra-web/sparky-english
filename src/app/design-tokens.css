@@ -1,0 +1,106 @@
+/* ==========================================================================
+   Sparky English — Consolidated Design System Tokens & Motion Primitives
+   Mobile-first scale (4px / 8px base), semantic surfaces, safe-area sizing,
+   and accessible scroll-reveal transitions.
+   ========================================================================== */
+
+:root {
+  /* Spacing scale (multiples of 4px / 8px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Border radius scale */
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  /* Typography scale */
+  --text-xs: 11.5px;
+  --text-sm: 13px;
+  --text-base: 14.5px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: clamp(21px, 5vw, 26px);
+  --text-2xl: clamp(24px, 6vw, 34px);
+
+  /* Surface & border hierarchy (light & dark aware via globals.css palettes) */
+  --surface-0: var(--background);
+  --surface-1: var(--surface);
+  --surface-2: var(--surface-soft);
+  --surface-3: var(--surface-strong);
+  --border-subtle: color-mix(in srgb, var(--line) 56%, transparent);
+  --border-muted: color-mix(in srgb, var(--line) 78%, transparent);
+  --border-strong: var(--line);
+
+  /* Elevation (restrained, functional depth without glow bloat) */
+  --elev-0: none;
+  --elev-1: 0 2px 10px color-mix(in srgb, var(--shadow-color) 55%, transparent);
+  --elev-2: 0 10px 28px color-mix(in srgb, var(--shadow-color) 85%, transparent);
+
+  /* Touch & shell geometry */
+  --touch-target: 44px;
+  --mobile-nav-height: 68px;
+  --eltis-header-height-mobile: 50px;
+  --eltis-workspace-max: 1120px;
+  --safe-bottom-clearance: calc(var(--mobile-nav-height) + var(--space-8) + env(safe-area-inset-bottom));
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-mobile-nav: 30;
+  --z-floating: 35;
+  --z-sheet: 60;
+  --z-toast: 80;
+
+  /* Motion */
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-reveal: 420ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   Scroll Fade-In Reveal (below-the-fold sections smoothly enter on scroll)
+   Elements above the initial fold stay immediately visible (zero LCP impact).
+   ========================================================================== */
+
+.sparky-reveal {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity var(--dur-reveal) var(--ease-standard),
+    transform var(--dur-reveal) var(--ease-standard);
+  will-change: opacity, transform;
+}
+
+.sparky-reveal[data-reveal="pending"] {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+}
+
+.sparky-reveal[data-reveal="visible"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparky-reveal,
+  .sparky-reveal[data-reveal="pending"],
+  .sparky-reveal[data-reveal="visible"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+}

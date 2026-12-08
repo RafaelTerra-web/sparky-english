@@ -3,6 +3,7 @@ import { OPENING_MASCOT_KEY } from "@/lib/opening-mascot";
 import { AppViewportGuard } from "@/components/app-viewport-guard";
 import { Geist, Geist_Mono, Space_Grotesk, Chakra_Petch, Fredoka } from "next/font/google";
 import "./globals.css";
+import "./design-tokens.css";
 import "./course.css";
 import "./learning.css";
 import "./shop.css";
