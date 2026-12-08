@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark;
   --background: #f6f3ed;
   --foreground: #213934;
   --muted: #5f716a;
@@ -47,6 +48,15 @@
   --feedback-warning-text: var(--warning);
   --feedback-error-bg: var(--danger-soft);
   --feedback-error-text: var(--danger);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #0b100e;
+    --chrome: #090d0b;
+    --surface: #111815;
+    --foreground: #f3f6f4;
+  }
 }
 *, *::before, *::after {
   box-sizing: border-box;

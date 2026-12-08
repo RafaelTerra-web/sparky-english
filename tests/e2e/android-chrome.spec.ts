@@ -29,22 +29,29 @@ test('mobile navigation meets the system bar in every appearance', async ({ page
         const htmlStyle = getComputedStyle(document.documentElement);
         return {
           navColor: navStyle.backgroundColor,
+          htmlColor: htmlStyle.backgroundColor,
           expectedColor: htmlStyle.getPropertyValue('--chrome').trim(),
           themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+          themeColorMedia: document.querySelector('meta[name="theme-color"]')?.getAttribute('media'),
+          colorSchemeMeta: document.querySelector('meta[name="color-scheme"]')?.getAttribute('content'),
           bottom: element.getBoundingClientRect().bottom,
           viewportBottom: innerHeight,
           bottomPadding: parseFloat(navStyle.paddingBottom),
         };
       });
       expect(chrome.themeColor).toBe(chrome.expectedColor);
-      expect(chrome.navColor).toBe(await page.evaluate(color => {
+      expect(chrome.themeColorMedia).toBeNull();
+      expect(chrome.colorSchemeMeta).toBe(mode);
+      const resolvedExpected = await page.evaluate(color => {
         const element = document.createElement('div');
         element.style.backgroundColor = color;
         document.body.append(element);
         const result = getComputedStyle(element).backgroundColor;
         element.remove();
         return result;
-      }, chrome.expectedColor));
+      }, chrome.expectedColor);
+      expect(chrome.navColor).toBe(resolvedExpected);
+      expect(chrome.htmlColor).toBe(resolvedExpected);
       expect(chrome.bottom).toBeCloseTo(chrome.viewportBottom, 0);
       expect(chrome.bottomPadding).toBeGreaterThanOrEqual(5);
     }

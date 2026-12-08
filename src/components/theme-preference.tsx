@@ -82,12 +82,28 @@ function resolvedMode(mode: ThemeMode): "light" | "dark" {
     : "light";
 }
 
+function syncMetaTag(name: string, content: string) {
+  const metas = document.querySelectorAll<HTMLMetaElement>(`meta[name="${name}"]`);
+  let meta = metas[0];
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = name;
+    document.head.appendChild(meta);
+  }
+  meta.removeAttribute("media");
+  meta.setAttribute("content", content);
+  for (let i = 1; i < metas.length; i += 1) metas[i].remove();
+}
+
 function applyAppearance(preference: AppearancePreference) {
   const mode = resolvedMode(preference.mode);
+  const color = browserColors[preference.palette][mode];
   document.documentElement.dataset.palette = preference.palette;
   document.documentElement.dataset.theme = mode;
   document.documentElement.style.colorScheme = mode;
-  document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute("content", browserColors[preference.palette][mode]));
+  document.documentElement.style.backgroundColor = color;
+  syncMetaTag("theme-color", color);
+  syncMetaTag("color-scheme", mode);
 }
 
 function announceStatus(next: SaveStatus) {

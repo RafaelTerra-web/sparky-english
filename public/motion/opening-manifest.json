@@ -1,0 +1,67 @@
+{
+  "version": 2,
+  "createdAt": "2026-12-08",
+  "pipeline": {
+    "provider": "Google Gemini API (Interactions v1beta)",
+    "keyframeModel": "gemini-3-pro-image",
+    "model": "gemini-omni-1.2-flash",
+    "mode": "seamless-loop-first-and-last-frame-head-emblem",
+    "sourceResolution": "1080p",
+    "durationSec": 3.0,
+    "chromaKey": "#00FF00",
+    "matting": "border-flood-fill + soft-alpha + nearest-interior-color-decontamination + premultiplied-lanczos",
+    "script": "scripts/remaster-opening-mascots.py"
+  },
+  "mascots": {
+    "sparky": {
+      "sourceArtwork": "/visuals/sparky-app-icon.png",
+      "interactionId": "v1_ChdsbjRYYV9XZE41RzN4ZElQbnFfYXFRZxIXbG40WGFfV2RONUczeGRJUG5xX2FxUWc",
+      "animated": {
+        "file": "/motion/opening-sparky.webp",
+        "format": "animated WebP",
+        "alpha": true,
+        "width": 288,
+        "height": 288,
+        "fps": 20,
+        "frames": 60,
+        "durationSec": 3.0,
+        "bytes": 651344,
+        "sha256": "cd8c28354433f992059c2a95a92341252a4b27a0fff1dc6e11e88fb5797a299c"
+      },
+      "still": {
+        "file": "/motion/opening-sparky-still.webp",
+        "format": "WebP",
+        "alpha": true,
+        "width": 288,
+        "height": 288,
+        "bytes": 13930,
+        "sha256": "f976e6f8236ccf0453494ae9f71e3727d24b17c48f7dcf3609da088caff1d619"
+      }
+    },
+    "pinky": {
+      "sourceArtwork": "/visuals/pinky-v2.png",
+      "interactionId": "v1_ChdsbjRYYTY2M0VmYmR5dE1QamNpODhBcxIXbG40WGE2NjNFZmJkeXRNUGpjaTg4QXM",
+      "animated": {
+        "file": "/motion/opening-pinky.webp",
+        "format": "animated WebP",
+        "alpha": true,
+        "width": 288,
+        "height": 288,
+        "fps": 20,
+        "frames": 60,
+        "durationSec": 3.0,
+        "bytes": 478712,
+        "sha256": "0afe82738f46ce000a753238243d94c46dd7e844384512f87f143a2a792645b2"
+      },
+      "still": {
+        "file": "/motion/opening-pinky-still.webp",
+        "format": "WebP",
+        "alpha": true,
+        "width": 288,
+        "height": 288,
+        "bytes": 10420,
+        "sha256": "4e33336e522ceccbcb905ce18bcd43225ddc2c69474df2bdd93fb667b07c3dd9"
+      }
+    }
+  }
+}

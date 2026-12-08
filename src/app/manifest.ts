@@ -1,6 +1,15 @@
 import type { MetadataRoute } from "next";
 
-export default function manifest(): MetadataRoute.Manifest {
+type ExtendedManifest = MetadataRoute.Manifest & {
+  user_preferences?: {
+    color_scheme_dark?: {
+      theme_color: string;
+      background_color: string;
+    };
+  };
+};
+
+export default function manifest(): ExtendedManifest {
   return {
     name: "Sparky English",
     short_name: "Sparky",
@@ -11,8 +20,14 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "any",
-    background_color: "#f6f3ed",
-    theme_color: "#f6f3ed",
+    background_color: "#090d0b",
+    theme_color: "#090d0b",
+    user_preferences: {
+      color_scheme_dark: {
+        theme_color: "#090d0b",
+        background_color: "#090d0b",
+      },
+    },
     categories: ["education", "productivity"],
     prefer_related_applications: false,
     icons: [

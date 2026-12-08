@@ -21,20 +21,6 @@ html[data-opening-seen="true"] .opening-scene { display: none; }
 .opening-scene.is-leaving { opacity: 0; pointer-events: none; }
 
 .sparky-loading-mark {
-  --sparky-mark-face: #fff4e6;
-  --sparky-mark-ink: #292b33;
-  --sparky-mark-ear: #303139;
-  --sparky-mark-ear-inner: #ff7055;
-  --sparky-mark-outline: #e7d9c9;
-  --sparky-mark-scarf: #ff7055;
-  --pinky-fur: #f28cab;
-  --pinky-ear: #bb647d;
-  --pinky-ear-inner: #ffd4d3;
-  --pinky-muzzle: #ffe0dc;
-  --pinky-blush: #f29db0;
-  --pinky-nose: #9f3d67;
-  --pinky-ink: #33212f;
-  --pinky-eye-white: #fff8f5;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -49,6 +35,7 @@ html[data-opening-seen="true"] .opening-scene { display: none; }
   flex-direction: column;
   align-items: center;
 }
+
 .sparky-loading-emblem {
   position: relative;
   display: grid;
@@ -58,10 +45,15 @@ html[data-opening-seen="true"] .opening-scene { display: none; }
   margin-bottom: 24px;
   border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
   border-radius: 42%;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 85%, transparent), color-mix(in srgb, var(--accent) 7%, var(--surface)));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 5%, transparent), 0 14px 44px var(--shadow-color);
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 68%),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, transparent), color-mix(in srgb, var(--accent) 7%, var(--surface)));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
+    0 14px 44px var(--shadow-color);
   animation: sparky-loading-float 3.4s ease-in-out infinite;
 }
+
 .sparky-loading-emblem::before {
   content: "";
   position: absolute;
@@ -70,6 +62,7 @@ html[data-opening-seen="true"] .opening-scene { display: none; }
   border-radius: 45%;
   pointer-events: none;
 }
+
 .sparky-loading-spark {
   position: absolute;
   z-index: 1;
@@ -78,41 +71,36 @@ html[data-opening-seen="true"] .opening-scene { display: none; }
   background: var(--accent);
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
+
 .sparky-loading-spark--one { right: -8px; top: 21px; }
 .sparky-loading-spark--two { left: -11px; bottom: 26px; width: 7px; height: 7px; opacity: .5; }
 
 .sparky-loading-face {
-  width: 112px;
-  height: 112px;
-  overflow: visible;
-  filter: drop-shadow(0 5px 6px var(--shadow-color));
+  display: block;
+  width: 122px;
+  height: 122px;
+  filter: drop-shadow(0 6px 10px var(--shadow-color));
   animation: sparky-mark-arrive 350ms cubic-bezier(.18, .85, .25, 1) both;
 }
+
+.sparky-loading-face--pinky {
+  width: 132px;
+  height: 132px;
+}
+
+.sparky-loading-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .sparky-loading-face--pinky, .sparky-loading-name--pinky { display: none; }
 html[data-opening-mascot="pinky"] .sparky-loading-face--sparky,
 html[data-opening-mascot="pinky"] .sparky-loading-name--sparky { display: none; }
 html[data-opening-mascot="pinky"] .sparky-loading-face--pinky { display: block; }
 html[data-opening-mascot="pinky"] .sparky-loading-name--pinky { display: inline; }
-.sparky-mark-ear { fill: var(--sparky-mark-ear); }
-.sparky-mark-ear-inner { fill: var(--sparky-mark-ear-inner); }
-.sparky-mark-face, .sparky-mark-sclera { fill: var(--sparky-mark-face); }
-.sparky-mark-head { stroke: var(--sparky-mark-outline); stroke-width: .8px; }
-.sparky-mark-patch, .sparky-mark-pupil { fill: var(--sparky-mark-ink); }
-.sparky-mark-eye-light { fill: var(--sparky-mark-face); }
-.sparky-mark-brow { stroke: var(--sparky-mark-ink); }
-.sparky-mark-mouth { stroke: var(--sparky-mark-ink); }
-.sparky-mark-scarf-line { stroke: var(--sparky-mark-scarf); }
-.sparky-mark-scarf { fill: var(--sparky-mark-scarf); }
-.pinky-mark-ear { fill: var(--pinky-ear); }
-.pinky-mark-ear-inner { fill: var(--pinky-ear-inner); }
-.pinky-mark-fur { fill: var(--pinky-fur); }
-.pinky-mark-muzzle { fill: var(--pinky-muzzle); }
-.pinky-mark-blush { fill: var(--pinky-blush); opacity: .45; }
-.pinky-mark-sclera { fill: var(--pinky-eye-white); }
-.pinky-mark-eye { fill: var(--pinky-ink); }
-.pinky-mark-eye-light { fill: var(--pinky-eye-white); }
-.pinky-mark-nose { fill: var(--pinky-nose); }
-.pinky-mark-brow, .pinky-mark-lash, .pinky-mark-smile { stroke: var(--pinky-ink); }
+
 .sparky-loading-name {
   margin-top: 0;
   color: var(--foreground);
@@ -122,6 +110,7 @@ html[data-opening-mascot="pinky"] .sparky-loading-name--pinky { display: inline;
   letter-spacing: -1.5px;
   line-height: 1;
 }
+
 .sparky-loading-subname {
   margin-top: 10px;
   color: var(--muted);
@@ -132,6 +121,7 @@ html[data-opening-mascot="pinky"] .sparky-loading-name--pinky { display: inline;
   line-height: 1;
   text-indent: 4px;
 }
+
 .sparky-loading-track {
   display: block;
   width: 104px;
@@ -141,6 +131,7 @@ html[data-opening-mascot="pinky"] .sparky-loading-name--pinky { display: inline;
   border-radius: 3px;
   background: color-mix(in srgb, var(--accent) 13%, transparent);
 }
+
 .sparky-loading-track > span {
   display: block;
   width: 40%;
@@ -149,65 +140,33 @@ html[data-opening-mascot="pinky"] .sparky-loading-name--pinky { display: inline;
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent));
   animation: sparky-loading-track 1.4s cubic-bezier(.4, 0, .2, 1) infinite alternate;
 }
-.sparky-loading-caption { margin-top: 15px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 
-.sparky-loading-eyes {
-  transform-box: view-box;
-  transform-origin: 60px 62px;
-  animation: sparky-loading-blink 3.4s ease-in-out infinite;
-}
-.pinky-loading-eyes { transform-origin: 60px 76px; }
-.sparky-loading-scarf {
-  transform-box: view-box;
-  transform-origin: 77px 98px;
-  animation: sparky-loading-scarf 1.8s ease-in-out infinite;
-}
-.pinky-loading-ear-right {
-  transform-box: view-box;
-  transform-origin: 82px 56px;
-  animation: pinky-loading-ear 1.8s ease-in-out infinite;
-}
-.pinky-loading-ear-left {
-  transform-box: view-box;
-  transform-origin: 38px 56px;
-  animation: pinky-loading-ear-left 1.8s ease-in-out infinite;
+.sparky-loading-caption {
+  margin-top: 15px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 @keyframes sparky-mark-arrive {
   from { opacity: 0; transform: translateY(10px) scale(.93); }
   to { opacity: 1; transform: none; }
 }
+
 @keyframes sparky-loading-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
+
 @keyframes sparky-loading-track {
   from { transform: translateX(-95%); }
   to { transform: translateX(170%); }
 }
 
-@keyframes sparky-loading-blink {
-  0%, 18%, 31%, 100% { transform: scaleY(1); }
-  24% { transform: scaleY(.08); }
-}
-@keyframes sparky-loading-scarf {
-  0%, 18%, 60%, 100% { transform: rotate(0deg); }
-  32% { transform: rotate(-9deg); }
-  45% { transform: rotate(3deg); }
-}
-@keyframes pinky-loading-ear {
-  0%, 18%, 60%, 100% { transform: rotate(0deg); }
-  32% { transform: rotate(6deg); }
-  45% { transform: rotate(-2deg); }
-}
-@keyframes pinky-loading-ear-left {
-  0%, 18%, 60%, 100% { transform: rotate(0deg); }
-  32% { transform: rotate(-6deg); }
-  45% { transform: rotate(2deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .opening-scene { transition: none; }
-  .sparky-loading-emblem, .sparky-loading-face, .sparky-loading-eyes, .sparky-loading-scarf, .pinky-loading-ear-right, .pinky-loading-ear-left, .sparky-loading-track > span { animation: none; }
+  .sparky-loading-emblem,
+  .sparky-loading-face,
+  .sparky-loading-track > span { animation: none; }
   .sparky-loading-track > span { width: 55%; }
 }
